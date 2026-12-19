@@ -1,0 +1,102 @@
+# schema_validate: does a table match its contract or an earlier snapshot
+
+Checklist name: `Validate schema`. Give either `expected` or `baseline`, not both. Metadata fields are listed in [schema_compare](schema-compare.md).
+
+## Important columns have the right type
+
+```yaml
+tests:
+  - Validate schema:
+      allow_extra: true
+      expected:
+        customer_id: {type: int, nullable: false}
+        segment: {type: nvarchar, max_length: 40}
+        balance: {type: decimal, precision: 18, scale: 2}
+```
+
+`allow_extra: true` ignores columns you did not list. Without it, each extra column is a finding.
+
+## Detect any change after a release
+
+Take the snapshot before the release and keep it.
+
+```console
+etl-audit snapshot checks.yaml target before-columns.json
+```
+
+```yaml
+tests:
+  - Validate schema: before-columns.json
+```
+
+## New columns are fine, changes are not
+
+```yaml
+tests:
+  - Validate schema: {baseline: before-columns.json, allow_extra: true}
+```
+
+## Ignore columns that change often
+
+```yaml
+tests:
+  - Validate schema: {baseline: before-columns.json, exclude: ['tmp_*', loaded_at]}
+```
+
+## Primary key and identity
+
+```yaml
+tests:
+  - Validate schema:
+      title: Surrogate key design
+      allow_extra: true
+      expected:
+        customer_sk: {type: int, identity: true, primary_key: 1}
+```
+
+`primary_key` is the position in the key. 0 means the column is not part of it.
+
+## Composite primary key order
+
+```yaml
+tests:
+  - Validate schema:
+      allow_extra: true
+      expected:
+        company_id: {primary_key: 1}
+        invoice_no: {primary_key: 2}
+```
+
+## Default and computed columns
+
+```yaml
+tests:
+  - Validate schema:
+      allow_extra: true
+      expected:
+        loaded_at: {default: '(sysutcdatetime())'}
+        net_amount: {computed: true, persisted: true}
+```
+
+SQL Server stores default text in its own form. Copy it from a snapshot instead of typing it.
+
+## The source file layout has not changed
+
+```yaml
+tests:
+  - Validate schema: {title: Staging layout, table: source, baseline: stage-customer.json}
+```
+
+## Columns that must not exist
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Sensitive columns in the reporting table
+      query: |
+        SELECT COLUMN_NAME AS column_name FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = 'DimCustomer' AND COLUMN_NAME IN ('password', 'card_number')
+      key: [column_name]
+```
+
+Never replace a baseline just to make the check pass. Take a new snapshot only after the user confirms the change was intended.

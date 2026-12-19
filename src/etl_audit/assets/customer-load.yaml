@@ -1,0 +1,77 @@
+version: 1
+name: Customer warehouse load
+connections:
+  warehouse:
+    server: SQLHOST
+    database: Warehouse
+tables:
+  incoming:
+    connection: warehouse
+    schema: stage
+    name: Customer
+    locator: [customer_id]
+  dimension:
+    connection: warehouse
+    schema: dbo
+    name: DimCustomer
+    locator: [customer_id]
+  original:
+    connection: warehouse
+    schema: audit
+    name: CustomerBaseline
+  history:
+    connection: warehouse
+    schema: dbo
+    name: DimCustomerHistory
+  exceptions:
+    connection: warehouse
+    schema: audit
+    name: CustomerExceptions
+    locator: [customer_id]
+report:
+  sample_limit: 2
+  directory: reports
+checks:
+  connectivity: {kind: connection, connection: warehouse}
+  incoming_volume: {kind: row_count, table: incoming, minimum: 1}
+  load_balance: {kind: count_compare, source: incoming, target: dimension}
+  target_contract:
+    kind: schema_validate
+    table: dimension
+    allow_extra: true
+    expected:
+      customer_id: {type: int, nullable: false}
+      segment: {type: nvarchar, max_length: 40}
+  schema_parity:
+    kind: schema_compare
+    source: incoming
+    target: dimension
+    fields: [type, max_length, precision, scale, nullable]
+  customer_detail:
+    kind: row_compare
+    source: incoming
+    target: dimension
+    key: [customer_id]
+    columns: [segment, balance]
+  populated: {kind: not_null, table: incoming, columns: [customer_id, segment]}
+  unique_customer: {kind: unique, table: dimension, columns: [customer_id]}
+  segment_domain: {kind: allowed_values, table: dimension, column: segment, values: [Retail, Business]}
+  nonnegative: {kind: range, table: dimension, column: balance, minimum: 0}
+  region_format: {kind: pattern, table: incoming, column: region, regex: '^[A-Z]{2}$'}
+  recent_delivery: {kind: freshness, table: incoming, column: loaded_at, max_age_hours: 24}
+  customer_reference: {kind: reference, source: incoming, target: dimension, key: [customer_id]}
+  balance_control: {kind: sum_compare, source: incoming, target: dimension, column: balance, tolerance: 0.01}
+  original_region: {kind: scd0, source: original, target: dimension, key: [customer_id], columns: [region]}
+  current_segment: {kind: scd1, source: incoming, target: dimension, key: [customer_id], columns: [segment]}
+  effective_history:
+    kind: scd2
+    table: history
+    key: [customer_id]
+    start: valid_from
+    end: valid_to
+    current: is_current
+    contiguous: true
+  trusted_constraints: {kind: constraint_health, table: dimension}
+  active_indexes: {kind: index_health, table: dimension}
+  object_parity: {kind: catalog_compare, source: incoming, target: dimension}
+  business_exceptions: {kind: no_rows, table: exceptions, columns: [customer_id, reason]}

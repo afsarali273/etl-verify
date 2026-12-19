@@ -1,0 +1,15 @@
+version: 1
+connection: {server: SQLHOST, database: Warehouse}
+table: {schema: dbo, name: DimCustomer}
+rows: 25
+# Each inner list is one unique key. Use [company_id, customer_code] for a composite key.
+unique_by: [[customer_code]]
+generate:
+  customer_code: {kind: string, prefix: 'QA-', length: 12}
+  balance: {kind: decimal, minimum: 10, maximum: 250, scale: 2}
+# Other writable columns retain their sampled values. Server-generated columns are omitted.
+exclude: []
+parameters: {segment: Retail}
+sample:
+  where: '[segment] = ?'
+  params: [{param: segment}]

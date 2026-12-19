@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "Customer warehouse load",
+  "connections": {
+    "warehouse": {
+      "server": "SQLHOST",
+      "database": "Warehouse"
+    }
+  },
+  "tables": {},
+  "report": {
+    "sample_limit": 2,
+    "directory": "reports"
+  },
+  "checks": {
+    "unexpected_balances": {
+      "kind": "custom_sql",
+      "connection": "warehouse",
+      "query": "SELECT customer_id, balance FROM dbo.DimCustomer WHERE balance < ?",
+      "params": [
+        {
+          "param": "floor"
+        }
+      ],
+      "key": [
+        "customer_id"
+      ]
+    }
+  },
+  "parameters": {
+    "floor": 0
+  }
+}

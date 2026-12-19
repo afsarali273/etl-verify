@@ -1,0 +1,45 @@
+version: 1
+name: Customer warehouse load
+connections:
+  warehouse:
+    server: SQLHOST
+    database: Warehouse
+tables:
+  incoming:
+    connection: warehouse
+    schema: stage
+    name: Customer
+    locator:
+    - customer_id
+  dimension:
+    connection: warehouse
+    schema: dbo
+    name: DimCustomer
+    locator:
+    - customer_id
+report:
+  sample_limit: 2
+  directory: reports
+checks:
+  customer_detail:
+    kind: row_compare
+    source: incoming
+    target: dimension
+    key:
+    - customer_id
+    columns:
+    - '*'
+    exclude:
+    - loaded_at
+    - audit_*
+    inputs:
+      source:
+        where: '[loaded_at] >= ?'
+        params:
+        - param: since
+      target:
+        where: '[loaded_at] >= ?'
+        params:
+        - param: since
+parameters:
+  since: '2026-01-01T00:00:00'

@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.egg-info/
+dist/
+build/
+reports/
+etl-audit.connections.yaml
+.DS_Store

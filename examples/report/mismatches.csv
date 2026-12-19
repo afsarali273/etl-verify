@@ -1,0 +1,17 @@
+﻿check,issue,key,field,expected,actual
+target_contract,Changed metadata,"""segment""",max_length,40,60
+schema_parity,Changed metadata,"""segment""",max_length,40,60
+customer_detail,Changed value,"{""customer_id"": 11}",balance,"""12.30""","""-2.30"""
+customer_detail,Changed value,"{""customer_id"": 12}",segment,"""Business""","""Wholesale"""
+customer_detail,Missing target row,"{""customer_id"": 14}",,"{""customer_id"": 14, ""segment"": ""Retail"", ""balance"": ""17.34""}",null
+customer_detail,Target-only row,"{""customer_id"": 15}",,null,"{""customer_id"": 15, ""segment"": ""Retail"", ""balance"": ""44.90""}"
+segment_domain,Outside allowed values,"{""customer_id"": 12}",segment,"[""Retail"", ""Business""]","""Wholesale"""
+nonnegative,Outside range,"{""customer_id"": 11}",balance,"[0, null]","""-2.30"""
+customer_reference,Missing referenced key,"{""customer_id"": 14}",references,"""dimension""","{""source_rows"": 1}"
+balance_control,Control total differs,null,balance,"""128.54""","""141.50"""
+original_region,Changed value,"{""customer_id"": 11}",region,"""GB""","""US"""
+current_segment,Changed value,"{""customer_id"": 12}",segment,"""Business""","""Wholesale"""
+current_segment,Missing target row,"{""customer_id"": 14}",,"{""customer_id"": 14, ""segment"": ""Retail""}",null
+current_segment,Target-only row,"{""customer_id"": 15}",,null,"{""customer_id"": 15, ""segment"": ""Retail""}"
+effective_history,Overlapping versions,"{""customer_id"": 11, ""valid_from"": ""2025-04-01""}",valid_from,"""disjoint periods""","""2025-04-01"""
+trusted_constraints,Unhealthy database object,"""CK_DimCustomer_Balance""",constraint_health,"""enabled and trusted""","{""name"": ""CK_DimCustomer_Balance"", ""disabled"": false, ""untrusted"": true}"

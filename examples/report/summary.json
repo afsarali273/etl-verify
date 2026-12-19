@@ -1,0 +1,672 @@
+{
+  "suite": "Customer load review \u00b7 Demo",
+  "started": "2026-12-19T16:10:08.110449+00:00",
+  "duration_seconds": 0.009780708999999999,
+  "exit_code": 1,
+  "mismatches": 16,
+  "statuses": {
+    "passed": 10,
+    "failed": 11
+  },
+  "sample_limit": 2,
+  "results": [
+    {
+      "name": "connectivity",
+      "title": "connectivity",
+      "kind": "connection",
+      "scope": "warehouse",
+      "status": "passed",
+      "count": 0,
+      "duration": 6.833999999983353e-06,
+      "note": "",
+      "definition": {
+        "kind": "connection",
+        "connection": "warehouse"
+      },
+      "metrics": {
+        "Database": "Warehouse (demo)"
+      },
+      "issues": {},
+      "sample": []
+    },
+    {
+      "name": "incoming_volume",
+      "title": "incoming_volume",
+      "kind": "row_count",
+      "scope": "incoming",
+      "status": "passed",
+      "count": 0,
+      "duration": 3.915999999992703e-06,
+      "note": "",
+      "definition": {
+        "table": "incoming",
+        "kind": "row_count"
+      },
+      "metrics": {
+        "Rows": 4
+      },
+      "issues": {},
+      "sample": []
+    },
+    {
+      "name": "load_balance",
+      "title": "load_balance",
+      "kind": "count_compare",
+      "scope": "incoming \u2192 dimension",
+      "status": "passed",
+      "count": 0,
+      "duration": 3.4170000000055545e-06,
+      "note": "",
+      "definition": {
+        "source": "incoming",
+        "target": "dimension",
+        "kind": "count_compare"
+      },
+      "metrics": {
+        "Source rows": 4,
+        "Target rows": 4
+      },
+      "issues": {},
+      "sample": []
+    },
+    {
+      "name": "target_contract",
+      "title": "target_contract",
+      "kind": "schema_validate",
+      "scope": "dimension",
+      "status": "failed",
+      "count": 1,
+      "duration": 0.0001313329999999835,
+      "note": "",
+      "definition": {
+        "table": "dimension",
+        "kind": "schema_validate",
+        "expected": {
+          "customer_id": {
+            "type": "int",
+            "nullable": false
+          },
+          "segment": {
+            "type": "nvarchar",
+            "max_length": 40
+          }
+        },
+        "allow_extra": true
+      },
+      "metrics": {
+        "Actual columns": 5
+      },
+      "issues": {
+        "Changed metadata": 1
+      },
+      "sample": [
+        {
+          "issue": "Changed metadata",
+          "key": "segment",
+          "field": "max_length",
+          "expected": 40,
+          "actual": 60
+        }
+      ]
+    },
+    {
+      "name": "schema_parity",
+      "title": "schema_parity",
+      "kind": "schema_compare",
+      "scope": "incoming \u2192 dimension",
+      "status": "failed",
+      "count": 1,
+      "duration": 3.862499999998659e-05,
+      "note": "",
+      "definition": {
+        "source": "incoming",
+        "target": "dimension",
+        "kind": "schema_compare",
+        "fields": [
+          "type",
+          "max_length",
+          "precision",
+          "scale",
+          "nullable"
+        ]
+      },
+      "metrics": {
+        "Actual columns": 5
+      },
+      "issues": {
+        "Changed metadata": 1
+      },
+      "sample": [
+        {
+          "issue": "Changed metadata",
+          "key": "segment",
+          "field": "max_length",
+          "expected": 40,
+          "actual": 60
+        }
+      ]
+    },
+    {
+      "name": "customer_detail",
+      "title": "customer_detail",
+      "kind": "row_compare",
+      "scope": "incoming \u2192 dimension",
+      "status": "failed",
+      "count": 4,
+      "duration": 0.003110541999999994,
+      "note": "",
+      "definition": {
+        "source": "incoming",
+        "target": "dimension",
+        "kind": "row_compare",
+        "key": [
+          "customer_id"
+        ],
+        "columns": [
+          "segment",
+          "balance"
+        ]
+      },
+      "metrics": {
+        "Source rows": 4,
+        "Target rows": 4,
+        "Changed cells": 2,
+        "Changed rows": 2,
+        "Matching rows": 1,
+        "Source-only rows": 1,
+        "Target-only rows": 1
+      },
+      "issues": {
+        "Changed value": 2,
+        "Missing target row": 1,
+        "Target-only row": 1
+      },
+      "sample": [
+        {
+          "issue": "Changed value",
+          "key": {
+            "customer_id": 11
+          },
+          "field": "balance",
+          "expected": "12.30",
+          "actual": "-2.30"
+        },
+        {
+          "issue": "Changed value",
+          "key": {
+            "customer_id": 12
+          },
+          "field": "segment",
+          "expected": "Business",
+          "actual": "Wholesale"
+        }
+      ]
+    },
+    {
+      "name": "populated",
+      "title": "populated",
+      "kind": "not_null",
+      "scope": "incoming",
+      "status": "passed",
+      "count": 0,
+      "duration": 0.00015524999999999567,
+      "note": "",
+      "definition": {
+        "table": "incoming",
+        "kind": "not_null",
+        "columns": [
+          "customer_id",
+          "segment"
+        ]
+      },
+      "metrics": {
+        "Rows": 4
+      },
+      "issues": {},
+      "sample": []
+    },
+    {
+      "name": "unique_customer",
+      "title": "unique_customer",
+      "kind": "unique",
+      "scope": "dimension",
+      "status": "passed",
+      "count": 0,
+      "duration": 0.0010530830000000102,
+      "note": "",
+      "definition": {
+        "table": "dimension",
+        "kind": "unique",
+        "columns": [
+          "customer_id"
+        ]
+      },
+      "metrics": {
+        "Rows": 4
+      },
+      "issues": {},
+      "sample": []
+    },
+    {
+      "name": "segment_domain",
+      "title": "segment_domain",
+      "kind": "allowed_values",
+      "scope": "dimension",
+      "status": "failed",
+      "count": 1,
+      "duration": 4.9125000000010965e-05,
+      "note": "",
+      "definition": {
+        "table": "dimension",
+        "kind": "allowed_values",
+        "column": "segment",
+        "values": [
+          "Retail",
+          "Business"
+        ]
+      },
+      "metrics": {
+        "Rows": 4
+      },
+      "issues": {
+        "Outside allowed values": 1
+      },
+      "sample": [
+        {
+          "issue": "Outside allowed values",
+          "key": {
+            "customer_id": 12
+          },
+          "field": "segment",
+          "expected": [
+            "Retail",
+            "Business"
+          ],
+          "actual": "Wholesale"
+        }
+      ]
+    },
+    {
+      "name": "nonnegative",
+      "title": "nonnegative",
+      "kind": "range",
+      "scope": "dimension",
+      "status": "failed",
+      "count": 1,
+      "duration": 3.3791000000005234e-05,
+      "note": "",
+      "definition": {
+        "table": "dimension",
+        "kind": "range",
+        "column": "balance",
+        "minimum": 0
+      },
+      "metrics": {
+        "Rows": 4
+      },
+      "issues": {
+        "Outside range": 1
+      },
+      "sample": [
+        {
+          "issue": "Outside range",
+          "key": {
+            "customer_id": 11
+          },
+          "field": "balance",
+          "expected": [
+            0,
+            null
+          ],
+          "actual": "-2.30"
+        }
+      ]
+    },
+    {
+      "name": "region_format",
+      "title": "region_format",
+      "kind": "pattern",
+      "scope": "incoming",
+      "status": "passed",
+      "count": 0,
+      "duration": 1.1208000000012541e-05,
+      "note": "",
+      "definition": {
+        "table": "incoming",
+        "kind": "pattern",
+        "column": "region",
+        "regex": "^[A-Z]{2}$"
+      },
+      "metrics": {
+        "Rows": 4
+      },
+      "issues": {},
+      "sample": []
+    },
+    {
+      "name": "recent_delivery",
+      "title": "recent_delivery",
+      "kind": "freshness",
+      "scope": "incoming",
+      "status": "passed",
+      "count": 0,
+      "duration": 0.00018116700000000985,
+      "note": "",
+      "definition": {
+        "table": "incoming",
+        "kind": "freshness",
+        "column": "loaded_at",
+        "max_age_hours": 24
+      },
+      "metrics": {
+        "Rows": 4,
+        "Newest value": "2026-12-19T15:10:08.110229+00:00"
+      },
+      "issues": {},
+      "sample": []
+    },
+    {
+      "name": "customer_reference",
+      "title": "customer_reference",
+      "kind": "reference",
+      "scope": "incoming \u2192 dimension",
+      "status": "failed",
+      "count": 1,
+      "duration": 0.0009138340000000023,
+      "note": "",
+      "definition": {
+        "source": "incoming",
+        "target": "dimension",
+        "kind": "reference",
+        "key": [
+          "customer_id"
+        ]
+      },
+      "metrics": {
+        "Source rows": 4,
+        "Target rows": 4,
+        "Missing reference keys": 1
+      },
+      "issues": {
+        "Missing referenced key": 1
+      },
+      "sample": [
+        {
+          "issue": "Missing referenced key",
+          "key": {
+            "customer_id": 14
+          },
+          "field": "references",
+          "expected": "dimension",
+          "actual": {
+            "source_rows": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "balance_control",
+      "title": "balance_control",
+      "kind": "sum_compare",
+      "scope": "incoming \u2192 dimension",
+      "status": "failed",
+      "count": 1,
+      "duration": 8.64170000000053e-05,
+      "note": "",
+      "definition": {
+        "source": "incoming",
+        "target": "dimension",
+        "kind": "sum_compare",
+        "column": "balance",
+        "tolerance": 0.01
+      },
+      "metrics": {
+        "Source sum": "128.54",
+        "Target sum": "141.50"
+      },
+      "issues": {
+        "Control total differs": 1
+      },
+      "sample": [
+        {
+          "issue": "Control total differs",
+          "key": null,
+          "field": "balance",
+          "expected": "128.54",
+          "actual": "141.50"
+        }
+      ]
+    },
+    {
+      "name": "original_region",
+      "title": "original_region",
+      "kind": "scd0",
+      "scope": "original \u2192 dimension",
+      "status": "failed",
+      "count": 1,
+      "duration": 0.0010778330000000003,
+      "note": "",
+      "definition": {
+        "source": "original",
+        "target": "dimension",
+        "kind": "scd0",
+        "key": [
+          "customer_id"
+        ],
+        "columns": [
+          "region"
+        ]
+      },
+      "metrics": {
+        "Source rows": 2,
+        "Target rows": 4,
+        "Changed cells": 1,
+        "Changed rows": 1,
+        "Matching rows": 1,
+        "Target-only rows": 2
+      },
+      "issues": {
+        "Changed value": 1
+      },
+      "sample": [
+        {
+          "issue": "Changed value",
+          "key": {
+            "customer_id": 11
+          },
+          "field": "region",
+          "expected": "GB",
+          "actual": "US"
+        }
+      ]
+    },
+    {
+      "name": "current_segment",
+      "title": "current_segment",
+      "kind": "scd1",
+      "scope": "incoming \u2192 dimension",
+      "status": "failed",
+      "count": 3,
+      "duration": 0.00109662499999999,
+      "note": "",
+      "definition": {
+        "source": "incoming",
+        "target": "dimension",
+        "kind": "scd1",
+        "key": [
+          "customer_id"
+        ],
+        "columns": [
+          "segment"
+        ]
+      },
+      "metrics": {
+        "Source rows": 4,
+        "Target rows": 4,
+        "Matching rows": 2,
+        "Changed cells": 1,
+        "Changed rows": 1,
+        "Source-only rows": 1,
+        "Target-only rows": 1
+      },
+      "issues": {
+        "Changed value": 1,
+        "Missing target row": 1,
+        "Target-only row": 1
+      },
+      "sample": [
+        {
+          "issue": "Changed value",
+          "key": {
+            "customer_id": 12
+          },
+          "field": "segment",
+          "expected": "Business",
+          "actual": "Wholesale"
+        },
+        {
+          "issue": "Missing target row",
+          "key": {
+            "customer_id": 14
+          },
+          "field": "",
+          "expected": {
+            "customer_id": 14,
+            "segment": "Retail"
+          },
+          "actual": null
+        }
+      ]
+    },
+    {
+      "name": "effective_history",
+      "title": "effective_history",
+      "kind": "scd2",
+      "scope": "history",
+      "status": "failed",
+      "count": 1,
+      "duration": 0.0010697080000000025,
+      "note": "",
+      "definition": {
+        "table": "history",
+        "kind": "scd2",
+        "key": [
+          "customer_id"
+        ],
+        "start": "valid_from",
+        "end": "valid_to",
+        "current": "is_current",
+        "contiguous": true
+      },
+      "metrics": {
+        "Versions": 2
+      },
+      "issues": {
+        "Overlapping versions": 1
+      },
+      "sample": [
+        {
+          "issue": "Overlapping versions",
+          "key": {
+            "customer_id": 11,
+            "valid_from": "2025-04-01"
+          },
+          "field": "valid_from",
+          "expected": "disjoint periods",
+          "actual": "2025-04-01"
+        }
+      ]
+    },
+    {
+      "name": "trusted_constraints",
+      "title": "trusted_constraints",
+      "kind": "constraint_health",
+      "scope": "dimension",
+      "status": "failed",
+      "count": 1,
+      "duration": 3.579200000000671e-05,
+      "note": "",
+      "definition": {
+        "table": "dimension",
+        "kind": "constraint_health"
+      },
+      "metrics": {},
+      "issues": {
+        "Unhealthy database object": 1
+      },
+      "sample": [
+        {
+          "issue": "Unhealthy database object",
+          "key": "CK_DimCustomer_Balance",
+          "field": "constraint_health",
+          "expected": "enabled and trusted",
+          "actual": {
+            "name": "CK_DimCustomer_Balance",
+            "disabled": false,
+            "untrusted": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "active_indexes",
+      "title": "active_indexes",
+      "kind": "index_health",
+      "scope": "dimension",
+      "status": "passed",
+      "count": 0,
+      "duration": 1.4589999999814474e-06,
+      "note": "",
+      "definition": {
+        "table": "dimension",
+        "kind": "index_health"
+      },
+      "metrics": {},
+      "issues": {},
+      "sample": []
+    },
+    {
+      "name": "object_parity",
+      "title": "object_parity",
+      "kind": "catalog_compare",
+      "scope": "incoming \u2192 dimension",
+      "status": "passed",
+      "count": 0,
+      "duration": 1.5625000000019096e-05,
+      "note": "",
+      "definition": {
+        "source": "incoming",
+        "target": "dimension",
+        "kind": "catalog_compare"
+      },
+      "metrics": {
+        "Catalog entries": 1
+      },
+      "issues": {},
+      "sample": []
+    },
+    {
+      "name": "business_exceptions",
+      "title": "business_exceptions",
+      "kind": "no_rows",
+      "scope": "exceptions",
+      "status": "passed",
+      "count": 0,
+      "duration": 0.00015999999999999348,
+      "note": "",
+      "definition": {
+        "table": "exceptions",
+        "kind": "no_rows",
+        "columns": [
+          "customer_id",
+          "reason"
+        ]
+      },
+      "metrics": {
+        "Rows": 0
+      },
+      "issues": {},
+      "sample": []
+    }
+  ]
+}

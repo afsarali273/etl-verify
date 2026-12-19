@@ -1,0 +1,15 @@
+name: Customer load review
+server: SQLHOST
+database: Warehouse
+
+# Enter schema.table and the column that identifies a customer.
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+
+# Remove a line to leave that test out. Single-table tests use the target.
+tests:
+  - Compare row counts
+  - Compare rows: [segment, balance]
+  - Unique key
+  - Required columns: [customer_id, segment]

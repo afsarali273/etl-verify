@@ -1,0 +1,3 @@
+tests:
+  - Compare row counts
+  - Compare rows: [segment, balance]

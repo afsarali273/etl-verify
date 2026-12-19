@@ -1,0 +1,9 @@
+name: Customer load review
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+navigation:
+  - reconciliation.yaml
+  - customer-quality.yaml
