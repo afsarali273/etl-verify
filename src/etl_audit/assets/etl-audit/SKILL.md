@@ -1,6 +1,6 @@
 ---
 name: etl-audit
-description: Translate ETL validation requests into etl-audit YAML or JSON suites, run SQL Server checks and interpret mismatch reports. Use when someone asks in plain language to check, compare, reconcile or profile SQL Server tables, an ETL load, schema drift, SCD1 or SCD2 history, or a SQL Agent package.
+description: Translate ETL validation requests into etl-audit YAML or JSON suites, run SQL Server checks and interpret mismatch reports. Use when someone asks in plain language to check, compare, reconcile or profile SQL Server tables, an ETL load, schema drift, SCD1 or SCD2 history, or to run a SQL Agent job or SSIS package and verify the load.
 ---
 
 ## From a request to a result
@@ -32,7 +32,7 @@ Read only the files the request needs. Each has examples to copy. Fragments that
 | Filter rows, use parameters, reuse a rule or split files | [filters](references/filters.md) |
 | Ignore padding, case, blanks or rounding | [matching](references/matching.md) |
 | Prove what a load inserted, updated or deleted | [load-verification](references/load-verification.md) |
-| Run a SQL Agent job or SSIS package first | [agent-jobs](references/agent-jobs.md) |
+| Start a SQL Agent job or SSIS package, then check the load. `etl-audit jobs` and `etl-audit packages` list the names | [agent-jobs](references/agent-jobs.md) |
 | Generate or insert test rows | [test-data](references/test-data.md) |
 
 | Check | Question it answers |
@@ -68,5 +68,5 @@ Read only the files the request needs. Each has examples to copy. Fragments that
 - Use only table and column names seen in `tables` or `describe`. Example names in the reference files are placeholders.
 - Ask about anything that changes the meaning of a check: the key, full or incremental source, the SCD2 flag, open end date, and whether end dates are inclusive.
 - Do not relax matching, raise a limit, allow empty input, lower severity or replace a baseline just to make a check pass.
-- Start jobs (`run --start-jobs`) or insert rows (`data insert`) only when the user asked for that action on that database.
+- Start jobs or packages (`run --start-jobs`) or insert rows (`data insert`) only when the user asked for that action on that database.
 - `etl-audit demo` shows a report without a server.

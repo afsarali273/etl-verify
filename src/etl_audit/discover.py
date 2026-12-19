@@ -87,6 +87,37 @@ def list_tables(db, search=None):
     return rows
 
 
+JOBS_SQL = """
+SELECT j.name, j.enabled, h.run_status, h.run_date, h.run_time
+FROM msdb.dbo.sysjobs j
+OUTER APPLY (SELECT TOP (1) x.run_status, x.run_date, x.run_time FROM msdb.dbo.sysjobhistory x
+             WHERE x.job_id=j.job_id AND x.step_id=0 ORDER BY x.instance_id DESC) h
+ORDER BY j.name
+"""
+PACKAGES_SQL = """
+SELECT f.name AS folder, p.name AS project, k.name AS package
+FROM [SSISDB].[catalog].[packages] k JOIN [SSISDB].[catalog].[projects] p ON p.project_id=k.project_id
+JOIN [SSISDB].[catalog].[folders] f ON f.folder_id=p.folder_id ORDER BY f.name, p.name, k.name
+"""
+OUTCOMES = {0: "failed", 1: "succeeded", 3: "canceled"}
+
+
+def list_jobs(db, search=None):
+    jobs = []
+    for row in db.query("database", JOBS_SQL):
+        when = None
+        if row["run_date"]:
+            day, clock = str(row["run_date"]), f"{row['run_time']:06d}"
+            when = f"{day[:4]}-{day[4:6]}-{day[6:]} {clock[:2]}:{clock[2:4]}:{clock[4:]}"
+        jobs.append(dict(name=row["name"], enabled=bool(row["enabled"]), last_result=OUTCOMES.get(row["run_status"]), last_run=when))
+    return [j for j in jobs if not search or search.lower() in j["name"].lower()]
+
+
+def list_packages(db, search=None):
+    return [row for row in db.query("database", PACKAGES_SQL)
+            if not search or search.lower() in "/".join(row.values()).lower()]
+
+
 def type_name(meta):
     name, base, length = meta["type"], meta.get("base_type"), meta["max_length"]
     if name != base:

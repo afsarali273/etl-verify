@@ -12,7 +12,7 @@ This document describes the features present in the Python project today, how a 
 | Physical schema and object metadata | Implemented with live comparison, explicit contracts, and captured baselines | Expand SQL Server specific metadata coverage based on real schemas |
 | Data quality rules | Implemented through built-in checks and exception queries | Add commonly requested rules after sample cases are collected |
 | SCD0, SCD1, and SCD2 | Implemented with the semantics below | Add full history transition and attribute lineage checks |
-| SQL Agent jobs | Implemented for an existing named job before a suite | Verify real SSIS job behavior and permissions in a test environment |
+| SQL Agent jobs and SSIS packages | Implemented for existing jobs, optionally from a step, and for packages in the SSIS catalog with environments and parameters. `jobs` and `packages` list them | Verify real SSIS job behavior and permissions in a test environment |
 | Randomized test data | Implemented as CSV generation and transactional CSV import | Improve throughput and add more generation strategies |
 | Configuration without code | Implemented through custom rule templates, shared include files, environment values, severity, limits and connection settings | Extend the rule library from real QA examples |
 | Report exports | Implemented as HTML, complete mismatch CSV, and JSON summary | Add an Excel workbook if QA needs one |
@@ -102,7 +102,7 @@ The table names the exact `kind` values in the full suite. Source only and targe
 | `allowed_values` | Table, `column`, `values` | Reports non NULL values outside the configured list. Use `not_null` as a second check when NULL is unacceptable. |
 | `range` | Table, `column`, at least one bound | Reports numbers or dates outside inclusive minimum or maximum. Use `not_null` for NULL handling. |
 | `pattern` | Table, `column`, `regex` | Applies a full string Python regular expression and reports nonmatching non NULL values. |
-| `freshness` | Table, timestamp `column`, `max_age_hours` | Checks the newest value against the run time. Empty, all NULL, stale, and future dated inputs produce findings. Naive timestamps are interpreted as UTC. |
+| `freshness` | Table, timestamp `column`, `max_age_hours` | Checks the newest value against the run time. Empty, all NULL, stale, and future dated inputs produce findings. Naive timestamps are interpreted as UTC or with the configured `utc_offset`. |
 | `reference` | Source, target, `key` | Reports each distinct non NULL source key missing from the target. Duplicate source rows are counted in the evidence. |
 | `sum_compare` | Source, target, numeric `column`, optional `tolerance` | Compares the sum, or the `min`, `max` or `avg`, of non NULL values with decimal arithmetic and an absolute or percentage tolerance. |
 | `schema_compare` | Source and target tables | Compares physical columns and selected metadata fields. Reports missing, added, or changed columns. `columns`, `exclude`, and optional `fields` control the comparison. |
@@ -149,7 +149,7 @@ Metadata drift checks identify columns or objects added, removed, or changed in 
 
 A suite can list `jobs` with a connection, existing SQL Agent job name, timeout, and poll interval. `etl-audit run suite.yaml --start-jobs` starts them in order through `msdb.dbo.sp_start_job` and waits for the current Agent session's new job history. An unsuccessful, ambiguous, or timed out job marks dependent checks as skipped. The job must already contain the package execution step and propagate package failure. A timeout may leave the server job running, so inspect Agent history before retrying.
 
-The runner does not create SSIS packages or SQL Agent jobs. It requires permission to start the configured job and read the required `msdb` activity and history tables.
+An entry with `folder`, `project` and `package` starts a package from the SSIS catalog, waits for its final status and reports its first error messages. The runner does not create SSIS packages or SQL Agent jobs. It requires permission to start the configured job and read the required `msdb` activity and history tables.
 
 ## Phase 1 data generation and CSV replay
 

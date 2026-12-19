@@ -36,6 +36,7 @@ etl-audit run customer.yaml
 | --- | --- |
 | `connect SERVER DATABASE` | Tests the connection and saves it in `etl-audit.connections.yaml` in the current folder. Use `--name` to save several and `--no-test` to save without connecting. Windows sign-in is the default. For a SQL login give `--user` and `--password-env`, which names an environment variable; the password itself is never stored |
 | `tables [SEARCH]` | Tables and views with approximate row counts. Search by part of a name or a quoted pattern |
+| `jobs [SEARCH]`, `packages [SEARCH]` | SQL Agent jobs with their last result, and packages in the SSIS catalog. Starts nothing |
 | `describe TABLE` | Columns, types, primary, unique and foreign keys, plus guesses for business keys, SCD2 columns and load columns. Reads metadata only |
 | `profile TABLE` | Rows, NULLs, blanks and distinct counts. `--key` tests whether columns identify a row. Scans up to `--limit` rows per column, one million by default, while `--key` and the row count read the whole table. A limited scan takes whichever rows SQL Server returns first, so it is not a random sample |
 | `suggest SOURCE TARGET FILE` | Drafts checks from both tables and lists what to review. Options are `--key`, `--incremental` and `--target-connection NAME` |
@@ -229,7 +230,7 @@ etl-audit snapshot customer.yaml dimension before-objects.json --objects
 
 Use `{kind: schema_validate, table: dimension, baseline: before-columns.json}` to identify added, removed or altered columns. Use `{kind: catalog_validate, table: dimension, baseline: before-objects.json}` for database objects. Inline `expected` can specify a subset of metadata fields, and `allow_extra: true` allows additional columns. Baseline and configured report paths resolve relative to the suite. An explicit `--output` resolves relative to the caller.
 
-By default, data comparisons use exact, case-sensitive text, typed keys and decimal numeric equality. Differences that come only from the SQL type are ignored: a `date` equals the same `datetime2` at midnight, trailing fraction zeros do not matter, and a `bit` equals integer 0 or 1. Null equals null for matched fields. Combine `not_null` with domain, range or regex rules when nulls must fail. Sums ignore nulls. SQL temporal table projections retain seven fractional digits. Freshness and SCD2 interpret naive timestamps as UTC. For SCD2, omit `open_end` for SQL NULL or supply an ISO sentinel such as `'9999-12-31'`. To check the contents of the current SCD2 version, add a row comparison with `inputs.target.where: 'is_current = 1'`.
+By default, data comparisons use exact, case-sensitive text, typed keys and decimal numeric equality. Differences that come only from the SQL type are ignored: a `date` equals the same `datetime2` at midnight, trailing fraction zeros do not matter, and a `bit` equals integer 0 or 1. Null equals null for matched fields. Combine `not_null` with domain, range or regex rules when nulls must fail. Sums ignore nulls. SQL temporal table projections retain seven fractional digits. Freshness and SCD2 interpret naive timestamps as UTC. Set `utc_offset`, such as `'+08:00'`, on a freshness check when the column holds local time. For SCD2, omit `open_end` for SQL NULL or supply an ISO sentinel such as `'9999-12-31'`. To check the contents of the current SCD2 version, add a row comparison with `inputs.target.where: 'is_current = 1'`.
 
 ### Relax matching for specific columns
 
@@ -275,7 +276,21 @@ Define a stable, non-null key that uniquely identifies each row on both sides. W
 
 This strategy uses bounded Python memory and local disk proportional to the selected data. It still scans and transfers both datasets, then creates an on-disk index. Plan sufficient disk and time for millions of records. The execution identity and SQL Server connection must remain available throughout the scan. Independent statements use the database's configured isolation. For a consistent cross-server comparison, pin both sides to a completed batch, immutable snapshot or versioned view. SQL Server pushdown would reduce network transfer for tables on the same instance and is a possible further optimization after benchmarking against representative data.
 
-## Run a SQL Agent package before validation
+## Run a SQL Agent job or SSIS package before validation
+
+`etl-audit jobs` and `etl-audit packages` list what exists, without starting anything. Put the ones to run under `jobs` in a checklist or suite, in order. An entry with `name` is a SQL Agent job, and an entry with `folder`, `project` and `package` runs a package from the SSIS catalog (SSISDB).
+
+```yaml
+jobs:
+  - {name: Load Staging, timeout: 900}
+  - folder: ETL
+    project: CustomerLoad
+    package: LoadCustomer.dtsx
+    environment: QA
+    parameters: {BatchId: {param: batch}}
+```
+
+A package run needs Windows sign-in, because the SSIS catalog refuses SQL logins. Packages stored as files or in `msdb` need a SQL Agent job. See the [job and package guide](src/etl_audit/assets/etl-audit/references/agent-jobs.md) for typed parameters and permissions.
 
 ```console
 etl-audit init nightly.yaml --template agent-job

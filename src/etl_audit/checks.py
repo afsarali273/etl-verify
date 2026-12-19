@@ -373,6 +373,8 @@ def evaluate(ctx, rule):
         ctx.metrics["Exception rows"] = 0
         for i, row in enumerate(db.query(rule.connection, rule.query, *bind(rule.params, ctx.suite.parameters)), 1):
             ctx.metrics["Exception rows"] = i
+            if set(rule.key) - set(row):
+                raise ValueError(f"key columns are not returned by the query: {', '.join(sorted(set(rule.key) - set(row)))}")
             yield Finding("SQL exception row", subset(row, rule.key) if rule.key else {"scan_row": i}, "", None, row)
     elif kind == "unique":
         columns = ctx.columns("table")
@@ -419,6 +421,9 @@ def quality(ctx, rule):
     if rule.kind == "range":
         limit = ticks if rule.dates else numeric
         low, high = (None if bound is None else limit(bound) for bound in (rule.minimum, rule.maximum))
+    if rule.kind == "freshness":
+        hours, minutes = map(int, rule.utc_offset[1:].split(":"))
+        offset = (hours * 60 + minutes) * 600_000_000 * (-1 if rule.utc_offset[0] == "-" else 1)
     newest = None
     ctx.metrics["Rows"] = 0
     for i, row in enumerate(ctx.read("rows", "table", list(dict.fromkeys(columns + locator))), 1):
@@ -441,7 +446,10 @@ def quality(ctx, rule):
             elif regex and (not isinstance(val, str) or not regex.fullmatch(val)):
                 yield Finding("Pattern mismatch", key, col, rule.regex, val)
             elif rule.kind == "freshness":
-                stamp = ticks(val)
+                if re.fullmatch(r".*(Z|[+-]\d\d:\d\d)", str(val)):
+                    stamp = ticks(val)
+                else:
+                    stamp = ticks(val) - offset
                 if newest is None or stamp > newest[0]:
                     newest = stamp, val
     if rule.kind == "freshness":

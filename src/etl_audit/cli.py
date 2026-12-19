@@ -12,7 +12,7 @@ import yaml
 from .config import Connection, Suite, load_suite, read_document
 from .dataset import DataPlan, generate_csv, insert_csv, load_plan
 from .demo import Demo
-from .discover import (SAVED, SavedConnections, describe, list_tables, open_database, profile, resolve,
+from .discover import (SAVED, SavedConnections, describe, list_jobs, list_packages, list_tables, open_database, profile, resolve,
                        saved_connections, suggest)
 from .engine import preflight, run_suite
 from .mssql import SQLServer
@@ -180,6 +180,10 @@ def discovery_commands(cmds):
     tables = cmds.add_parser("tables", help="List or search tables and views")
     tables.add_argument("search", nargs="?", help="Part of a name, or a pattern such as 'dbo.Dim*'")
     tables.add_argument("--limit", type=positive, default=200)
+    jobs = cmds.add_parser("jobs", help="List SQL Agent jobs and their last result. Starts nothing")
+    jobs.add_argument("search", nargs="?")
+    packages = cmds.add_parser("packages", help="List SSIS packages in the SSIS catalog. Starts nothing")
+    packages.add_argument("search", nargs="?")
     desc = cmds.add_parser("describe", help="Show columns, keys and likely SCD2 columns. Reads metadata only")
     desc.add_argument("table")
     prof = cmds.add_parser("profile", help="Count rows, NULLs, blanks and distinct values")
@@ -195,11 +199,11 @@ def discovery_commands(cmds):
     draft.add_argument("--key", nargs="+")
     draft.add_argument("--incremental", action="store_true", help="The source holds only new and changed rows")
     draft.add_argument("--target-connection", metavar="NAME", help="Saved connection for the target table")
-    for sub in (tables, desc, prof, draft):
+    for sub in (tables, jobs, packages, desc, prof, draft):
         sub.add_argument("--connection", metavar="NAME", default="default")
         sub.add_argument("--server")
         sub.add_argument("--database")
-    for sub in (connect, tables, desc, prof, draft):
+    for sub in (connect, tables, jobs, packages, desc, prof, draft):
         sub.add_argument("--json", action="store_true")
 
 
@@ -239,6 +243,11 @@ def run_discovery(args):
                 text = columns_text(result["tables"], ["table", "kind", "approximate_rows"]) if found else "No matching tables"
                 if len(found) > args.limit:
                     text += f"\nShowing {args.limit} of {len(found)}. Search by name or raise --limit."
+            elif args.cmd in {"jobs", "packages"}:
+                found = (list_jobs if args.cmd == "jobs" else list_packages)(db, args.search)
+                result = {args.cmd: found}
+                names = ["name", "enabled", "last_result", "last_run"] if args.cmd == "jobs" else ["folder", "project", "package"]
+                text = columns_text(found, names) if found else f"No matching {args.cmd}"
             elif args.cmd == "describe":
                 result = describe(db, args.table)
                 guesses = result["guesses"]
@@ -305,7 +314,7 @@ def parser():
         if command == "run":
             sub.add_argument("--param", action="append", default=[], metavar="NAME=VALUE")
             sub.add_argument("--output", type=Path)
-            sub.add_argument("--start-jobs", action="store_true", help="Start the SQL Agent jobs declared in this suite")
+            sub.add_argument("--start-jobs", action="store_true", help="Start the SQL Agent jobs and SSIS packages declared in this file")
         if command == "snapshot":
             sub.add_argument("table")
             sub.add_argument("destination", type=Path)
@@ -321,7 +330,7 @@ def main(argv=None):
     try:
         if args.cmd == "data":
             return run_data(args)
-        if args.cmd in {"connect", "tables", "describe", "profile", "suggest"}:
+        if args.cmd in {"connect", "tables", "jobs", "packages", "describe", "profile", "suggest"}:
             return run_discovery(args)
         if args.cmd == "templates":
             print("Profiles\n  qa (default)\n  navigation\n  rules (shared custom rules)\n  " + "\n  ".join(PROFILES))

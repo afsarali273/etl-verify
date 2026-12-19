@@ -1,6 +1,6 @@
 # Create test rows with `etl-audit data`
 
-Copies random existing rows, replaces chosen columns, and writes a CSV. Inserting is a separate step.
+Copies random existing rows **from the same table it will insert into**, replaces chosen columns, and writes a CSV. The table must already hold at least one matching row. Inserting is a separate step.
 
 **Insert only into a test database, and only when the user asks.** The CSV contains copied real values, so replace personal columns.
 
@@ -69,7 +69,7 @@ generate:
 
 ## Second version of existing customers, to exercise SCD2
 
-Keep `customer_id` from the sampled row and change a tracked column.
+`stage.CustomerChange` must already hold some rows. `customer_id` is kept from each sampled row and a tracked column changes.
 
 ```yaml
 version: 1

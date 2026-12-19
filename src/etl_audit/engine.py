@@ -6,7 +6,7 @@ from pathlib import Path
 from time import monotonic
 
 from .checks import run_check, ticks
-from .config import SchemaCheck, read_document
+from .config import Package, SchemaCheck, read_document
 from .mssql import SQLServer
 from .report import Result, Run
 from .query import selected
@@ -73,24 +73,28 @@ def preflight(suite, base_dir):
 def run_suite(suite, *, base_dir=".", output=None, allow_jobs=False, adapter=None):
     """Run a suite. Relative baseline and configured report paths resolve under base_dir."""
     if suite.jobs and not allow_jobs:
-        raise ValueError("This suite starts SQL Agent jobs. Use --start-jobs or allow_jobs=True to execute it.")
+        raise ValueError("This suite starts SQL Agent jobs or SSIS packages. Use --start-jobs or allow_jobs=True to execute it.")
     baselines = preflight(suite, base_dir)
     run = Run.create(suite.name, output or Path(base_dir) / suite.report.directory, suite.report.sample_limit)
     start = monotonic()
     with (closing(SQLServer(suite)) if adapter is None else nullcontext(adapter)) as db, run.findings() as record:
         blocked = ""
         for job in suite.jobs:
-            result = Result(job.name, job.name, "sql_agent_job", job.connection, definition=job.model_dump())
+            package = isinstance(job, Package)
+            definition = job.model_dump(exclude_none=True, exclude={"parameters", "project_parameters"} if package else None)
+            if package:
+                definition["parameter_names"] = [name for _, name, _, _ in job.values()]
+            result = Result(job.name, job.name, "ssis_package" if package else "sql_agent_job", job.connection, definition=definition)
             run.results.append(result)
             if blocked:
                 result.status, result.note = "skipped", blocked
                 continue
             tick = monotonic()
             try:
-                result.note = db.job(job)
+                result.note = db.package(job) if package else db.job(job)
             except Exception as exc:
                 result.status, result.note = "error", str(exc)
-                blocked = f"Prerequisite job {job.name!r} did not complete successfully."
+                blocked = f"Prerequisite {'package' if package else 'job'} {job.name!r} did not complete successfully."
             result.duration = monotonic() - tick
 
         for name, rule in suite.checks.items():

@@ -1,5 +1,6 @@
 """Integrated-authentication SQL Server adapter. All table names are quoted."""
 import os
+import struct
 from contextlib import closing
 from datetime import date, datetime, time
 from time import monotonic, sleep
@@ -89,16 +90,38 @@ SELECT name, is_disabled AS disabled FROM sys.indexes
 WHERE object_id=OBJECT_ID(?) AND is_disabled=1 AND is_hypothetical=0
 """
 JOB_STATE = """
-SELECT j.job_id, a.session_id, a.run_requested_date, a.run_requested_source,
+SELECT j.job_id, s.session_id, a.run_requested_date, a.run_requested_source,
        a.start_execution_date, a.stop_execution_date, a.job_history_id,
        h.run_status, h.message,
        (SELECT MAX(sh.instance_id) FROM msdb.dbo.sysjobhistory sh
         WHERE sh.job_id=j.job_id AND sh.step_id=0) AS last_summary
-FROM msdb.dbo.sysjobs j JOIN msdb.dbo.sysjobactivity a ON a.job_id=j.job_id
+FROM msdb.dbo.sysjobs j CROSS JOIN (SELECT MAX(session_id) AS session_id FROM msdb.dbo.syssessions) s
+LEFT JOIN msdb.dbo.sysjobactivity a ON a.job_id=j.job_id AND a.session_id=s.session_id
 LEFT JOIN msdb.dbo.sysjobhistory h ON h.instance_id=a.job_history_id
     AND h.job_id=j.job_id AND h.step_id=0
-WHERE j.name=? AND a.session_id=(SELECT MAX(session_id) FROM msdb.dbo.syssessions)
+WHERE j.name=?
 """
+SSIS = "[SSISDB].[catalog]."
+PACKAGE_STATUS = {1: "created", 2: "running", 3: "canceled", 4: "failed", 5: "pending", 6: "ended unexpectedly",
+                  7: "succeeded", 8: "stopping", 9: "completed without reporting success"}
+SQL_TYPES = {"nvarchar": "nvarchar(4000)", "decimal": "decimal(38, 10)"}
+
+
+def package_type(value):
+    """SSIS rejects a value whose SQL type differs from the parameter's type."""
+    if isinstance(value, bool):
+        return "bit"
+    if isinstance(value, int):
+        return "int" if -2**31 <= value < 2**31 else "bigint"
+    return "float" if isinstance(value, float) else "nvarchar"
+
+
+def offset_datetime(raw):
+    """Decode SQL_SS_TIMESTAMPOFFSET, which pyodbc does not support itself."""
+    year, month, day, hour, minute, second, fraction, hours, minutes = struct.unpack("<6hI2h", raw)
+    sign = "-" if hours < 0 or minutes < 0 else "+"
+    return (f"{year:04d}-{month:02d}-{day:02d}T{hour:02d}:{minute:02d}:{second:02d}.{fraction // 100:07d}"
+            f"{sign}{abs(hours):02d}:{abs(minutes):02d}")
 
 
 def start_and_wait(read_state, start, timeout, interval, now=monotonic, pause=sleep):
@@ -146,6 +169,7 @@ class SQLServer:
             dsn = ";".join(f"{key}={odbc_value(value)}" for key, value in attrs.items())
             conn = pyodbc.connect(dsn + login(spec), autocommit=True, timeout=spec.login_timeout)
             conn.timeout = spec.query_timeout
+            conn.add_output_converter(-155, offset_datetime)
             if spec.isolation:
                 with closing(conn.cursor()) as cur:
                     cur.execute(f"SET TRANSACTION ISOLATION LEVEL {spec.isolation.upper()}")
@@ -238,7 +262,9 @@ class SQLServer:
             nonlocal baseline
             rows = list(self.query(job.connection, JOB_STATE, job.name))
             if len(rows) != 1:
-                raise RuntimeError("Job or current Agent session is not visible in msdb")
+                raise RuntimeError(f"Job {job.name!r} was not found, or msdb is not readable. List names with: etl-audit jobs")
+            if rows[0]["session_id"] is None:
+                raise RuntimeError("SQL Server Agent has never started on this server")
             row = rows[0]
             if baseline is None:
                 baseline = row["last_summary"] or 0
@@ -251,11 +277,54 @@ class SQLServer:
             return row
 
         def start():
-            sql = "SET NOCOUNT ON; DECLARE @rc int; EXEC @rc=msdb.dbo.sp_start_job @job_name=?; SELECT @rc AS rc"
-            if list(self.query(job.connection, sql, job.name))[0]["rc"] != 0:
+            step = [job.step] if job.step else []
+            sql = ("SET NOCOUNT ON; DECLARE @rc int; EXEC @rc=msdb.dbo.sp_start_job @job_name=?"
+                   + (", @step_name=?" if step else "") + "; SELECT @rc AS rc")
+            if list(self.query(job.connection, sql, job.name, *step))[0]["rc"] != 0:
                 raise RuntimeError("SQL Agent rejected the job start")
 
         return start_and_wait(state, start, job.timeout, job.poll_interval)
+
+    def package(self, job, now=monotonic, pause=sleep):
+        where = "folder_name=? AND project_name=? AND package_name=?"
+        target = (job.folder, job.project, job.package)
+        if list(self.query(job.connection, f"SELECT TOP (1) execution_id FROM {SSIS}[executions] WHERE {where} AND status IN (2,5,8)", *target)):
+            raise RuntimeError("The package is already queued or running")
+        reference = None
+        if job.environment:
+            rows = list(self.query(job.connection, f"""SELECT r.reference_id FROM {SSIS}[environment_references] r
+                JOIN {SSIS}[projects] p ON p.project_id=r.project_id JOIN {SSIS}[folders] f ON f.folder_id=p.folder_id
+                WHERE f.name=? AND p.name=? AND r.environment_name=?""", job.folder, job.project, job.environment))
+            if len(rows) != 1:
+                raise RuntimeError(f"Expected one reference from the project to environment {job.environment!r}, found {len(rows)}")
+            reference = rows[0]["reference_id"]
+        # Without TRY, T-SQL would continue after a rejected parameter and start the package with wrong values.
+        lines = ["SET NOCOUNT ON; DECLARE @id bigint; BEGIN TRY",
+                 f"EXEC {SSIS}[create_execution] @folder_name=?, @project_name=?, @package_name=?, "
+                 f"@reference_id={'NULL' if reference is None else int(reference)}, @use32bitruntime={int(job.use_32bit)}, @execution_id=@id OUTPUT;"]
+        args = [*target]
+        for i, (object_type, name, value, kind) in enumerate(job.values()):
+            value = bind([value], self.suite.parameters)[0]
+            kind = kind or package_type(value)
+            lines.append(f"DECLARE @v{i} sql_variant = CONVERT({SQL_TYPES.get(kind, kind)}, ?); "
+                         f"EXEC {SSIS}[set_execution_parameter_value] @id, @object_type={object_type}, @parameter_name=?, @parameter_value=@v{i};")
+            args += [value, name]
+        lines.append(f"EXEC {SSIS}[start_execution] @id; END TRY BEGIN CATCH THROW; END CATCH; SELECT @id AS execution_id;")
+        execution = list(self.query(job.connection, "\n".join(lines), *args))[0]["execution_id"]
+        deadline = now() + job.timeout
+        while True:
+            rows = list(self.query(job.connection, f"SELECT status FROM {SSIS}[executions] WHERE execution_id=?", execution))
+            status = rows[0]["status"] if rows else None
+            if status == 7:
+                return f"Package succeeded · execution {execution}."
+            if status not in (1, 2, 5, 8):
+                errors = self.query(job.connection, f"SELECT TOP (5) message FROM {SSIS}[event_messages] "
+                                    "WHERE operation_id=? AND event_name='OnError' ORDER BY event_message_id", execution)
+                details = " ".join(row["message"] for row in errors)
+                raise RuntimeError(f"Package execution {execution} {PACKAGE_STATUS.get(status, 'is not visible')}. {details}".strip())
+            if now() >= deadline:
+                raise TimeoutError(f"Package execution {execution} is still {PACKAGE_STATUS[status]}. Check the SSIS catalog before retrying.")
+            pause(min(job.poll_interval, max(0, deadline - now())))
 
     def scoped_source(self, name, scope, parameters):
         spec = self.suite.tables[name]

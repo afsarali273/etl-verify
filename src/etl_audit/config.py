@@ -96,8 +96,39 @@ class Table(Model):
 class Job(Model):
     connection: Name
     name: Name
+    step: Optional[Name] = None
     timeout: Seconds = 1800
     poll_interval: Seconds = 2
+
+
+class TypedValue(Model):
+    value: Union[Parameter, Scalar]
+    type: Literal["nvarchar", "bit", "int", "bigint", "float", "decimal", "datetime"]
+
+
+PackageValues = Dict[Name, Union[Parameter, TypedValue, Scalar]]
+
+
+class Package(Model):
+    connection: Name
+    folder: Name
+    project: Name
+    package: Annotated[str, StringConstraints(pattern=r"(?i).+\.dtsx$")]
+    environment: Optional[Name] = None
+    parameters: PackageValues = Field(default_factory=dict)
+    project_parameters: PackageValues = Field(default_factory=dict)
+    use_32bit: bool = False
+    timeout: Seconds = 1800
+    poll_interval: Seconds = 5
+
+    @property
+    def name(self):
+        return f"{self.folder}/{self.project}/{self.package}"
+
+    def values(self):
+        for object_type, group in ((20, self.project_parameters), (30, self.parameters)):
+            for name, value in group.items():
+                yield object_type, name, value.value if isinstance(value, TypedValue) else value, getattr(value, "type", None)
 
 
 class Report(Model):
@@ -245,6 +276,7 @@ class Freshness(OnTable):
     kind: Literal["freshness"]
     column: Name
     max_age_hours: Annotated[Number, Field(gt=0)]
+    utc_offset: Annotated[str, StringConstraints(pattern=r"^[+-](0\d|1[0-4]):[0-5]\d$")] = "+00:00"
 
 
 class Reference(Pair, ReadsRows):
@@ -380,7 +412,7 @@ class Suite(Model):
     connections: Dict[Name, Connection]
     parameters: Dict[Name, Optional[Scalar]] = Field(default_factory=dict)
     tables: Dict[Name, Table] = Field(default_factory=dict)
-    jobs: List[Job] = Field(default_factory=list)
+    jobs: List[Union[Job, Package]] = Field(default_factory=list)
     templates: Dict[Name, Dict[Name, Any]] = Field(default_factory=dict)
     checks: Annotated[Dict[Name, Union[Rule, TemplateUse]], Field(min_length=1)]
     report: Report = Field(default_factory=Report)
@@ -404,6 +436,13 @@ class Suite(Model):
         for label, entry in connected:
             if entry.connection not in self.connections:
                 raise ValueError(f"{label}: unknown connection {entry.connection!r}")
+        for job in self.jobs:
+            if isinstance(job, Package):
+                if self.connections[job.connection].authentication == "sql":
+                    raise ValueError(f"{job.name}: the SSIS catalog requires Windows sign-in, not a SQL login")
+                for _, name, value, _ in job.values():
+                    if isinstance(value, Parameter) and self.parameters.get(value.param) is None:
+                        raise ValueError(f"{job.name}: parameter {name!r} needs a value for {value.param!r}")
         for label, rule in self.checks.items():
             if rule.max_percent and rule.kind not in COUNTS_ROWS:
                 raise ValueError(f"{label}: max_percent needs a check that counts rows; use max_findings for {rule.kind}")

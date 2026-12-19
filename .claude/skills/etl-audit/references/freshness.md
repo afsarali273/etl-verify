@@ -1,6 +1,6 @@
 # freshness: is the data recent
 
-Checklist name: `Freshness`. Looks at the newest value of a date column. Times without an offset are read as **UTC**. An empty table, all NULLs, an old value and a future value all fail.
+Checklist name: `Freshness`. Looks at the newest value of a date column. Times without an offset are read as **UTC** unless `utc_offset` is set. An empty table, all NULLs, an old value and a future value all fail.
 
 ## Loaded in the last day
 
@@ -33,7 +33,16 @@ tests:
 
 ## Column holds local time
 
-Singapore time read as UTC looks like the future. Convert it first.
+Columns filled by `GETDATE()` usually hold local time. Read as UTC, Singapore time looks like the future and fails. Give the offset:
+
+```yaml
+tests:
+  - Freshness: {column: loaded_at, max_age_hours: 24, utc_offset: '+08:00'}
+```
+
+India is `'+05:30'`. The offset is fixed, so where clocks change in summer, convert in SQL instead:
+
+## Column holds local time with daylight saving
 
 ```yaml
 tests:
@@ -43,7 +52,7 @@ tests:
       inputs:
         table:
           query: |
-            SELECT customer_id, CAST(loaded_at AT TIME ZONE 'Singapore Standard Time' AT TIME ZONE 'UTC' AS datetime2) AS loaded_utc
+            SELECT customer_id, CAST(loaded_at AT TIME ZONE 'Central European Standard Time' AT TIME ZONE 'UTC' AS datetime2) AS loaded_utc
             FROM dbo.DimCustomer
 ```
 
