@@ -518,9 +518,8 @@ def environment(value):
     return re.sub(r"\$\{(\w+)(?::-([^}]*))?\}", lookup, value)
 
 
-def load_document(path):
-    """Read a suite or checklist, merge the files under include, and resolve environment variables."""
-    document = read_document(path)
+def prepare(document, path):
+    """Merge the files under include and resolve environment variables."""
     if not isinstance(document, dict):
         return document
     included = document.pop("include", [])
@@ -541,8 +540,20 @@ def load_document(path):
     return {key: environment(value) if key in ENVIRONMENT else value for key, value in document.items()}
 
 
+def parse_text(text, label="inline input"):
+    """YAML also reads JSON, so one parser accepts both."""
+    try:
+        return yaml.load(text, Loader=SuiteLoader)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{label}: {getattr(exc, 'problem', None) or exc}") from exc
+
+
 def load_suite(path):
-    document = load_document(path)
+    return build_suite(read_document(path), path)
+
+
+def build_suite(document, path):
+    document = prepare(document, path)
     if isinstance(document, dict) and ("tests" in document or "navigation" in document):
         from .qa import load_checklist
         return load_checklist(document, path)

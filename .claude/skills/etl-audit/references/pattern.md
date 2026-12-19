@@ -2,6 +2,12 @@
 
 Checklist name: `Column pattern`. Uses a Python regular expression that must match the **whole** value. NULL is ignored. Put the expression in single quotes. A non-text column, such as `int`, always fails, so convert it in a query.
 
+## Without a file
+
+```console
+etl-audit check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=country_code --set "regex=[A-Z]{2}"
+```
+
 ## Email shape
 
 ```yaml

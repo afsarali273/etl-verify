@@ -2,6 +2,12 @@
 
 Checklist name: `Check references`. Each distinct source key missing from the target is one finding. NULL source keys are ignored. Here `source` is the child and `target` is the parent.
 
+## Without a file
+
+```console
+etl-audit check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
+```
+
 ## Every staged customer exists in the dimension
 
 ```yaml

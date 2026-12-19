@@ -47,6 +47,19 @@ These commands only read. `profile` leaves out actual values unless you add `--v
 
 Add `--json` to these commands, `validate`, `ping`, `run` or `demo` for a single JSON object. Run results in this form contain counts and file paths, not row samples.
 
+### Run quick checks without a file
+
+```console
+etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
+etl-audit run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
+etl-audit report
+```
+
+`check` runs one validation with the saved connection. `run --inline` runs several, and `run -` reads YAML or JSON from standard input. The inline form above has no inner double quotes, so it works in Command Prompt and PowerShell.
+
+Quick checks share one report for the day at `reports/session-DATE/index.html`, or for a name given with `--session NAME`. Running the same check again replaces its result and notes the earlier ones. Each failed check links to its own full CSV. `etl-audit report` prints totals and the checks that need attention, `--no-report` leaves nothing on disk, and `--save FILE` turns a check into a checklist. Jobs and packages still need a saved file. See the [quick check guide](src/etl_audit/assets/etl-audit/references/quick-checks.md). To run the same checks on a long list of tables, adapt the [batch file](examples/quick-checks.cmd) and its [table list](examples/quick-tables.txt).
+
 ### Ask in plain language
 
 A coding agent such as Claude Code can run this whole flow. From your project folder, install the skill with `etl-audit skill --install .claude/skills`, then ask, for example, "Check that the customer load into DimCustomer worked. It is SCD2." The agent finds the tables, confirms the key, drafts the YAML, waits for your approval, runs it and explains the failures. The agent interprets the request; `etl-audit` itself contains no language model. Table and column names, and any values you allow it to read, are sent to that agent's AI provider. After an upgrade, run the command again with `--force` to update the installed copy.

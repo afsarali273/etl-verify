@@ -20,6 +20,14 @@ tests:
   - unknown_member_exists: {column: customer_sk}
 ```
 
+## Without a file
+
+```console
+etl-audit check no_blank_text --include rules.yaml --target dbo.DimCustomer --key customer_id --set column=customer_name
+etl-audit check date_order --include rules.yaml --target dbo.DimCustomer --key customer_id --set first=opened_at --set second=closed_at
+etl-audit run --inline "{include: [rules.yaml], target: dbo.DimCustomer, key: customer_id, tests: [no_blank_text: {column: customer_name}, no_future_dates: {column: birth_date}]}"
+```
+
 ## Check text in staging
 
 ```yaml

@@ -1,6 +1,13 @@
 # Explain results and fix problems
 
-`etl-audit run checks.yaml --json` returns counts and file paths. Exit code 0 is passed, 1 means findings, 2 means something could not run.
+`etl-audit run checks.yaml --json` returns counts and file paths. A [quick check](quick-checks.md) prints one line per check instead:
+
+```text
+FAILED | Unique key | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3
+report: reports/session-2026-12-20/index.html
+```
+
+The parts are the status, the check, its tables and database, the findings by type, and what was counted. For both forms, exit code 0 is passed, 1 means findings, 2 means something could not run.
 
 ## Order to look at things
 
@@ -20,6 +27,19 @@
 
 State likely causes as possibilities until a query confirms them.
 
+## Session reports
+
+Quick checks from one day, or with the same `--session NAME`, share one report.
+
+```console
+etl-audit report --session release-5
+```
+
+- It prints the totals and only the checks that need attention, so use it for the final summary instead of opening the HTML.
+- A check that was run again shows its latest result. Its note in the report lists the earlier ones.
+- A check with changed settings is listed separately. If the first version was a mistake, say which result counts, because the old one still affects the totals.
+- The folder holds `index.html`, `summary.json`, `results` and, for checks with findings, one CSV each in `evidence`. Copy the whole folder when sharing it, and treat it as sensitive because it contains mismatched rows.
+
 ## Common errors
 
 | Message | What to do |
@@ -32,6 +52,9 @@ State likely causes as possibilities until a query confirms them.
 | `SQL placeholder count differs` | Give one `params` entry for each `?` |
 | `Input filter not applicable` | Schema, index and constraint checks take no row filter |
 | `Baseline` file not found | Take it with `etl-audit snapshot` before the change |
+| `Give a file` | Use a file name, `--inline TEXT`, or `-` for piped input, and only one of them |
+| `Jobs and packages run only from a saved file` | Save the checklist and run it with `--start-jobs` |
+| `No checks recorded` | Check the `--session` name. Without one, the report is today's |
 | Query timeout | Narrow the filter or columns, or raise `query_timeout` on the connection |
 
 ## What to tell the user

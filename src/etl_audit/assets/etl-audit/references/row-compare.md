@@ -2,6 +2,13 @@
 
 Checklist name: `Compare rows`. Rows are paired by `key`, then each selected column is compared. The key must be unique and not NULL on both sides. See [matching](matching.md) for padding, case, rounding and text-versus-number differences.
 
+## Without a file
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns "*" --set exclude=loaded_at --set match.balance.tolerance=0.01
+```
+
 ## Named columns
 
 ```yaml

@@ -2,6 +2,14 @@
 
 Checklist name: `Unique key`. Without settings it uses the file's `key`. Each repeated value is one finding with its count. Two NULLs count as a duplicate.
 
+## Without a file
+
+```console
+etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-audit check "Unique key" --target dbo.FactInvoice --key company_id invoice_no
+etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id --where "is_current = 1"
+```
+
 ## Business key of the target
 
 ```yaml

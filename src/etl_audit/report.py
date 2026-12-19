@@ -1,10 +1,12 @@
 import csv
 import json
+import os
 from collections import Counter
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from time import sleep
 from uuid import uuid4
 
 from jinja2 import Environment, PackageLoader, select_autoescape
@@ -27,6 +29,20 @@ def csv_text(value):
     return text
 
 
+def replace_file(path, text):
+    temp = path.with_name(f".{path.name}.{uuid4().hex}")
+    temp.write_text(text, encoding="utf-8")
+    for attempt in range(20):
+        try:
+            os.replace(temp, path)
+            return
+        except PermissionError:  # Windows refuses while another process has the file open.
+            if attempt == 19:
+                temp.unlink()
+                raise
+            sleep(0.1)
+
+
 @dataclass
 class Result:
     name: str
@@ -41,6 +57,8 @@ class Result:
     metrics: dict = field(default_factory=dict)
     issues: dict = field(default_factory=dict)
     sample: list = field(default_factory=list)
+    evidence: str = "mismatches.csv"
+    ran_at: str = ""
 
 
 @dataclass
@@ -51,6 +69,7 @@ class Run:
     sample_limit: int
     results: list = field(default_factory=list)
     duration: float = 0
+    session: bool = False
 
     @property
     def exit_code(self):
@@ -93,8 +112,8 @@ class Run:
         leaders = sorted((pair for pair in indexed if pair[1].count), key=lambda pair: -pair[1].count)[:5]
         html = env.get_template("report.html").render(run=self, statuses=statuses, total=total,
                                                        ordered=ordered, leaders=leaders)
-        (self.directory / "index.html").write_text(html, encoding="utf-8")
+        replace_file(self.directory / "index.html", html)
         data = {"suite": self.name, "started": self.started.isoformat(), "duration_seconds": self.duration,
                 "exit_code": self.exit_code, "mismatches": total, "statuses": dict(statuses),
                 "sample_limit": self.sample_limit, "results": [asdict(r) for r in self.results]}
-        (self.directory / "summary.json").write_text(json.dumps(data, indent=2, default=serialize), encoding="utf-8")
+        replace_file(self.directory / "summary.json", json.dumps(data, indent=2, default=serialize))

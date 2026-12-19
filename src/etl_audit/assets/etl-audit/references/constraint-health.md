@@ -2,6 +2,12 @@
 
 Checklist name: `Check constraints`. Loads often disable constraints for speed. If they are enabled again without `WITH CHECK`, SQL Server does not verify old rows and marks them untrusted.
 
+## Without a file
+
+```console
+etl-audit check "Check constraints" --target dbo.FactOrder
+```
+
 ## Target table after a load
 
 ```yaml

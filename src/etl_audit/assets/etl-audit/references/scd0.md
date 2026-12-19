@@ -2,6 +2,12 @@
 
 Checklist name: `Original values`. The source must be a **frozen copy** of the original values, not today's staging data. New target keys are allowed. Missing keys and changed values are findings.
 
+## Without a file
+
+```console
+etl-audit check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
+```
+
 ## Original region never changes
 
 ```yaml

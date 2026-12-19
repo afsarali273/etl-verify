@@ -2,6 +2,13 @@
 
 Checklist name: `Compare totals`. Compares the sum, or with `function` the `min`, `max` or `avg`, of one numeric column. NULL is ignored. `tolerance` is an absolute amount. Offsetting errors can cancel out, so pair it with [row_compare](row-compare.md).
 
+## Without a file
+
+```console
+etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount
+etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=order_date --set function=max
+```
+
 ## One amount
 
 ```yaml

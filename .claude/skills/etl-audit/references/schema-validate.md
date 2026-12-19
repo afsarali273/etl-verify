@@ -2,6 +2,15 @@
 
 Checklist name: `Validate schema`. Give either `expected` or `baseline`, not both. Metadata fields are listed in [schema_compare](schema-compare.md).
 
+## Without a file
+
+```console
+etl-audit check "Validate schema" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int --set expected.customer_id.nullable=false
+etl-audit check "Validate schema" --target dbo.DimCustomer --set baseline=before-columns.json
+```
+
+Baseline paths are relative to the folder where the command runs.
+
 ## Important columns have the right type
 
 ```yaml

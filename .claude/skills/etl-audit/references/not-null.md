@@ -2,6 +2,12 @@
 
 Checklist name: `Required columns`. Each NULL is one finding. An empty string is not NULL.
 
+## Without a file
+
+```console
+etl-audit check "Required columns" --target dbo.DimCustomer --key customer_id --columns customer_id segment
+```
+
 ## Required columns in the target
 
 ```yaml

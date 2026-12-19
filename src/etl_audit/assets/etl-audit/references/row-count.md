@@ -2,6 +2,13 @@
 
 Checklist name: `Minimum rows`. The default minimum is 1. Bounds are inclusive.
 
+## Without a file
+
+```console
+etl-audit check "Minimum rows" --target dbo.DimCustomer
+etl-audit check "Minimum rows" --target stage.Customer --set minimum=9000 --set maximum=11000
+```
+
 ## Table is not empty
 
 ```yaml

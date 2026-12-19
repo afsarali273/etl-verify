@@ -11,6 +11,8 @@ etl-audit validate nightly.yaml --json
 etl-audit run nightly.yaml --start-jobs --json
 ```
 
+A job needs a saved file, so `check` and `run --inline` refuse one. If the load has already finished, use [quick checks](quick-checks.md) on its tables.
+
 `jobs` and `packages` only list names. Use a name from that list.
 
 ## Which one to use

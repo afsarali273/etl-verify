@@ -6,16 +6,19 @@ import shutil
 import sys
 from contextlib import closing
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import yaml
 
-from .config import Connection, Suite, load_suite, read_document
+from .config import Connection, Suite, build_suite, load_suite, parse_text, read_document
 from .dataset import DataPlan, generate_csv, insert_csv, load_plan
 from .demo import Demo
 from .discover import (SAVED, SavedConnections, describe, list_jobs, list_packages, list_tables, open_database, profile, resolve,
                        saved_connections, suggest)
+from . import session
 from .engine import preflight, run_suite
 from .mssql import SQLServer
+from .qa import CHECKS
 from .report import serialize
 
 ASSETS = Path(__file__).parent / "assets"
@@ -164,7 +167,145 @@ def run_data(args):
 
 
 def emit(data):
-    print(json.dumps(data, indent=2, default=serialize))
+    print(json.dumps(data, default=serialize, separators=(",", ":")))
+
+
+LISTS = {"columns", "exclude", "key", "values", "params", "query_params", "fields"}
+TEXTS = {"regex", "query", "where", "title"}
+
+
+def scalar(text):
+    try:
+        value = json.loads(text)
+        return text if isinstance(value, (dict, list)) else value
+    except ValueError:
+        return text
+
+
+def settings(items):
+    """Turn columns=a,b and match.segment.trim=trailing into nested check settings."""
+    result = {}
+    for item in items:
+        name, sep, text = item.partition("=")
+        path = name.split(".")
+        if not sep or not all(path):
+            raise ValueError(f"--set requires NAME=VALUE, received {item!r}")
+        if path[-1] in LISTS:
+            value = json.loads(text) if text.startswith("[") else [scalar(part.strip()) for part in text.split(",")]
+        else:
+            value = text if path[-1] in TEXTS else scalar(text)
+        place = result
+        for part in path[:-1]:
+            place = place.setdefault(part, {})
+            if not isinstance(place, dict):
+                raise ValueError(f"--set {name}: {part!r} already has a value")
+        place[path[-1]] = value
+    return result
+
+
+def inline_suite(document, args):
+    """Build a suite that has no file. The saved connection fills in what the text leaves out."""
+    if not isinstance(document, dict):
+        raise ValueError("Inline input needs a mapping with tests or checks")
+    if document.get("jobs"):
+        raise ValueError("Jobs and packages run only from a saved file with --start-jobs")
+    document = {"name": "Quick checks", **document}
+    if "tests" in document and "server" not in document:
+        spec = resolve(args.connection, getattr(args, "server", None), getattr(args, "database", None)).model_dump(exclude_defaults=True)
+        document["server"], document["database"] = spec.pop("server"), spec.pop("database")
+        document["connection"] = {**spec, **document.get("connection", {})}
+    return document, build_suite(dict(document), Path("inline"))
+
+
+def run_inline(suite, args):
+    with TemporaryDirectory(prefix="etl-audit-") as temp:
+        run = run_suite(suite, output=Path(temp))
+        report = None
+        if not args.no_report:
+            directory = session.session_path(args.output or suite.report.directory, args.session)
+            session.add(directory, suite, run)
+            report = (directory / "index.html").as_posix()
+    results = []
+    for result, rule in zip(run.results, suite.checks.values()):
+        entry = dict(check=result.title, scope=session.physical_scope(suite, rule), status=result.status, findings=result.count,
+                     issues=result.issues, metrics=result.metrics, note=result.note)
+        entry = {k: v for k, v in entry.items() if v or k in ("status", "findings")}
+        if args.show:
+            entry["samples"] = result.sample[:args.show]
+        results.append(entry)
+    if args.json:
+        emit(dict(exit_code=run.exit_code, results=results, report=report))
+    else:
+        for r in results:
+            issues = ", ".join(f"{k} {v}" for k, v in r.get("issues", {}).items())
+            metrics = ", ".join(f"{k} {v}" for k, v in r.get("metrics", {}).items())
+            print(" | ".join(filter(None, [r["status"].upper(), r["check"], r["scope"].replace("→", "->").replace(" · ", " @ "),
+                                           issues, metrics, r.get("note", "").replace("\n", " ")])))
+            for sample in r.get("samples", []):
+                print("  " + json.dumps({k: v for k, v in sample.items() if v not in (None, "")}, default=serialize))
+        if report:
+            print(f"report: {report}")
+    return run.exit_code
+
+
+def run_check_command(args):
+    names = {kind: label for label, (kind, _, _) in CHECKS.items()}
+    options = settings(args.set)
+    for name in ("columns", "where"):
+        if getattr(args, name):
+            options[name] = getattr(args, name)
+    label = names.get(args.test, args.test)
+    document = {k: v for k, v in (("source", args.source), ("target", args.target), ("key", args.key), ("include", args.include)) if v}
+    document["tests"] = [{label: options} if options else label]
+    document, suite = inline_suite(document, args)
+    if args.save:
+        write_document(args.save, document)
+    return run_inline(suite, args)
+
+
+def run_report(args):
+    directory = session.session_path(args.output or "reports", args.session)
+    run = session.read(directory)
+    statuses = Counter(r.status for r in run.results)
+    open_items = [dict(check=r.title, scope=r.scope, status=r.status, findings=r.count, issues=r.issues)
+                  for r in run.results if r.status not in ("passed", "disabled")]
+    path = (directory / "index.html").as_posix()
+    if args.json:
+        emit(dict(checks=len(run.results), statuses=statuses, attention=open_items, report=path))
+    else:
+        print(f"{len(run.results)} checks | " + ", ".join(f"{n} {status}" for status, n in statuses.items()))
+        for r in open_items:
+            print(f"{r['status'].upper()} | {r['check']} | {r['scope'].replace('→', '->').replace(' · ', ' @ ')} | {r['findings']} findings")
+        print(f"report: {path}")
+    return 0
+
+
+def inline_options(sub):
+    sub.add_argument("--session", metavar="NAME", help="Report to add the results to. Defaults to today's date")
+    sub.add_argument("--no-report", action="store_true", help="Keep no report or evidence on disk")
+    sub.add_argument("--show", type=positive, metavar="N", default=0, help="Also print up to N findings per check. These contain row data")
+
+
+def check_commands(cmds):
+    check = cmds.add_parser("check", help="Run one check without a file and add it to the session report")
+    check.add_argument("test", help="Checklist name such as 'Unique key', a kind such as unique, or a custom rule")
+    check.add_argument("--source", metavar="TABLE")
+    check.add_argument("--target", metavar="TABLE")
+    check.add_argument("--key", nargs="+", metavar="COLUMN")
+    check.add_argument("--columns", nargs="+", metavar="COLUMN")
+    check.add_argument("--where", metavar="SQL")
+    check.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="Any other setting, such as match.segment.trim=trailing")
+    check.add_argument("--include", action="append", metavar="FILE", help="File with custom rules")
+    check.add_argument("--save", type=Path, metavar="FILE", help="Also save the check as a checklist")
+    inline_options(check)
+    check.add_argument("--connection", metavar="NAME", default="default")
+    check.add_argument("--server")
+    check.add_argument("--database")
+    report = cmds.add_parser("report", help="Summarize a session report")
+    report.add_argument("--session", metavar="NAME")
+    for sub in (check, report):
+        sub.add_argument("--output", type=Path, help="Reports folder (default reports)")
+        sub.add_argument("--json", action="store_true")
 
 
 def discovery_commands(cmds):
@@ -290,6 +431,7 @@ def parser():
     cmds = p.add_subparsers(dest="cmd", required=True)
     data_commands(cmds)
     discovery_commands(cmds)
+    check_commands(cmds)
     cmds.add_parser("templates", help="List starter profiles and individual check templates")
     init = cmds.add_parser("init", help="Write a YAML or JSON starter")
     init.add_argument("file", type=Path)
@@ -306,7 +448,13 @@ def parser():
                                ("run", "Execute a suite"), ("ping", "Test configured connections"),
                                ("snapshot", "Capture physical column metadata as a reusable baseline")]:
         sub = cmds.add_parser(command, help=help_text)
-        sub.add_argument("file", type=Path)
+        if command == "run":
+            sub.add_argument("file", type=Path, nargs="?", help="Suite or checklist, or - to read YAML or JSON from standard input")
+            sub.add_argument("--inline", metavar="TEXT", help="YAML or JSON given directly on the command line")
+            sub.add_argument("--connection", metavar="NAME", default="default", help="Saved connection for inline input that names no server")
+            inline_options(sub)
+        else:
+            sub.add_argument("file", type=Path)
         if command != "snapshot":
             sub.add_argument("--json", action="store_true", help="Print one JSON object")
         if command == "validate":
@@ -332,6 +480,21 @@ def main(argv=None):
             return run_data(args)
         if args.cmd in {"connect", "tables", "jobs", "packages", "describe", "profile", "suggest"}:
             return run_discovery(args)
+        if args.cmd == "check":
+            return run_check_command(args)
+        if args.cmd == "report":
+            return run_report(args)
+        if args.cmd == "run":
+            if (args.file is None) == (args.inline is None):
+                raise ValueError("Give a file, - for standard input, or --inline TEXT")
+            if args.inline is not None or str(args.file) == "-":
+                if args.start_jobs:
+                    raise ValueError("Jobs and packages run only from a saved file with --start-jobs")
+                text = args.inline if args.inline is not None else sys.stdin.buffer.read().decode("utf-8-sig")
+                _, suite = inline_suite(parse_text(text), args)
+                return run_inline(configure(suite, args), args)
+            if args.session or args.no_report or args.show:
+                raise ValueError("--session, --no-report and --show apply to inline input. A file writes its own report")
         if args.cmd == "templates":
             print("Profiles\n  qa (default)\n  navigation\n  rules (shared custom rules)\n  " + "\n  ".join(PROFILES))
             kinds = {r["kind"] for r in read_document(SAMPLE)["checks"].values()} | {"catalog_validate", "custom_sql"}

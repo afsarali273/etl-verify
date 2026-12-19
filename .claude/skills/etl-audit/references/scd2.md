@@ -4,6 +4,16 @@ Checklist name: `Version history`. It checks one history table: valid periods, n
 
 Settle three things first: what the current flag contains, what an open end date looks like, and whether the end date belongs to the version.
 
+## Without a file
+
+```console
+etl-audit check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
+etl-audit check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=current_flag --set current_value=Y --set expired_value=N --set open_end=9999-12-31
+etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment city --set "inputs.target.where=is_current = 1"
+```
+
+The last command compares the current versions with the source, which `Version history` does not do.
+
 ## Usual design: bit flag, NULL open end, exclusive end
 
 ```yaml

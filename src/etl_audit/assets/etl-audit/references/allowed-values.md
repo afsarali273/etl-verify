@@ -2,6 +2,12 @@
 
 Checklist name: `Allowed values`. Comparison is exact, including case and trailing spaces. NULL is ignored, so add [not_null](not-null.md) when it is not allowed.
 
+## Without a file
+
+```console
+etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
+```
+
 ## Status codes
 
 ```yaml

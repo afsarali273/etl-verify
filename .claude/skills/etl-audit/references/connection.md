@@ -2,6 +2,15 @@
 
 Checklist name: `Check connection`. Use it first in a file so a login or network problem is obvious.
 
+## Without a file
+
+```console
+etl-audit check "Check connection"
+etl-audit check "Check connection" --connection mart
+```
+
+`--connection` names a connection saved with `etl-audit connect`.
+
 ## Test the checklist's database
 
 ```yaml

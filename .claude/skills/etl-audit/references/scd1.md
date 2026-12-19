@@ -2,6 +2,15 @@
 
 Checklist name: `Current values`. One target row per business key, equal to the source in the named columns. There is no history.
 
+## Without a file
+
+```console
+etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email
+etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email --set ignore_target_only=true
+```
+
+Use `ignore_target_only=true` when the source holds only new and changed rows.
+
 ## Full source
 
 ```yaml

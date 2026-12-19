@@ -2,6 +2,12 @@
 
 Checklist name: `Compare database objects`. Objects are matched **by name**, so differently named but identical indexes are reported. It covers indexes, foreign keys, check constraints and triggers. Columns belong to [schema_compare](schema-compare.md).
 
+## Without a file
+
+```console
+etl-audit check "Compare database objects" --source dbo.FactOrder --target dbo.FactOrder_New
+```
+
 ## Source and target of a checklist
 
 ```yaml

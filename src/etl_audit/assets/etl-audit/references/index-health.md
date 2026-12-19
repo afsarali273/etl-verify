@@ -2,6 +2,12 @@
 
 Checklist name: `Check indexes`. Finds indexes left disabled after a load. It does not measure fragmentation or performance.
 
+## Without a file
+
+```console
+etl-audit check "Check indexes" --target dbo.FactOrder
+```
+
 ## Target table
 
 ```yaml

@@ -6,6 +6,14 @@ Checklist name: `Validate database objects`. Take the snapshot first with `--obj
 etl-audit snapshot suite.yaml target before-objects.json --objects
 ```
 
+## Without a file
+
+```console
+etl-audit check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
+```
+
+Baseline paths are relative to the folder where the command runs.
+
 ## From a checklist
 
 ```yaml

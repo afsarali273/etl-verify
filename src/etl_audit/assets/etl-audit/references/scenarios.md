@@ -2,6 +2,18 @@
 
 Start from the closest one, replace the names with those found by `etl-audit tables` and `describe`, and remove tests that do not apply.
 
+## One-off versions, without a file
+
+Use these when the checks will not be repeated. Each adds its results to one session report.
+
+```console
+etl-audit run --inline "{source: stage.Customer, key: customer_id, tests: [Minimum rows: 1, Unique key, Required columns: [customer_id, customer_name]]}" --session staging
+etl-audit run --inline "{source: stage.Customer, target: dbo.Customer, key: customer_id, tests: [Compare row counts, Compare rows: [segment, balance], Unique key]}" --session full-load
+etl-audit run --inline "{source: stage.Customer, target: dbo.DimCustomer, key: customer_id, tests: [Current values: {columns: [segment, email], ignore_target_only: true}, Unique key]}" --session scd1-load
+etl-audit run --inline "{source: stage.Customer, target: dbo.DimCustomer, key: customer_id, tests: [Version history: {start: valid_from, end: valid_to, current: is_current}, Current values: {columns: [segment, city], inputs: {target: {where: is_current = 1}}}]}" --session scd2-load
+etl-audit run --inline "{target: dbo.FactOrder, key: order_id, tests: [Unique key, Check constraints, Check indexes, Value range: {column: amount, minimum: 0}]}" --session fact-load
+```
+
 ## Staging arrived correctly, before the load
 
 ```yaml

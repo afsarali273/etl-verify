@@ -28,7 +28,7 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
 <header>
 <div class="top"><div class="wrap flex">
   <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>ETL Audit <small>Validation report</small></div>
-  <nav class="actions" aria-label="Report exports"><a href="summary.json">Run JSON</a><a class="primary" href="mismatches.csv" download>Export CSV <span aria-hidden="true">↓</span></a></nav>
+  <nav class="actions" aria-label="Report exports"><a href="summary.json">Run JSON</a>{% if not run.session %}<a class="primary" href="mismatches.csv" download>Export CSV <span aria-hidden="true">↓</span></a>{% endif %}</nav>
 </div></div>
 <div class="hero"><div class="wrap">
   <div class="intro"><span class="state {{ 'bad' if run.exit_code == 2 else 'good' if run.exit_code == 0 else '' }}"><i class="dot"></i>{{ 'Execution incomplete' if run.exit_code == 2 else 'Review required' if run.exit_code == 1 else 'Passed with warnings' if statuses.warning else 'All checks passed' }}</span>
@@ -41,8 +41,8 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
 </header>
 <main class="wrap"><div class="layout">
 <aside class="side panel"><div class="eyebrow">Mismatch findings</div><div class="big">{{total}}</div><div class="sub">Across {{run.results|selectattr('count')|list|length}} of {{n}} results</div>
-{% if leaders %}<h3>Most findings</h3><div class="ranks">{% for index,r in leaders %}<a class="rank" href="#result-{{index}}"><div class="rank-line"><span>{{display(r)}}</span><b>{{r.count}}</b></div><div class="track"><i style="width:{{100*r.count/leaders[0][1].count}}%"></i></div></a>{% endfor %}</div>{% endif %}
-<p class="foot">HTML shows up to {{run.sample_limit}} findings per check. <a href="mismatches.csv" download>Download all findings</a></p></aside>
+{% if leaders %}<h3>Most findings</h3><div class="ranks">{% for index,r in leaders %}<a class="rank" href="#result-{{index}}"><div class="rank-line"><span>{{display(r)}}{% if run.session %} · {{r.scope}}{% endif %}</span><b>{{r.count}}</b></div><div class="track"><i style="width:{{100*r.count/leaders[0][1].count}}%"></i></div></a>{% endfor %}</div>{% endif %}
+<p class="foot">{% if run.session %}Each check with findings links to its full CSV.{% else %}HTML shows up to {{run.sample_limit}} findings per check. <a href="mismatches.csv" download>Download all findings</a>{% endif %}</p></aside>
 <section class="results panel" aria-labelledby="results-heading">
 <div class="section-title"><h2 id="results-heading">Validation results</h2><output id="visible-count" aria-live="polite">{{n}} of {{n}} results</output></div>
 <div class="filters js-only"><label class="sr" for="search">Search checks by name, type or table</label><input id="search" type="search" placeholder="Search check or table…">
@@ -50,8 +50,8 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
 <p id="empty" class="empty" hidden>No checks match these filters.</p>
 {% for index,r in ordered %}<details id="result-{{index}}" class="check" data-status="{{r.status}}" data-search="{{r.name}} {{display(r)}} {{r.kind}} {{r.kind|replace('_',' ')}} {{r.scope}}" {% if loop.first and r.status in ['failed','error'] %}open{% endif %}>
 <summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>{{display(r)}}</strong><span class="kind">{{r.kind|replace('_',' ')}} · {{r.scope}}</span></span>{% if r.count %}<span class="count">{{r.count}} finding{{'s' if r.count != 1}}</span>{% endif %}<span class="pill {{r.status}}">{{r.status|capitalize}}</span></summary>
-<div class="detail"><div class="metrics"><span>{{'%.3f'|format(r.duration)}} s</span>{% for key,val in r.metrics.items() %}<span>{{key}} <b>{{val|cell}}</b></span>{% endfor %}</div>
-{% if r.note %}<p class="note">{{r.note}}</p>{% endif %}{% if r.issues %}<div class="issues" aria-label="Finding types">{% for issue,number in r.issues.items() %}<span>{{issue}} <b>{{number}}</b></span>{% endfor %}</div>{% endif %}{% if r.count %}<p class="sample">Showing {{r.sample|length}} of {{r.count}} findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>{% endif %}
+<div class="detail"><div class="metrics"><span>{{'%.3f'|format(r.duration)}} s</span>{% if r.ran_at %}<span>Checked <b>{{r.ran_at[:19]|replace('T',' ')}} UTC</b></span>{% endif %}{% for key,val in r.metrics.items() %}<span>{{key}} <b>{{val|cell}}</b></span>{% endfor %}</div>
+{% if r.note %}<p class="note">{{r.note}}</p>{% endif %}{% if r.issues %}<div class="issues" aria-label="Finding types">{% for issue,number in r.issues.items() %}<span>{{issue}} <b>{{number}}</b></span>{% endfor %}</div>{% endif %}{% if r.count %}<p class="sample">Showing {{r.sample|length}} of {{r.count}} findings. <a href="{{r.evidence}}" download>Full mismatch CSV</a></p>{% endif %}
 {% if r.sample %}<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for {{r.title}}"><table><thead><tr>{% for col in ['Finding','Key','Field','Expected / source','Actual / target'] %}<th scope="col">{{col}}</th>{% endfor %}</tr></thead><tbody>{% for f in r.sample %}<tr>{% for k in ['issue','key','field','expected','actual'] %}<td>{{f[k]|cell}}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}
 <details class="config"><summary>Check configuration</summary><pre>{{r.definition|pretty}}</pre></details></div></details>{% endfor %}
 </section></div><footer>Run ID <code>{{run.directory.name}}</code></footer></main>

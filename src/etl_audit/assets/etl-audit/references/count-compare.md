@@ -2,6 +2,13 @@
 
 Checklist name: `Compare row counts`. It is fast and runs in SQL Server, but equal counts do not prove equal rows. Pair it with [row_compare](row-compare.md).
 
+## Without a file
+
+```console
+etl-audit check "Compare row counts" --source stage.Customer --target dbo.DimCustomer
+etl-audit check "Compare row counts" --source stage.Customer --target dbo.DimCustomer --set "inputs.target.where=is_current = 1"
+```
+
 ## Full load
 
 ```yaml

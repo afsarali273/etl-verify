@@ -1,5 +1,14 @@
 # Filters, parameters and reusable rules
 
+## Without a file
+
+`--where` applies to both tables. Use `inputs` for a different filter on each.
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns amount --where "batch_id = ?" --set params=42
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns amount --set "inputs.source.where=batch_id = 42" --set "inputs.target.where=is_deleted = 0"
+```
+
 ## Same filter on both tables
 
 ```yaml

@@ -2,6 +2,12 @@
 
 Checklist name: `Freshness`. Looks at the newest value of a date column. Times without an offset are read as **UTC** unless `utc_offset` is set. An empty table, all NULLs, an old value and a future value all fail.
 
+## Without a file
+
+```console
+etl-audit check "Freshness" --target dbo.DimCustomer --set column=loaded_at --set max_age_hours=24
+```
+
 ## Loaded in the last day
 
 ```yaml

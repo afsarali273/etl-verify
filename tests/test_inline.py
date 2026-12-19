@@ -1,0 +1,166 @@
+import io
+import json
+import os
+import re
+import shlex
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+from etl_audit import session
+from etl_audit.cli import main, settings
+from etl_audit.config import build_suite
+from etl_audit.demo import Demo
+from etl_audit.engine import run_suite
+from etl_audit.qa import ROLES
+from test_discover import TABLES, FakeServer
+from test_references import REFERENCES, blocks
+
+ROOT = Path(__file__).resolve().parents[1]
+UNIQUE = ["check", "Unique key", "--target", "dbo.DimCustomer", "--key", "customer_id"]
+
+
+class InlineTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(temp.name)
+        for module in ("etl_audit.discover", "etl_audit.engine"):
+            patcher = patch(module + ".SQLServer", FakeServer)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.call("connect", "SQLHOST", "Warehouse")
+
+    def call(self, *args, code=0):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(main(list(args)), code, out.getvalue() + err.getvalue())
+        return out.getvalue() or err.getvalue()
+
+    def test_one_check_by_name_or_kind(self):
+        text = self.call(*UNIQUE, "--session", "a", code=1)
+        self.assertIn("FAILED | Unique key | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3", text)
+        self.assertIn("report: reports/session-a/index.html", text)
+        self.assertNotIn("{", text)
+        result = json.loads(self.call("check", "unique", *UNIQUE[2:], "--where", "is_current = ?", "--set", "params=Y", "--json"))
+        self.assertEqual(result["results"][0]["status"], "passed")
+        shown = self.call(*UNIQUE, "--show", "1", "--no-report", code=1)
+        self.assertIn('"customer_id": 1', shown)
+
+    def test_settings(self):
+        self.assertEqual(settings(["columns=a,b", "values=1,x,001", "minimum=0", "match.a.trim=both", "regex=\\d{2,5}", "where=a = 1",
+                                   "contiguous=true", "expected.id.nullable=false", 'columns2=x', 'exclude=["a,b"]', "title=5"]),
+                         {"columns": ["a", "b"], "values": [1, "x", "001"], "minimum": 0, "match": {"a": {"trim": "both"}},
+                          "regex": "\\d{2,5}", "where": "a = 1", "contiguous": True, "expected": {"id": {"nullable": False}},
+                          "columns2": "x", "exclude": ["a,b"], "title": "5"})
+        for bad in (["x"], ["=1"], ["a..b=1"], ["a=1", "a.b=2"]):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                settings(bad)
+
+    def test_session_combines_checks_and_replaces_reruns(self):
+        self.call(*UNIQUE, "--session", "r1", code=1)
+        self.call("check", "Compare row counts", "--source", "stage.Customer", "--target", "dbo.Customer", "--session", "r1")
+        self.call("run", "--inline", "{target: dbo.Customer, key: customer_id, tests: [Unique key, Check indexes, Required columns: [segment]]}", "--session", "r1")
+        summary = json.loads(self.call("report", "--session", "r1", "--json"))
+        self.assertEqual((summary["checks"], summary["statuses"]), (5, {"failed": 1, "passed": 4}))
+        self.assertEqual([r["scope"] for r in summary["attention"]], ["dbo.DimCustomer · Warehouse"])
+        folder = Path("reports/session-r1")
+        html = (folder / "index.html").read_text(encoding="utf-8")
+        evidence = next((folder / "evidence").glob("*.csv"))
+        self.assertIn(f'href="evidence/{evidence.name}"', html)
+        self.assertNotIn('href="mismatches.csv"', html)
+        self.assertIn("Duplicate key", evidence.read_text(encoding="utf-8-sig"))
+        table = TABLES["[dbo].[DimCustomer]"]
+        with patch.dict(table, rows=table["rows"][1:]):
+            self.call(*UNIQUE, "--session", "r1")
+        summary = json.loads(self.call("report", "--session", "r1", "--json"))
+        self.assertEqual((summary["checks"], summary["statuses"], summary["attention"]), (5, {"passed": 5}, []))
+        self.assertIn("Run 2 times. Earlier results: failed.", (folder / "index.html").read_text(encoding="utf-8"))
+        self.assertIn("5 checks | 5 passed", self.call("report", "--session", "r1"))
+
+    def test_default_session_no_report_and_names(self):
+        self.call(*UNIQUE, "--no-report", code=1)
+        self.assertFalse(Path("reports").exists())
+        self.call(*UNIQUE, code=1)
+        self.assertRegex(next(Path("reports").iterdir()).name, r"^session-\d{4}-\d\d-\d\d$")
+        for bad in ("../x", "a/b", ".hidden", "a\\b", "x."):
+            self.assertIn("session name", self.call(*UNIQUE, "--session", bad, code=2))
+        self.assertIn("No checks recorded", self.call("report", "--session", "none", code=2))
+
+    def test_piped_yaml_and_json(self):
+        for text in ("target: dbo.Customer\nkey: customer_id\ntests: [Unique key]\n",
+                     '\ufeff{"target": "dbo.Customer", "key": "customer_id", "tests": ["Unique key"]}'):
+            with patch("sys.stdin", io.TextIOWrapper(io.BytesIO(text.encode()))):
+                self.assertIn("PASSED | Unique key | dbo.Customer", self.call("run", "-"))
+
+    def test_refusals(self):
+        job = "{target: dbo.Customer, key: customer_id, jobs: [{name: Load}], tests: [Unique key]}"
+        self.assertIn("saved file", self.call("run", "--inline", job, code=2))
+        self.assertIn("saved file", self.call("run", "--inline", "{tests: [Unique key]}", "--start-jobs", code=2))
+        self.assertIn("Give a file", self.call("run", code=2))
+        self.assertIn("Give a file", self.call("run", "x.yaml", "--inline", "{}", code=2))
+        self.assertIn("mapping", self.call("run", "--inline", "hello", code=2))
+        self.assertIn("inline input", self.call("run", "--inline", "{a: [", code=2))
+        self.assertIn("inline input", self.call("run", "x.yaml", "--session", "a", code=2))
+        self.assertIn("Unknown test", self.call("check", "Nonsense", code=2))
+
+    def test_save_and_library(self):
+        Path("rules.yaml").write_text((REFERENCES / "rules.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+        self.call(*UNIQUE, "--no-report", "--save", "kept.yaml", code=1)
+        self.call("run", "kept.yaml", code=1)
+        self.assertIn("File exists", self.call(*UNIQUE, "--no-report", "--save", "kept.yaml", code=2))
+        self.assertIn("PASSED | no_blank_text", self.call("check", "no_blank_text", "--include", "rules.yaml", "--target", "dbo.Customer",
+                                                          "--key", "customer_id", "--set", "column=segment"))
+
+    def test_documented_commands_build_valid_checks(self):
+        self.call("connect", "SQL-MART", "Finance", "--name", "mart")
+        Path("rules.yaml").write_text((REFERENCES / "rules.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+        built = {}
+        for path in (*REFERENCES.glob("*.md"), REFERENCES.parent / "SKILL.md", ROOT / "README.md"):
+            def keep(suite, args, name=path.stem):
+                built.setdefault(name, []).extend(rule.kind for rule in suite.checks.values())
+                return 0
+            with patch("etl_audit.cli.run_inline", side_effect=keep):
+                for _, text in blocks(path, "console"):
+                    for line in text.splitlines():
+                        words = shlex.split(line)[1:]
+                        if words and (words[0] == "check" or "--inline" in words):
+                            with self.subTest(file=path.name, line=line):
+                                self.call(*words)
+        for kind in ROLES:
+            with self.subTest(kind=kind):
+                self.assertIn(kind, built[kind.replace("_", "-")])
+
+    def test_batch_example(self):
+        script = (ROOT / "examples/quick-checks.cmd").read_text(encoding="utf-8")
+        template = re.search(r'--inline "(.+?)" --session', script)[1]
+        rows = [line.split(maxsplit=1) for line in (ROOT / "examples/quick-tables.txt").read_text(encoding="utf-8").splitlines()
+                if not line.startswith("#")]
+        for table, key in rows:
+            text = template.replace("%%A", table).replace("%%B", key)
+            with self.subTest(table=table), patch("etl_audit.cli.run_inline", return_value=0) as run:
+                self.call("run", "--inline", text)
+                self.assertEqual(len(run.call_args[0][0].checks), 4)
+
+    def test_parallel_checks_all_reach_the_report(self):
+        folder = Path("reports/session-p").resolve()
+
+        def one(i):
+            suite = build_suite({"name": "x", "server": "s", "database": "d", "target": f"dbo.T{i}", "tests": ["Minimum rows"]}, Path("inline"))
+            db = Demo()
+            db.data["target"] = [1]
+            with tempfile.TemporaryDirectory() as tmp:
+                session.add(folder, suite, run_suite(suite, output=tmp, adapter=db))
+        with ThreadPoolExecutor(8) as pool:
+            list(pool.map(one, range(40)))
+        self.assertEqual(json.loads((folder / "summary.json").read_text(encoding="utf-8"))["statuses"], {"passed": 40})
+        self.assertIn("dbo.T39", (folder / "index.html").read_text(encoding="utf-8"))
+        self.assertEqual([p for p in folder.iterdir() if p.name.startswith(".")], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

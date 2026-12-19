@@ -2,6 +2,8 @@
 
 A **checklist** has `tests` and is the simplest form. A **suite** has `version: 1` and `checks`. Both reach every feature. `etl-audit schema` prints the exact suite format.
 
+The same settings work without a file, through `--set`, `--inline` or piped text. Only `jobs` need a saved file. See [quick-checks](quick-checks.md).
+
 ## Checklist with everything
 
 ```yaml
@@ -158,6 +160,7 @@ Jobs start only with `--start-jobs`. That stays a command-line choice on purpose
 
 | Topic | File |
 | --- | --- |
+| Running without a file, session reports | [quick-checks](quick-checks.md) |
 | Filters, parameters | [filters](filters.md) |
 | Padding, case, rounding | [matching](matching.md) |
 | New check types | [custom-rules](custom-rules.md) |

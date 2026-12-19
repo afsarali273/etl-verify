@@ -1,0 +1,4 @@
+# One table and its key per line. Write a composite key as [a, b].
+dbo.DimCustomer customer_id
+dbo.DimProduct product_id
+dbo.FactInvoice [company_id, invoice_no]

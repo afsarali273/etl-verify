@@ -4,6 +4,13 @@ Checklist name: `Compare schemas`. Reads SQL Server metadata, not rows. By defau
 
 Fields: `ordinal`, `type`, `type_schema`, `max_length`, `precision`, `scale`, `nullable`, `collation`, `identity`, `identity_seed`, `identity_increment`, `computed`, `computed_definition`, `persisted`, `default`, `primary_key`, `sparse`, `rowguid`. `max_length` is in bytes, so `nvarchar(20)` is 40.
 
+## Without a file
+
+```console
+etl-audit check "Compare schemas" --source stage.Customer --target dbo.DimCustomer
+etl-audit check "Compare schemas" --source stage.Customer --target dbo.DimCustomer --set "fields=type,max_length,precision,scale" --set exclude=loaded_at
+```
+
 ## Identical tables, such as a partition switch or archive copy
 
 ```yaml

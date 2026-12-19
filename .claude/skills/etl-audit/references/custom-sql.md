@@ -11,6 +11,14 @@ Rules:
 
 Use a built-in check when one fits. Its findings are clearer. To reuse a query for other tables or columns, turn it into a [custom rule](custom-rules.md).
 
+## Without a file
+
+```console
+etl-audit check "Custom SQL" --set "title=Shipped before ordered" --set "query=SELECT order_id FROM dbo.FactOrder WHERE ship_date < order_date" --set key=order_id
+```
+
+Put a query that is long or contains double quotes in a file, or pipe it into `etl-audit run -`.
+
 ## Simplest form
 
 ```yaml

@@ -2,6 +2,13 @@
 
 Checklist name: `Value range`. Limits are inclusive, one or both may be given, and NULL is ignored. Limits are numbers, or ISO dates for a date column.
 
+## Without a file
+
+```console
+etl-audit check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
+etl-audit check "Value range" --target dbo.DimCustomer --key customer_id --set column=birth_date --set minimum=1900-01-01 --set maximum=2026-12-31
+```
+
 ## Not negative
 
 ```yaml

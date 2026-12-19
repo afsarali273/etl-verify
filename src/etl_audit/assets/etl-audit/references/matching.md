@@ -6,6 +6,14 @@ Relax a column only when the user agrees that the difference does not matter. Ne
 
 These already match: `date` and `datetime2` at midnight, `.123` and `.1230000`, `bit` and 0/1, and 5 and 5.00 in numeric columns.
 
+## Without a file
+
+Use dots to reach a column's options.
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance --set match.segment.trim=trailing --set match.balance.tolerance=0.01
+```
+
 ## char against varchar
 
 ```yaml

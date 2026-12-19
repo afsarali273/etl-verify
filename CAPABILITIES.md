@@ -17,6 +17,7 @@ This document describes the features present in the Python project today, how a 
 | Configuration without code | Implemented through custom rule templates, shared include files, environment values, severity, limits and connection settings | Extend the rule library from real QA examples |
 | Report exports | Implemented as HTML, complete mismatch CSV, and JSON summary | Add an Excel workbook if QA needs one |
 | Discovery and drafting | Implemented as `connect`, `tables`, `describe`, `profile` and `suggest` | Verify catalog queries and profiling cost on real servers, then refine the name based guesses |
+| Quick checks | Implemented as `check`, `run --inline` and `run -`, with one combined report per session | Tune defaults after real use |
 | Agent workflow | Bundled skill takes a coding agent from a plain language request through discovery, a reviewed draft, execution and explanation, using `--json` output | Refine the skill from real QA requests |
 | Live integration | Local tests and a synthetic large run are complete. Real SQL Server smoke tests need an endpoint and ODBC driver | Run read-only and writable integration suites on representative SQL Server instances |
 
@@ -182,9 +183,11 @@ Each validation run creates a unique directory with three files.
 | `mismatches.csv` | Every finding with check name, issue, key, field, expected/source value, and actual/target value. Its size is independent of the HTML sample limit. |
 | `summary.json` | Run status, timings, totals, per check metrics, issue counts, notes, configuration, and the limited HTML samples for automation. |
 
+Quick checks write a session folder instead: one combined `index.html` and `summary.json`, a result file per command under `results`, and a CSV under `evidence` for each command with findings. See the [quick check guide](src/etl_audit/assets/etl-audit/references/quick-checks.md) and the [batch example](examples/quick-checks.cmd).
+
 `report.sample_limit` sets the sample count **per check**, including zero. Statuses are passed, warning, failed, error, skipped, or disabled. Exit code 0 means no check failed, 1 means completed with findings, and 2 means an execution, configuration, job, generation, or import error. A check that errors after emitting findings retains that partial evidence.
 
-The package exposes `etl-audit` globally after `pipx install .` and `python -m etl_audit` for Python environments. Commands include `connect`, `tables`, `describe`, `profile`, `suggest`, `init`, `templates`, `schema`, `validate`, `ping`, `snapshot`, `run`, `demo`, `data`, and `skill`. The Python API exposes `load_suite`, `run_suite`, `load_plan`, `generate_csv`, and `insert_csv`.
+The package exposes `etl-audit` globally after `pipx install .` and `python -m etl_audit` for Python environments. Commands include `check`, `report`, `connect`, `tables`, `describe`, `profile`, `suggest`, `init`, `templates`, `schema`, `validate`, `ping`, `snapshot`, `run`, `demo`, `data`, and `skill`. The Python API exposes `load_suite`, `run_suite`, `load_plan`, `generate_csv`, and `insert_csv`.
 
 The [bundled agent skill](src/etl_audit/assets/etl-audit/SKILL.md) tells an existing coding agent how to choose a starter, write a suite, validate it, run it, and interpret the outputs. Its `references` folder holds examples for every check and complete scenarios. `etl-audit skill --install DIRECTORY` copies the skill to an agent skills folder. The project does not yet contain its own language model or autonomous natural language parser.
 

@@ -2,6 +2,12 @@
 
 Checklist name: `No exception rows`. Each row is a finding and zero rows pass. Use it when the rule already exists as a view or reject table. Otherwise use [custom_sql](custom-sql.md).
 
+## Without a file
+
+```console
+etl-audit check "No exception rows" --target audit.CustomerExceptions --columns customer_id reason
+```
+
 ## Exception view in a checklist
 
 ```yaml
