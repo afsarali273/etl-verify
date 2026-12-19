@@ -5,6 +5,8 @@ from contextlib import closing
 from datetime import date, datetime, time
 from time import monotonic, sleep
 
+from .reach import ConnectionFailed, explain
+
 
 TEMPORAL = {"date", "time", "datetime", "smalldatetime", "datetime2", "datetimeoffset"}
 
@@ -167,7 +169,11 @@ class SQLServer:
             spec = self.suite.connections[name]
             attrs = {"DRIVER": spec.driver, "SERVER": spec.server, "DATABASE": spec.database}
             dsn = ";".join(f"{key}={odbc_value(value)}" for key, value in attrs.items())
-            conn = pyodbc.connect(dsn + login(spec), autocommit=True, timeout=spec.login_timeout)
+            secret = login(spec)
+            try:
+                conn = pyodbc.connect(dsn + secret, autocommit=True, timeout=spec.login_timeout)
+            except pyodbc.Error as exc:
+                raise ConnectionFailed(explain(exc, spec)) from exc
             conn.timeout = spec.query_timeout
             conn.add_output_converter(-155, offset_datetime)
             if spec.isolation:

@@ -13,7 +13,7 @@ import yaml
 from .config import Connection, Suite, build_suite, load_suite, parse_text, read_document
 from .dataset import DataPlan, generate_csv, insert_csv, load_plan
 from .demo import Demo
-from .discover import (SAVED, SavedConnections, attach, describe, list_jobs, list_packages, list_tables, open_database, profile, resolve,
+from .discover import (SAVED, SavedConnections, access, attach, describe, list_jobs, list_packages, list_tables, open_database, profile, read_query, resolve,
                        saved_connections, suggest)
 from . import session
 from .engine import preflight, run_suite
@@ -322,6 +322,13 @@ def discovery_commands(cmds):
     tables = cmds.add_parser("tables", help="List or search tables and views")
     tables.add_argument("search", nargs="?", help="Part of a name, or a pattern such as 'dbo.Dim*'")
     tables.add_argument("--limit", type=positive, default=200)
+    allowed = cmds.add_parser("access", help="Show the server, database and login in use, and what the login may do. Reads no table data")
+    allowed.add_argument("tables", nargs="*", metavar="TABLE", help="Tables whose permissions to check")
+    query = cmds.add_parser("query", help="Run one read-only SELECT and print its first rows. Anything else is refused")
+    query.add_argument("sql", help="One SELECT, or - to read it from standard input")
+    query.add_argument("--params", nargs="+", default=[], metavar="VALUE", help="Values for the ? marks, in order")
+    query.add_argument("--limit", type=row_limit, default=20, help="Most rows to print (default 20, at most 1000)")
+    query.add_argument("--timeout", type=positive, default=30, metavar="SECONDS", help="Stop the query after this time (default 30)")
     jobs = cmds.add_parser("jobs", help="List SQL Agent jobs and their last result. Starts nothing")
     jobs.add_argument("search", nargs="?")
     packages = cmds.add_parser("packages", help="List SSIS packages in the SSIS catalog. Starts nothing")
@@ -341,11 +348,11 @@ def discovery_commands(cmds):
     draft.add_argument("--key", nargs="+")
     draft.add_argument("--incremental", action="store_true", help="The source holds only new and changed rows")
     draft.add_argument("--target-connection", metavar="NAME", help="Saved connection for the target table")
-    for sub in (tables, jobs, packages, desc, prof, draft):
+    for sub in (tables, allowed, query, jobs, packages, desc, prof, draft):
         sub.add_argument("--connection", metavar="NAME", default="default")
         sub.add_argument("--server")
         sub.add_argument("--database")
-    for sub in (connect, tables, jobs, packages, desc, prof, draft):
+    for sub in (connect, tables, allowed, query, jobs, packages, desc, prof, draft):
         sub.add_argument("--json", action="store_true")
 
 
@@ -356,13 +363,50 @@ def positive(text):
     return value
 
 
+def row_limit(text):
+    value = positive(text)
+    if value > 1000:
+        raise argparse.ArgumentTypeError("must be at most 1000")
+    return value
+
+
+def cell(value):
+    text = "NULL" if value is None else " ".join(str(value).split()) if isinstance(value, str) else str(serialize_cell(value))
+    return text if len(text) <= 200 else text[:200] + "..."
+
+
+def serialize_cell(value):
+    return "0x" + value.hex() if isinstance(value, (bytes, bytearray)) else value
+
+
 def columns_text(rows, names):
     cells = [names] + [["" if row.get(n) is None else str(row[n]) for n in names] for row in rows]
     widths = [max(len(line[i]) for line in cells) for i in range(len(names))]
     return "\n".join("  ".join(v.ljust(w) for v, w in zip(line, widths)).rstrip() for line in cells)
 
 
+def access_text(found, connection):
+    reports = found["server_reports"]
+    lines = [f"Connection: {connection}",
+             f"Server: {found['server']}" + (f" (reports as {reports})" if reports and reports.lower() != found["server"].lower() else ""),
+             f"Database: {found['database']}" + (" (read-only)" if found["read_only"] else ""), f"Login: {found['login']}"]
+    if found["read_only"]:
+        lines.append("Risk: none, the database is read-only")
+    elif found["controls_database"]:
+        lines.append("WARNING: this login has full control and could delete any data or drop the database. Use a read-only login")
+    elif found["tables_removable"]:
+        lines.append(f"WARNING: this login could delete data in {found['tables_removable']} of {found['tables_total']} tables. Use a read-only login")
+    else:
+        lines.append("Risk: this login cannot delete from or alter any table it can see")
+    if found["tables"]:
+        rows = [{k: ("yes" if v else "NO" if k in ("visible", "read") else "no") if isinstance(v, bool) else v for k, v in t.items()}
+                for t in found["tables"]]
+        lines.append(columns_text(rows, list(rows[0])))
+    return "\n".join(lines)
+
+
 def run_discovery(args):
+    code = 0
     if args.cmd == "connect":
         chosen = dict(driver=args.driver, user=args.user, password_env=args.password_env,
                       authentication="sql" if args.user or args.password_env else None,
@@ -378,6 +422,8 @@ def run_discovery(args):
         text = f"Saved {args.name} ({'connected' if result['tested'] else 'not tested'}) · {SAVED}"
     else:
         spec = resolve(args.connection, args.server, args.database)
+        if args.cmd == "query":
+            spec = spec.model_copy(update={"query_timeout": args.timeout})
         with closing(open_database(spec)) as db:
             if args.cmd == "tables":
                 found = list_tables(db, args.search)
@@ -385,6 +431,17 @@ def run_discovery(args):
                 text = columns_text(result["tables"], ["table", "kind", "approximate_rows"]) if found else "No matching tables"
                 if len(found) > args.limit:
                     text += f"\nShowing {args.limit} of {len(found)}. Search by name or raise --limit."
+            elif args.cmd == "access":
+                result = access(db, args.tables)
+                text = access_text(result, args.connection if not args.server else "not saved")
+                code = 0 if all(t["read"] for t in result["tables"]) else 1
+            elif args.cmd == "query":
+                sql = sys.stdin.buffer.read().decode("utf-8-sig") if args.sql == "-" else args.sql
+                result = read_query(db, sql, [scalar(value) for value in args.params], args.limit)
+                names = result["columns"]
+                text = columns_text([dict(zip(names, map(cell, row))) for row in result["rows"]], names)
+                count = len(result["rows"])
+                text += f"\nFirst {count} rows. More exist." if result["more"] else f"\n{count} row{'' if count == 1 else 's'}"
             elif args.cmd in {"jobs", "packages"}:
                 found = (list_jobs if args.cmd == "jobs" else list_packages)(db, args.search)
                 result = {args.cmd: found}
@@ -424,7 +481,7 @@ def run_discovery(args):
                 result = dict(file=str(args.file.resolve()), review=notes, checks=list(load_suite(args.file).checks))
                 text = "\n".join([str(args.file), "Review before running:"] + ["  " + n for n in notes])
     emit(result) if args.json else print(text)
-    return 0
+    return code
 
 
 def parser():
@@ -480,7 +537,7 @@ def main(argv=None):
     try:
         if args.cmd == "data":
             return run_data(args)
-        if args.cmd in {"connect", "tables", "jobs", "packages", "describe", "profile", "suggest"}:
+        if args.cmd in {"connect", "tables", "access", "query", "jobs", "packages", "describe", "profile", "suggest"}:
             return run_discovery(args)
         if args.cmd == "check":
             return run_check_command(args)

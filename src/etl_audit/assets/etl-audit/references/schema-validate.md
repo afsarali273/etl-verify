@@ -2,6 +2,12 @@
 
 Checklist name: `Validate schema`. Give either `expected` or `baseline`, not both. Metadata fields are listed in [schema_compare](schema-compare.md).
 
+## Where the expected columns come from
+
+Ask the user for a design document, a column list, or an earlier snapshot. Do not copy `expected` from the same table's `describe` output, because the check then always passes. To compare two existing tables, use [schema_compare](schema-compare.md) instead.
+
+Add `--show 20` to see each difference. It shows column details, not row values.
+
 ## Without a file
 
 Baseline paths are relative to the folder where the command runs.

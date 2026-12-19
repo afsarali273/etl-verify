@@ -45,6 +45,11 @@ etl-audit report --session release-5
 | Message | What to do |
 | --- | --- |
 | `No saved connection` | Run `etl-audit connect SERVER DATABASE` |
+| `SELECT permission was denied` | Run `etl-audit access TABLE`, then ask the database administrator for read access |
+| `Nothing was run, because a connection failed` | No check or job started. Fix the connection named in the message, then run again |
+| `port ... did not answer` | Usually a firewall. Ask the network administrator to allow this computer to reach the server on that TCP port |
+| `server name ... was not found` | Check the spelling, the network and the VPN |
+| `refused this login` or `could not be opened` | Ask the database administrator for access to the server or database |
 | `object missing or metadata is not visible` | Check the schema and table with `etl-audit tables`, then permissions |
 | `unknown physical column` | Check the name with `etl-audit describe` |
 | `Expected numeric column` | For a date column give ISO date limits, and convert text in a query. See [range](range.md) |

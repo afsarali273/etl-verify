@@ -2,6 +2,29 @@
 
 Checklist name: `Check connection`. Use it first in a file so a login or network problem is obvious.
 
+## Which server and login is this, and what may it do
+
+```console
+etl-audit access
+etl-audit access stage.Customer dbo.DimCustomer
+etl-audit access dbo.FactOrder --connection mart
+```
+
+`access` shows the server, the name the server reports, the database, the login and the permissions on each named table. It warns when the login could delete data. It reads no table data. Exit code 1 means that a named table cannot be read or is not visible.
+
+## Give the tool a read-only login
+
+Rules in a skill are instructions, not a lock. A read-only login is the real protection, because SQL Server then refuses every change, whichever program is used. Ask the database administrator to run this for the Windows account or group that uses the tool. Do not run it yourself.
+
+```sql
+-- in each database that is checked
+CREATE USER [DOMAIN\etl-audit-readers] FOR LOGIN [DOMAIN\etl-audit-readers];
+ALTER ROLE db_datareader ADD MEMBER [DOMAIN\etl-audit-readers];
+GRANT VIEW DEFINITION TO [DOMAIN\etl-audit-readers];
+```
+
+`VIEW DEFINITION` lets schema, index and constraint checks see full details. Confirm the result with `etl-audit access`. Starting jobs and inserting test rows need more permission, so use a separate login for those.
+
 ## Without a file
 
 `--connection` names a connection saved with `etl-audit connect`.
@@ -95,4 +118,16 @@ tests:
 
 ## Reading a failure
 
-A connection problem is an **error** (exit code 2), not a data finding. Common causes are a missing ODBC Driver 18, an untrusted server certificate, a Windows account without access, or a wrong server name. Later checks on that connection usually fail for the same reason, so report it once.
+Every run first opens all the connections it needs. If one fails, nothing runs, no job starts, no report is written and the exit code is 2. The message gives the likely reason:
+
+| Reason in the message | Who can fix it |
+| --- | --- |
+| Server name was not found | You: check the spelling, the network and the VPN |
+| Port did not answer | Network administrator: the firewall usually blocks TCP port 1433 or the port of the instance |
+| Nothing accepts connections on the port | Database administrator: SQL Server is stopped, or uses another port |
+| Instance did not answer | Database administrator: ask for the port and connect with `SERVER,PORT` |
+| Refused this login, or database could not be opened | Database administrator: grant access |
+| Certificate is not trusted | Administrator: install a trusted certificate. `--trust-certificate` is for test servers only |
+| ODBC driver is not installed | You: install Microsoft ODBC Driver 18 |
+
+A firewall and a server that is switched off can look the same from this computer, so present the reason as likely, not certain.

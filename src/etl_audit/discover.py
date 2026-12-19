@@ -1,5 +1,6 @@
 """Look at a database before writing checks: find tables, describe them, profile them, draft a checklist."""
 import re
+from contextlib import closing
 from fnmatch import fnmatchcase
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +9,7 @@ from typing import Dict
 from .config import Connection, Model, Name, Table, read_document
 from .mssql import TEMPORAL, SQLServer, ident, qualified
 from .qa import load_checklist, split_table
+from .query import validate_select
 
 SAVED = Path("etl-audit.connections.yaml")
 TEXT = {"char", "varchar", "nchar", "nvarchar"}
@@ -80,11 +82,49 @@ def attach(db, name):
 def list_tables(db, search=None):
     rows = [dict(table=f"{r['schema_name']}.{r['table_name']}", kind=r["kind"], approximate_rows=r["approximate_rows"])
             for r in db.query("database", TABLES_SQL)]
-    if search:
-        pattern = search.lower() if any(c in search for c in "*?[") else f"*{search.lower()}*"
-        rows = [r for r in rows if fnmatchcase(r["table"].lower(), pattern)
-                or fnmatchcase(r["table"].split(".", 1)[1].lower(), pattern)]
+    if search and any(c in search for c in "*?["):
+        rows = [r for r in rows if fnmatchcase(r["table"].lower(), search.lower())
+                or fnmatchcase(r["table"].split(".", 1)[1].lower(), search.lower())]
+    elif search:
+        # People say "dim customer" for DimCustomer or dim_customer, so spaces and punctuation do not count.
+        rows = [r for r in rows if search.lower() in r["table"].lower() or letters(search) and letters(search) in letters(r["table"])]
     return rows
+
+
+def letters(text):
+    return re.sub(r"[\W_]", "", text.lower())
+
+
+IDENTITY_SQL = """
+SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ServerName')) AS server_name, DB_NAME() AS database_name,
+       SUSER_SNAME() AS login_name, CONVERT(nvarchar(20), DATABASEPROPERTYEX(DB_NAME(), 'Updateability')) AS updateability,
+       HAS_PERMS_BY_NAME(QUOTENAME(DB_NAME()), 'DATABASE', 'CONTROL') AS controls_database
+"""
+REMOVABLE_SQL = """
+SELECT COUNT_BIG(*) AS table_total,
+       SUM(CASE WHEN HAS_PERMS_BY_NAME(QUOTENAME(s.name) + '.' + QUOTENAME(t.name), 'OBJECT', 'DELETE') = 1
+                  OR HAS_PERMS_BY_NAME(QUOTENAME(s.name) + '.' + QUOTENAME(t.name), 'OBJECT', 'ALTER') = 1 THEN 1 ELSE 0 END) AS removable
+FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id WHERE t.is_ms_shipped=0
+"""
+ACCESS_SQL = """
+SELECT OBJECT_ID(?) AS object_id, HAS_PERMS_BY_NAME(?, 'OBJECT', 'SELECT') AS can_read,
+       HAS_PERMS_BY_NAME(?, 'OBJECT', 'INSERT') AS can_insert, HAS_PERMS_BY_NAME(?, 'OBJECT', 'UPDATE') AS can_update,
+       HAS_PERMS_BY_NAME(?, 'OBJECT', 'DELETE') AS can_delete, HAS_PERMS_BY_NAME(?, 'OBJECT', 'ALTER') AS can_alter
+"""
+
+
+def access(db, names=()):
+    """Report where the connection really leads and what its login may do. Reads no table data."""
+    who = db.query("database", IDENTITY_SQL)[0]
+    risk = db.query("database", REMOVABLE_SQL)[0]
+    tables = []
+    for name in names:
+        found = db.query("database", ACCESS_SQL, *[qualified(attach(db, name))] * 6)[0]
+        visible = found.pop("object_id") is not None
+        tables.append(dict(table=name, visible=visible, **{k[4:]: visible and bool(v) for k, v in found.items()}))
+    return dict(server=db.suite.connections["database"].server, server_reports=who["server_name"], database=who["database_name"],
+                login=who["login_name"], read_only=who["updateability"] == "READ_ONLY", controls_database=bool(who["controls_database"]),
+                tables_total=risk["table_total"], tables_removable=risk["removable"] or 0, tables=tables)
 
 
 JOBS_SQL = """
@@ -116,6 +156,19 @@ def list_jobs(db, search=None):
 def list_packages(db, search=None):
     return [row for row in db.query("database", PACKAGES_SQL)
             if not search or search.lower() in "/".join(row.values()).lower()]
+
+
+def read_query(db, sql, params=(), limit=20):
+    """Run one checked SELECT and return at most limit rows."""
+    validate_select(sql, params)
+    with closing(db.session("database").cursor()) as cur:
+        cur.execute(sql, *([list(params)] if params else []))
+        names = []
+        for i, column in enumerate(cur.description, 1):
+            name = column[0] or f"column_{i}"
+            names.append(name if name not in names else f"{name}_{i}")
+        rows = [list(row) for row in cur.fetchmany(limit + 1)]
+    return dict(columns=names, rows=rows[:limit], more=len(rows) > limit)
 
 
 def type_name(meta):

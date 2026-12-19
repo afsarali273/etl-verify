@@ -3,13 +3,55 @@
 Checklist name: `Custom SQL`. Write a SELECT that returns the **bad** rows. Zero rows pass.
 
 Rules:
-- One SELECT. It may start with `WITH`. Statements that change or delete data are refused, and so are `OPENQUERY` and `OPENROWSET`, because the SQL they send to another server cannot be checked.
+- One SELECT. It may start with `WITH`. Statements that change or delete data are refused, and so are `OPENQUERY`, `OPENROWSET` and `OPENDATASOURCE`, which reach another server, and `NEXT VALUE FOR`, which uses up sequence numbers.
 - Give every output column a distinct name.
 - Use `?` for values and list them in `params`. Do not paste user values into the SQL.
 - Set `key` to the output columns that identify a row.
 - One connection per query. Tables in another database on the same server can use `Database.schema.table`.
 
 Use a built-in check when one fits. Its findings are clearer. To reuse a query for other tables or columns, turn it into a [custom rule](custom-rules.md).
+
+## Explore first with a read-only query
+
+`etl-audit query` answers a question without judging the result. Use it to look around, then write a check. The same rules apply: one SELECT, nothing that changes data.
+
+Rows per day:
+
+```console
+etl-audit query "SELECT CAST(loaded_at AS date) AS load_day, COUNT(*) AS row_total FROM dbo.FactOrder GROUP BY CAST(loaded_at AS date) ORDER BY load_day DESC" --limit 7
+```
+
+Which codes exist:
+
+```console
+etl-audit query "SELECT segment, COUNT(*) AS row_total FROM dbo.DimCustomer GROUP BY segment"
+```
+
+Earliest and latest value, with a parameter:
+
+```console
+etl-audit query "SELECT MIN(order_date) AS first_day, MAX(order_date) AS last_day FROM dbo.FactOrder WHERE batch_id = ?" --params 42
+```
+
+How many keys repeat:
+
+```console
+etl-audit query "SELECT COUNT(*) AS repeated_keys FROM (SELECT customer_id FROM stage.Customer GROUP BY customer_id HAVING COUNT(*) > 1) d"
+```
+
+Which columns hold dates:
+
+```console
+etl-audit query "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND DATA_TYPE LIKE 'date%'" --limit 100
+```
+
+A long query, or one with double quotes, from standard input:
+
+```console
+etl-audit query - --timeout 120
+```
+
+Ask the user before a query that returns real row values. `--limit` limits what is printed, not what SQL Server reads, so add a `WHERE` on a large table.
 
 ## Without a file
 

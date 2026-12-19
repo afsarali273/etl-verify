@@ -49,6 +49,8 @@ TABLES = {
 class FakeServer(SQLServer):
     """Catalog queries return canned metadata; data queries run in SQLite after T-SQL translation."""
     log = []
+    identity = {}
+    removable = 0
 
     def __init__(self, suite):
         super().__init__(suite)
@@ -61,6 +63,9 @@ class FakeServer(SQLServer):
 
     def close(self):
         self.data.close()
+
+    def session(self, name):
+        return self.data
 
     def ping(self, name):
         return "Fake"
@@ -77,6 +82,14 @@ class FakeServer(SQLServer):
         table = TABLES.get(args[0], {}) if args else {}
         if sql == COLUMN_SQL:
             return [dict(meta, name=name) for name, meta in table.get("columns", {}).items()]
+        if sql == discover.IDENTITY_SQL:
+            return [dict(dict(server_name="SQL01", database_name="Warehouse", login_name="CORP\\qa", updateability="READ_WRITE",
+                              controls_database=0), **self.identity)]
+        if sql == discover.REMOVABLE_SQL:
+            return [dict(table_total=len(TABLES), removable=self.removable)]
+        if sql == discover.ACCESS_SQL:
+            return [dict(object_id=1 if table else None, can_read=1 if args[0] != "[dbo].[Keyless]" else 0, can_insert=0,
+                         can_update=0, can_delete=0, can_alter=None)]
         if sql == discover.UNIQUE_SQL:
             return [dict(index_name=n, is_primary_key=pk, column_name=c) for n, pk, cols in table["unique"] for c in cols]
         if sql == discover.FOREIGN_SQL:
@@ -131,6 +144,39 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual((len(limited["tables"]), limited["total"]), (1, 4))
         self.assertIn("Showing 1 of 4", self.text("tables", "--limit", "1"))
         self.assertIn("No matching", self.text("tables", "zzz"))
+        for spoken in ("dim customer", "Dim_Customer", "dbo dim customer"):
+            self.assertEqual([t["table"] for t in self.call("tables", spoken)["tables"]], ["dbo.DimCustomer"])
+        self.assertIn("No matching", self.text("tables", "_ _"))
+
+    def test_read_only_query(self):
+        self.call("connect", "SQLHOST", "Warehouse")
+        text = self.text("query", "SELECT segment, COUNT(*) AS n FROM dbo.DimCustomer WHERE customer_id = ? GROUP BY segment", "--params", "1")
+        self.assertIn("Business  1", text)
+        self.assertIn("2 rows", text)
+        found = self.call("query", "SELECT customer_id, customer_id FROM dbo.DimCustomer ORDER BY customer_sk", "--limit", "2")
+        self.assertEqual(found, {"columns": ["customer_id", "customer_id_2"], "rows": [[1, 1], [1, 1]], "more": True})
+        self.assertIn("NULL", self.text("query", "SELECT note FROM dbo.Keyless"))
+        with patch("sys.stdin", io.TextIOWrapper(io.BytesIO(b"SELECT 1 AS one"))):
+            self.assertIn("1 row", self.text("query", "-"))
+        for bad in ("DELETE FROM dbo.DimCustomer", "SELECT 1 AS a; DROP TABLE dbo.DimCustomer", "UPDATE dbo.DimCustomer SET segment = 'x'",
+                    "INSERT INTO dbo.Keyless VALUES ('x', 'y')", "SELECT a FROM dbo.T WHERE a = ?"):
+            with self.subTest(sql=bad), patch.object(FakeServer, "session", side_effect=AssertionError("reached the server")):
+                self.assertNotIn("reached", self.call("query", bad, code=2)["error"])
+
+    def test_access_shows_where_and_what(self):
+        self.call("connect", "SQLHOST", "Warehouse")
+        text = self.text("access", "dbo.DimCustomer")
+        for expected in ("Connection: default", "Server: SQLHOST (reports as SQL01)", "Database: Warehouse", "Login: CORP\\qa", "cannot delete"):
+            self.assertIn(expected, text)
+        found = self.call("access", "dbo.DimCustomer", "dbo.Keyless", "dbo.Missing", code=1)
+        self.assertEqual([(t["visible"], t["read"], t["delete"]) for t in found["tables"]],
+                         [(True, True, False), (True, False, False), (False, False, False)])
+        with patch.object(FakeServer, "removable", 3):
+            self.assertIn("WARNING: this login could delete data in 3 of 4", self.text("access"))
+        with patch.object(FakeServer, "identity", {"controls_database": 1}):
+            self.assertIn("full control", self.text("access"))
+        with patch.object(FakeServer, "identity", {"controls_database": 1, "updateability": "READ_ONLY"}):
+            self.assertNotIn("WARNING", self.text("access"))
 
     def test_describe_keys_types_and_guesses(self):
         dim = self.call("describe", "dbo.DimCustomer")

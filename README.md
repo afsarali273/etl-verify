@@ -25,6 +25,7 @@ For live runs, install Microsoft ODBC Driver 18 for SQL Server on the execution 
 ```console
 etl-audit connect SQLHOST Warehouse
 etl-audit tables customer
+etl-audit access stage.Customer dbo.DimCustomer
 etl-audit describe dbo.DimCustomer
 etl-audit profile dbo.DimCustomer --key customer_id valid_from
 etl-audit suggest stage.Customer dbo.DimCustomer customer.yaml
@@ -35,7 +36,9 @@ etl-audit run customer.yaml
 | Command | Result |
 | --- | --- |
 | `connect SERVER DATABASE` | Tests the connection and saves it in `etl-audit.connections.yaml` in the current folder. Use `--name` to save several and `--no-test` to save without connecting. Windows sign-in is the default. For a SQL login give `--user` and `--password-env`, which names an environment variable; the password itself is never stored |
-| `tables [SEARCH]` | Tables and views with approximate row counts. Search by part of a name or a quoted pattern |
+| `access [TABLE ...]` | Server, database and login in use, read and write permissions on the named tables, and a warning when the login could delete data. Reads no table data |
+| `query SQL` | Runs one read-only `SELECT` and prints up to 20 rows. `--limit`, `--timeout` and `--params` change the defaults. Anything that changes data is refused |
+| `tables [SEARCH]` | Tables and views with approximate row counts. Search by part of a name, where spaces and underscores do not matter, or by a quoted pattern |
 | `jobs [SEARCH]`, `packages [SEARCH]` | SQL Agent jobs with their last result, and packages in the SSIS catalog. Starts nothing |
 | `describe TABLE` | Columns, types, primary, unique and foreign keys, plus guesses for business keys, SCD2 columns and load columns. Reads metadata only |
 | `profile TABLE` | Rows, NULLs, blanks and distinct counts. `--key` tests whether columns identify a row. Scans up to `--limit` rows per column, one million by default, while `--key` and the row count read the whole table. A limited scan takes whichever rows SQL Server returns first, so it is not a random sample |
@@ -66,9 +69,11 @@ A coding agent such as Claude Code can run this whole flow. From your project fo
 
 The skill includes a [references folder](src/etl_audit/assets/etl-audit/references) with one file of examples per check, plus complete scenarios. People can copy from it too. The tests load every example.
 
-The agent runs read-only checks without asking. Before it inserts or changes data or starts a job, it must show the exact SQL, YAML or plan and the command in the chat, and wait for your yes.
+In each new conversation the agent first shows the server, database, login, tables and planned checks for you to confirm. After that it runs read-only checks without asking. Before it inserts or changes data or starts a job, it must show the exact SQL, YAML or plan and the command in the chat, and wait for your yes.
 
-The skill forbids the agent to delete anything: no `DELETE`, `TRUNCATE` or `DROP`, even when the login allows it or the user asks. It may write the query in the chat for you to review and run yourself. `etl-audit` also refuses SQL in checks that is not a single SELECT. Neither can stop a job you start from deleting data, so for a hard guarantee give the agent a database login without delete, alter or control permission.
+The skill forbids the agent to delete anything: no `DELETE`, `TRUNCATE` or `DROP`, even when the login allows it or the user asks. It may write the query in the chat for you to review and run yourself. Every run opens all its connections before any job or check starts. If one fails, nothing runs, and the message says whether the likely cause is the server name, a firewall, the login, the database, the certificate or the driver.
+
+`etl-audit` also refuses SQL in checks and in `query` that is not a single SELECT. Neither can stop a job you start from deleting data, so for a hard guarantee give the agent a database login without delete, alter or control permission.
 
 ## Configure everything from YAML or JSON
 

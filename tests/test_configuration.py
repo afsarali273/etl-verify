@@ -243,9 +243,10 @@ class ConfigurationTests(unittest.TestCase):
             "DELETE FROM dbo.T", "TRUNCATE TABLE dbo.T", "DROP TABLE dbo.T", "DROP DATABASE X", "UPDATE dbo.T SET a = NULL",
             "ALTER TABLE dbo.T DROP COLUMN a", "WITH x AS (SELECT 1 AS a) DELETE FROM x", "SELECT 1 AS a; DROP TABLE dbo.T",
             "SELECT 1 AS a DROP TABLE dbo.T", "SELECT 1 AS a\nTRUNCATE TABLE dbo.T", "SELECT 1 AS a -- x\n DELETE FROM dbo.T",
-            "/* x */ DELETE dbo.T", "EXEC sp_executesql N'DROP TABLE dbo.T'", "SELECT 1 AS a EXEC('DROP TABLE dbo.T')",
+            "/* x */ DELETE dbo.T", "EXEC dbo.LoadCustomer", "EXECUTE dbo.LoadCustomer @day = 1", "dbo.LoadCustomer", "EXEC sp_executesql N'DROP TABLE dbo.T'", "SELECT 1 AS a EXEC('DROP TABLE dbo.T')",
             "SELECT a INTO dbo.New FROM dbo.T", "SELECT a FROM (DELETE FROM dbo.T OUTPUT deleted.a) d",
             "MERGE dbo.T t USING dbo.S s ON t.id = s.id WHEN NOT MATCHED BY SOURCE THEN DELETE;",
+            "SELECT NEXT VALUE FOR dbo.OrderNumber AS n", "SELECT a FROM OPENDATASOURCE('x', 'y').d.dbo.T",
             "SELECT * FROM OPENQUERY(L, 'DELETE FROM dbo.T')", "SELECT * FROM openrowset ('x', 'y', 'DROP TABLE dbo.T') AS r"]
         for sql in statements:
             for predicate in (False, True):

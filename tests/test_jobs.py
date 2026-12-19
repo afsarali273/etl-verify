@@ -1,5 +1,6 @@
 import io
 import json
+import socket
 import struct
 import tempfile
 import unittest
@@ -8,12 +9,15 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import pyodbc
+
 from etl_audit import Suite, run_suite
 from etl_audit.cli import main
 from etl_audit.config import Package
 from etl_audit.demo import Demo
 from etl_audit.discover import list_jobs, list_packages
 from etl_audit.mssql import SQLServer, offset_datetime
+from etl_audit.reach import ConnectionFailed
 
 
 def suite(job, **extra):
@@ -191,6 +195,47 @@ class TimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = run_suite(suite({"name": "x"}, jobs=[], checks=checks), output=Path(tmp), adapter=db).results[0]
         self.assertIn("not returned by the query: b", result.note)
+
+
+class ReachTests(unittest.TestCase):
+    def reason(self, *args, server="SQLHOST"):
+        with patch("pyodbc.connect", side_effect=pyodbc.Error(*args)):
+            db = SQLServer(suite(dict(name="Load")))
+            db.suite.connections["db"].server = server
+            with self.assertRaises(ConnectionFailed) as caught:
+                db.ping("db")
+        return str(caught.exception)
+
+    def test_driver_errors_are_explained(self):
+        for args, expected in [(("IM002", "Data source name not found"), "not installed"),
+                               (("08001", "SSL Provider: certificate verify failed"), "certificate"),
+                               (("42000", "Cannot open database \"X\" requested by the login. The login failed. (4060)"), "could not be opened"),
+                               (("28000", "Login failed for user 'x'. (18456)"), "refused this login"),
+                               (("HY000", "Cannot generate SSPI context"), "Windows sign-in"), (("42S02", "odd"), "The connection failed")]:
+            with self.subTest(args=args):
+                self.assertIn(expected, self.reason(*args))
+
+    def test_network_problems_are_told_apart(self):
+        timeout = ("HYT00", "Login timeout expired")
+        with patch("socket.getaddrinfo", side_effect=socket.gaierror()):
+            self.assertIn("was not found", self.reason(*timeout))
+        with patch("socket.getaddrinfo"):
+            for error, expected in [(socket.timeout(), "usually a firewall"), (ConnectionRefusedError(), "nothing accepts connections"),
+                                    (OSError("no route"), "no route")]:
+                with self.subTest(expected=expected), patch("socket.create_connection", side_effect=error) as connect:
+                    self.assertIn(expected, self.reason(*timeout, server="tcp:SQLHOST,1500"))
+                    self.assertEqual(connect.call_args[0][0], ("SQLHOST", 1500))
+            with patch("socket.create_connection"):
+                self.assertIn("is open", self.reason(*timeout))
+            self.assertIn("SERVER,PORT", self.reason(*timeout, server="SQLHOST\\QA"))
+
+    def test_a_failed_connection_stops_everything(self):
+        config = suite(dict(name="Load"))
+        with tempfile.TemporaryDirectory() as tmp, patch("pyodbc.connect", side_effect=pyodbc.Error("28000", "Login failed")) as connect, \
+                patch.object(SQLServer, "job") as job:
+            with self.assertRaisesRegex(ConnectionFailed, "Nothing was run"):
+                run_suite(config, output=Path(tmp) / "reports", allow_jobs=True)
+            self.assertEqual((connect.call_count, job.call_count, list(Path(tmp).iterdir())), (1, 0, []))
 
 
 if __name__ == "__main__":

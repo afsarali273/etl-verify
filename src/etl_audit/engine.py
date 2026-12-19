@@ -9,6 +9,7 @@ from .checks import run_check, ticks
 from .config import Package, SchemaCheck, read_document
 from .mssql import SQLServer
 from .report import Result, Run
+from .reach import require_connections
 from .query import selected
 
 
@@ -75,9 +76,13 @@ def run_suite(suite, *, base_dir=".", output=None, allow_jobs=False, adapter=Non
     if suite.jobs and not allow_jobs:
         raise ValueError("This suite starts SQL Agent jobs or SSIS packages. Use --start-jobs or allow_jobs=True to execute it.")
     baselines = preflight(suite, base_dir)
+    if adapter is None:
+        with closing(SQLServer(suite)) as db:
+            require_connections(db, suite)
+            return run_suite(suite, base_dir=base_dir, output=output, allow_jobs=allow_jobs, adapter=db)
     run = Run.create(suite.name, output or Path(base_dir) / suite.report.directory, suite.report.sample_limit)
     start = monotonic()
-    with (closing(SQLServer(suite)) if adapter is None else nullcontext(adapter)) as db, run.findings() as record:
+    with nullcontext(adapter) as db, run.findings() as record:
         blocked = ""
         for job in suite.jobs:
             package = isinstance(job, Package)
