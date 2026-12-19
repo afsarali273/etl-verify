@@ -1,0 +1,915 @@
+# Usage guide
+
+How to check SQL Server loads by hand, without an AI agent. Every validation has its settings, a command, an example and the meaning of its results. Table and column names are examples.
+
+1. [Set up](#1-set-up)
+2. [Choose how to run](#2-choose-how-to-run)
+3. [Pick a validation](#3-pick-a-validation)
+4. [Settings that work everywhere](#4-settings-that-work-everywhere)
+5. [Read the results](#5-read-the-results)
+6. [Other tasks](#6-other-tasks)
+7. [Solve problems](#7-solve-problems)
+
+## 1. Set up
+
+You need Python 3.9 or later, pipx, and Microsoft ODBC Driver 18 for SQL Server. From the project folder:
+
+```console
+pipx install .
+etl-audit demo
+```
+
+`demo` needs no server. It writes a sample report with intentional errors, so it ends with exit code 1.
+
+Next, go to the folder for your checks and save a connection. Windows sign-in is the default.
+
+```console
+etl-audit connect SQLHOST Warehouse
+etl-audit access stage.Customer dbo.DimCustomer
+```
+
+`connect` signs in before it saves anything. `access` shows the server, the login and what it may do with each table. Use a login that can only read. The [connection guide](src/etl_audit/assets/etl-audit/references/connection.md) has a script for your database administrator.
+
+Look around before you write checks. Spaces and underscores do not matter in a table search.
+
+```console
+etl-audit tables "dim customer"
+etl-audit describe dbo.DimCustomer
+etl-audit query "SELECT segment, COUNT(*) AS row_total FROM dbo.DimCustomer GROUP BY segment"
+```
+
+## 2. Choose how to run
+
+| You want to | Use |
+| --- | --- |
+| Run one check now | `etl-audit check` |
+| Run a few checks now, without a file | `etl-audit run --inline` |
+| Keep, share or repeat checks | A YAML or JSON file with `etl-audit run` |
+
+**One check:**
+
+```console
+etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id
+```
+
+**A few checks without a file.** Use no double quotes inside the text:
+
+```console
+etl-audit run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
+```
+
+**A file.** Copy one from the [templates folder](templates/README.md), or let the tool draft one from two tables:
+
+```console
+etl-audit suggest stage.Customer dbo.DimCustomer customer.yaml
+etl-audit validate customer.yaml --list
+etl-audit run customer.yaml
+```
+
+Every file has the same shape. The top names the tables once, and `tests` lists the checks:
+
+```yaml
+name: Customer load
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Compare row counts
+  - Compare rows: [segment, balance]
+  - Unique key
+```
+
+`key` is the column that identifies a row. Use a list for several columns, such as `[company_id, invoice_no]`. A validation of one table uses the target. To check the source, add `table: source` in a file, or give only `--source` on the command line.
+
+## 3. Pick a validation
+
+| Question | Validation |
+| --- | --- |
+| Can the tool reach the database? | [Check connection](#check-connection) |
+| Did a plausible number of rows arrive? | [Minimum rows](#minimum-rows) |
+| Is the data recent? | [Freshness](#freshness) |
+| Do both tables have the same number of rows? | [Compare row counts](#compare-row-counts) |
+| Are the values equal, row by row? | [Compare rows](#compare-rows) |
+| Do the totals agree? | [Compare totals](#compare-totals) |
+| Does every key exist in the other table? | [Check references](#check-references) |
+| Are the required columns filled? | [Required columns](#required-columns) |
+| Are there duplicates? | [Unique key](#unique-key) |
+| Is a code from the agreed list? | [Allowed values](#allowed-values) |
+| Is a number or date inside its limits? | [Value range](#value-range) |
+| Does text have the right format? | [Column pattern](#column-pattern) |
+| Do original values stay unchanged? | [Original values](#original-values) |
+| Was the target overwritten with the latest values? | [Current values](#current-values) |
+| Is history recorded correctly? | [Version history](#version-history) |
+| Do two tables have the same columns? | [Compare schemas](#compare-schemas) |
+| Does a table match its design or an earlier snapshot? | [Validate schema](#validate-schema) |
+| Do two tables have the same indexes, keys, constraints and triggers? | [Compare database objects](#compare-database-objects) |
+| Have indexes, keys, constraints or triggers changed since a snapshot? | [Validate database objects](#validate-database-objects) |
+| Are foreign keys and check constraints enabled and trusted? | [Check constraints](#check-constraints) |
+| Are any indexes disabled? | [Check indexes](#check-indexes) |
+| Is an exception table or view empty? | [No exception rows](#no-exception-rows) |
+| Is any other rule broken? | [Custom SQL](#custom-sql) |
+
+`key` can stand at the top of the file instead of in each test. On the command line, `--key`, `--columns` and `--where` have their own options. Give everything else with `--set name=value`.
+
+### Before you compare
+
+#### Check connection
+
+**Can the tool reach the database?** Put it first, so that a login or network problem is obvious.
+
+It needs no settings of its own.
+
+```console
+etl-audit check "Check connection"
+```
+
+```yaml
+tests:
+  - Check connection
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Nothing was run, because a connection failed` | The message names the likely cause: server name, firewall, login, database, certificate or driver. No report is written |
+
+This check never reports findings. It either passes or stops the run with exit code 2.
+
+Template: [check-connection.yaml](templates/check-connection.yaml). More examples: [connection](src/etl_audit/assets/etl-audit/references/connection.md).
+
+#### Minimum rows
+
+**Did a plausible number of rows arrive?** After a load, or to check that a file reached staging.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `minimum` | No | Fewest rows allowed. Default 1 | `1000` |
+| `maximum` | No | Most rows allowed | `5000` |
+
+```console
+etl-audit check "Minimum rows" --target dbo.DimCustomer --set minimum=1000 --set maximum=5000
+```
+
+```yaml
+tests:
+  - Minimum rows: 1000
+  - Minimum rows: {title: Between 1000 and 5000 rows, minimum: 1000, maximum: 5000}
+  - Minimum rows: {title: Staging received the file, table: source, minimum: 500}
+  - Minimum rows: {title: Rows loaded today, where: 'loaded_at >= CAST(SYSDATETIME() AS date)'}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Row count outside bounds` | Expected shows the limits, actual shows the count |
+
+Template: [minimum-rows.yaml](templates/minimum-rows.yaml). More examples: [row_count](src/etl_audit/assets/etl-audit/references/row-count.md).
+
+#### Freshness
+
+**Is the data recent?** To catch a load that silently stopped.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `column` | Yes | Date or time column | `loaded_at` |
+| `max_age_hours` | Yes | Oldest age allowed for the newest row | `24` |
+| `utc_offset` | No | Time zone of the column. Default is UTC | `"+05:30"` |
+
+```console
+etl-audit check "Freshness" --target dbo.DimCustomer --set column=loaded_at --set max_age_hours=24 --set utc_offset=+05:30
+```
+
+```yaml
+tests:
+  - Freshness: {column: loaded_at, max_age_hours: 24, utc_offset: '+05:30'}
+  - Freshness: {title: Source file is from the last 6 hours, table: source, column: file_received_at, max_age_hours: 6}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Freshness outside window` | The newest value is too old, in the future, or missing |
+
+Columns filled by `GETDATE()` usually hold local time, so set `utc_offset`. Without it, local time in Asia looks like the future and fails.
+
+Template: [freshness.yaml](templates/freshness.yaml). More examples: [freshness](src/etl_audit/assets/etl-audit/references/freshness.md).
+
+### Source against target
+
+#### Compare row counts
+
+**Do both tables have the same number of rows?** As a quick first check after a full load. Equal counts do not prove equal rows.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `tolerance` | No | Difference allowed, in rows | `10` |
+| `tolerance_percent` | No | Difference allowed, as a percentage of the source | `1` |
+
+```console
+etl-audit check "Compare row counts" --source stage.Customer --target dbo.DimCustomer
+```
+
+```yaml
+tests:
+  - Compare row counts
+  - Compare row counts: {title: Within 10 rows, tolerance: 10}
+  - Compare row counts: {title: Batch 42 only, where: 'batch_id = ?', params: [42]}
+  - Compare row counts:
+      title: Source against the current SCD2 rows
+      inputs:
+        target: {where: 'is_current = 1'}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Row count differs` | Expected is the source count, actual is the target count |
+
+Template: [compare-row-counts.yaml](templates/compare-row-counts.yaml). More examples: [count_compare](src/etl_audit/assets/etl-audit/references/count-compare.md).
+
+#### Compare rows
+
+**Are the values equal, row by row?** To prove that values were loaded correctly.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `key` | Yes | Column or columns that identify a row | `customer_id` |
+| `columns` | Yes | Columns to compare. `"*"` means all | `[segment, balance]` |
+| `exclude` | No | Columns to leave out. Patterns work | `[loaded_at, "audit_*"]` |
+| `ignore_target_only` | No | Accept older target rows, for an incremental source | `true` |
+| `match` | No | Ignore padding, case, blanks or rounding for a column | `{balance: {tolerance: 0.01}}` |
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance --set match.balance.tolerance=0.01
+```
+
+```yaml
+tests:
+  - Compare rows: [segment, balance]
+  - Compare rows: {title: Every column except load columns, columns: ['*'], exclude: [loaded_at, 'audit_*']}
+  - Compare rows: {title: Incremental source, columns: [segment], ignore_target_only: true}
+  - Compare rows:
+      title: Ignore padding, case and rounding
+      columns: [segment, balance]
+      match:
+        segment: {trim: both, ignore_case: true}
+        balance: {tolerance: 0.01}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Missing target row` | The source row is not in the target |
+| `Target-only row` | The target row is not in the source |
+| `Changed value` | Same key, different value. The field column names it |
+| `Duplicate comparison key` | The key repeats, so rows cannot be paired |
+| `Null comparison key` | The key is empty |
+| `Projection differs` | A column exists on one side only |
+
+Template: [compare-rows.yaml](templates/compare-rows.yaml). More examples: [row_compare](src/etl_audit/assets/etl-audit/references/row-compare.md).
+
+#### Compare totals
+
+**Do the totals agree?** For amounts and quantities. Run it together with `Compare rows`, because opposite errors can cancel out.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `column` | Yes | Numeric column, or a date column for `min` and `max` | `amount` |
+| `function` | No | `sum`, `min`, `max` or `avg`. Default `sum` | `max` |
+| `tolerance` | No | Difference allowed | `0.05` |
+| `tolerance_percent` | No | Difference allowed, as a percentage | `0.1` |
+
+```console
+etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set tolerance=0.05
+```
+
+```yaml
+tests:
+  - Compare totals: amount
+  - Compare totals: {title: Allow 5 cents of rounding, column: amount, tolerance: 0.05}
+  - Compare totals: {title: Same latest order date, column: order_date, function: max}
+  - Compare totals: {title: January only, column: amount, where: 'fiscal_period = ?', params: [202601]}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Control total differs` | Expected is the source total, actual is the target total |
+
+Template: [compare-totals.yaml](templates/compare-totals.yaml). More examples: [sum_compare](src/etl_audit/assets/etl-audit/references/sum-compare.md).
+
+#### Check references
+
+**Does every key exist in the other table?** To find orphan rows, such as orders without a customer. `source` is the child table and `target` is the parent.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `key` | Yes | Column or columns present in both tables | `customer_sk` |
+| `match` | No | `trim` and `ignore_case` for the key | `{customer_code: {trim: trailing}}` |
+
+```console
+etl-audit check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
+```
+
+```yaml
+tests:
+  - Check references
+  - Check references:
+      title: Customer exists and is active
+      inputs:
+        target: {where: "status = 'Active'"}
+  - Required columns: {title: Customer key is never empty, table: source, columns: [customer_sk]}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Missing referenced key` | The child key is not in the parent table |
+
+Empty keys are ignored, which is why the template adds `Required columns`.
+
+Template: [check-references.yaml](templates/check-references.yaml). More examples: [reference](src/etl_audit/assets/etl-audit/references/reference.md).
+
+### Data quality of one table
+
+#### Required columns
+
+**Are the required columns filled?** For columns that must never be NULL.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `columns` | Yes | Columns to check. `"*"` means all | `[customer_id, email]` |
+| `exclude` | No | Columns to leave out | `[middle_name]` |
+
+```console
+etl-audit check "Required columns" --target dbo.DimCustomer --key customer_id --columns customer_id segment
+```
+
+```yaml
+tests:
+  - Required columns: [customer_id, segment]
+  - Required columns: {title: Every column except optional ones, columns: ['*'], exclude: [middle_name, closed_at]}
+  - Required columns: {title: Closed accounts have a close date, columns: [closed_at], where: "status = 'Closed'", allow_empty: true}
+  - Required columns: {title: At most 5 percent without email, columns: [email], max_percent: 5}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Null value` | The key and field show where the value is missing |
+
+An empty string is not NULL. Use the `no_blank_text` rule in [custom-rule.yaml](templates/custom-rule.yaml) for blanks.
+
+Template: [required-columns.yaml](templates/required-columns.yaml). More examples: [not_null](src/etl_audit/assets/etl-audit/references/not-null.md).
+
+#### Unique key
+
+**Are there duplicates?** For business keys, surrogate keys and files loaded twice.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `columns` | No | Columns that must be unique together. Default is the file's `key` | `[company_id, invoice_no]` |
+
+```console
+etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id
+```
+
+```yaml
+tests:
+  - Unique key
+  - Unique key: {title: One invoice per company, columns: [company_id, invoice_no]}
+  - Unique key: {title: One current row per customer, columns: [customer_id], where: 'is_current = 1'}
+  - Unique key: {title: Tax number is unique when present, columns: [tax_number], where: 'tax_number IS NOT NULL', allow_empty: true}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Duplicate key` | Actual shows how many rows share the key |
+
+Template: [unique-key.yaml](templates/unique-key.yaml). More examples: [unique](src/etl_audit/assets/etl-audit/references/unique.md).
+
+#### Allowed values
+
+**Is a code from the agreed list?** For status, type, currency and flag columns.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `column` | Yes | Column to check | `status` |
+| `values` | Yes | Complete list of valid values | `[Active, Closed]` |
+
+```console
+etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
+```
+
+```yaml
+tests:
+  - Allowed values: {column: status, values: [Active, Closed, Pending]}
+  - Allowed values: {title: Flag is 0 or 1, column: is_deleted, values: [0, 1]}
+  - Allowed values: {title: Subscribed is Yes or No, column: is_subscribed, values: ['Yes', 'No']}
+  - Allowed values: {title: Branch codes keep their zeros, column: branch_code, values: ['001', '002', '010']}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Outside allowed values` | Actual shows the unexpected value |
+
+Comparison is exact, including case and spaces. NULL is ignored. Quote `'Yes'`, `'No'` and codes with leading zeros in YAML.
+
+Template: [allowed-values.yaml](templates/allowed-values.yaml). More examples: [allowed_values](src/etl_audit/assets/etl-audit/references/allowed-values.md).
+
+#### Value range
+
+**Is a number or date inside its limits?** For amounts, percentages and dates.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `column` | Yes | Number or date column | `balance` |
+| `minimum` | One of the two | Lowest value allowed | `0` |
+| `maximum` | One of the two | Highest value allowed | `100` |
+
+```console
+etl-audit check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
+```
+
+```yaml
+tests:
+  - Value range: {column: balance, minimum: 0}
+  - Value range: {title: Discount is a percentage, column: discount_percent, minimum: 0, maximum: 100}
+  - Value range: {title: Birth date is plausible, column: birth_date, minimum: '1900-01-01', maximum: '2026-12-31'}
+  - Value range: {title: Refunds are negative, column: amount, maximum: 0, where: "order_type = 'Refund'", allow_empty: true}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Outside range` | Expected shows the limits, actual shows the value |
+
+The limits themselves are allowed. NULL is ignored. Quote dates in YAML.
+
+Template: [value-range.yaml](templates/value-range.yaml). More examples: [range](src/etl_audit/assets/etl-audit/references/range.md).
+
+#### Column pattern
+
+**Does text have the right format?** For emails, postal codes, phone numbers and codes.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `column` | Yes | Text column | `email` |
+| `regex` | Yes | Regular expression that must match the whole value | `'[A-Z]{2}'` |
+
+```console
+etl-audit check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=country_code --set "regex=[A-Z]{2}"
+```
+
+```yaml
+tests:
+  - Column pattern: {title: Country is two capital letters, column: country_code, regex: '[A-Z]{2}'}
+  - Column pattern: {title: Email has a valid shape, column: email, regex: '[^@\s]+@[^@\s]+\.[^@\s]+'}
+  - Column pattern: {title: Customer code is CUST- and six digits, column: customer_code, regex: 'CUST-\d{6}'}
+  - Column pattern: {title: Name has no outer spaces, column: customer_name, regex: '\S(.*\S)?'}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Pattern mismatch` | Actual shows the value that does not fit |
+
+NULL is ignored. Put the expression in single quotes in YAML.
+
+Template: [column-pattern.yaml](templates/column-pattern.yaml). More examples: [pattern](src/etl_audit/assets/etl-audit/references/pattern.md).
+
+### Slowly changing dimensions
+
+#### Original values
+
+**Do original values stay unchanged?** For columns that must keep their first value, such as the original region.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `key` | Yes | Business key | `customer_id` |
+| `columns` | Yes | Columns that must never change | `[original_region]` |
+| `match` | No | Same options as `Compare rows` |  |
+
+```console
+etl-audit check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
+```
+
+```yaml
+tests:
+  - Original values: [original_region, first_order_date]
+  - Original values:
+      title: Current rows of an SCD2 table
+      columns: [original_region]
+      inputs:
+        target: {where: 'is_current = 1'}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Changed value` | An original value was overwritten |
+| `Missing target row` | An original customer disappeared |
+
+The source must be a frozen copy of the original values, not today's staging data. New customers in the target are fine.
+
+Template: [original-values.yaml](templates/original-values.yaml). More examples: [scd0](src/etl_audit/assets/etl-audit/references/scd0.md).
+
+#### Current values
+
+**Was the target overwritten with the latest values?** For dimensions without history.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `key` | Yes | Business key | `customer_id` |
+| `columns` | Yes | Columns that are overwritten | `[segment, email]` |
+| `ignore_target_only` | No | Use when the source holds only new and changed rows | `true` |
+| `match` | No | Same options as `Compare rows` |  |
+
+```console
+etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email --set ignore_target_only=true
+```
+
+```yaml
+tests:
+  - Current values: [segment, email]
+  - Current values: {title: Incremental source, columns: [segment, email], ignore_target_only: true}
+  - Current values: {title: Day without changes is fine, columns: [segment], ignore_target_only: true, allow_empty: true}
+  - Unique key
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Changed value` | The target still has an old value |
+| `Missing target row` | A new row was not inserted |
+| `Duplicate comparison key` | More than one target row for a customer |
+
+Template: [current-values.yaml](templates/current-values.yaml). More examples: [scd1](src/etl_audit/assets/etl-audit/references/scd1.md).
+
+#### Version history
+
+**Is history recorded correctly?** For dimensions that keep a row per version.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `key` | Yes | Business key | `customer_id` |
+| `start` | Yes | Start date column | `valid_from` |
+| `end` | Yes | End date column | `valid_to` |
+| `current` | Yes | Current flag column | `is_current` |
+| `current_value`, `expired_value` | No | Flag values. Default 1 and 0. Set both or neither | `Y`, `N` |
+| `open_end` | No | End date of the current row. Default NULL | `"9999-12-31"` |
+| `inclusive_end` | No | `day`, `second` or `millisecond`, when the end date belongs to the version | `day` |
+| `contiguous` | No | Also report gaps between versions | `true` |
+
+```console
+etl-audit check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
+```
+
+```yaml
+tests:
+  # Keep only the Version history line that fits your table, and delete the other two.
+  - Version history: {title: Flag 1 and 0 with NULL open end, start: valid_from, end: valid_to, current: is_current}
+  - Version history: {title: Flag Y and N with 9999-12-31, start: valid_from, end: valid_to, current: current_flag, current_value: Y, expired_value: N, open_end: '9999-12-31'}
+  - Version history: {title: End date is the last valid day, start: valid_from, end: valid_to, current: is_current, inclusive_end: day, contiguous: true}
+  # Version history does not look at the source, so compare the current rows too.
+  - Current values:
+      title: Current version equals the source
+      columns: [segment, city]
+      inputs:
+        target: {where: 'is_current = 1'}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Overlapping versions` | Two versions are valid at the same time |
+| `Gap between versions` | A period has no version. Only with `contiguous` |
+| `Invalid current version` | No current row, more than one, or not the last one |
+| `Incorrect current flag` | The flag and the end date disagree |
+| `Invalid effective period` | The end is before the start |
+| `Null business key` | The key is empty |
+
+If nearly every row fails, the flag values, `open_end` or `inclusive_end` in the check are probably wrong, not the data.
+
+Template: [version-history.yaml](templates/version-history.yaml). More examples: [scd2](src/etl_audit/assets/etl-audit/references/scd2.md).
+
+### Table design
+
+#### Compare schemas
+
+**Do two tables have the same columns?** Between staging and warehouse, or QA and production. Reads no rows.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `fields` | No | What to compare. Default is everything, including column order | `[type, max_length]` |
+| `columns` | No | Only these columns | `[customer_id]` |
+| `exclude` | No | Columns to leave out | `[loaded_at]` |
+
+```console
+etl-audit check "Compare schemas" --source stage.Customer --target dbo.DimCustomer --set "fields=type,max_length,precision,scale"
+```
+
+```yaml
+tests:
+  - Compare schemas
+  - Compare schemas: {title: Types and sizes only, fields: [type, max_length, precision, scale], exclude: [loaded_at]}
+  - Compare schemas: {title: Chosen columns, columns: [customer_id, segment], fields: [type, nullable]}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Missing column` | The column is in the source only |
+| `Added column` | The column is in the target only |
+| `Changed metadata` | The field column names the difference, such as `max_length` |
+
+`max_length` is in bytes, so `nvarchar(20)` is 40.
+
+Template: [compare-schemas.yaml](templates/compare-schemas.yaml). More examples: [schema_compare](src/etl_audit/assets/etl-audit/references/schema-compare.md).
+
+#### Validate schema
+
+**Does a table match its design or an earlier snapshot?** After a release, or to check a table against a design document.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `expected` | One of the two | Columns and their properties | `{customer_id: {type: int}}` |
+| `baseline` | One of the two | Snapshot file made with `etl-audit snapshot` | `before-columns.json` |
+| `allow_extra` | No | Accept columns that are not listed | `true` |
+| `exclude` | No | Columns to leave out | `["tmp_*"]` |
+
+```console
+etl-audit check "Validate schema" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int --set expected.customer_id.nullable=false
+```
+
+```yaml
+tests:
+  - Validate schema:
+      title: Columns match the design document
+      allow_extra: true
+      expected:
+        customer_id: {type: int, nullable: false}
+        segment: {type: nvarchar, max_length: 40}
+        balance: {type: decimal, precision: 18, scale: 2}
+  # To compare with an earlier snapshot, first run:
+  #   etl-audit snapshot dbo.DimCustomer before-columns.json
+  # - Validate schema: before-columns.json
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Missing column` | An expected column does not exist |
+| `Added column` | A column nobody listed. Use `allow_extra` to accept it |
+| `Changed metadata` | A property differs |
+
+Take `expected` from a design document, not from the table itself, because that check would always pass.
+
+Template: [validate-schema.yaml](templates/validate-schema.yaml). More examples: [schema_validate](src/etl_audit/assets/etl-audit/references/schema-validate.md).
+
+#### Compare database objects
+
+**Do two tables have the same indexes, keys, constraints and triggers?** Between a table and its rebuilt copy, or QA and production.
+
+It needs no settings of its own.
+
+```console
+etl-audit check "Compare database objects" --source dbo.FactOrder --target dbo.FactOrder_New
+```
+
+```yaml
+tests:
+  - Compare database objects
+  - Compare database objects: {title: Only list the differences, severity: warning}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Catalog definition differs` | No actual value means the object is missing. No expected value means it was added. Both means a setting changed |
+
+Objects are matched by name.
+
+Template: [compare-database-objects.yaml](templates/compare-database-objects.yaml). More examples: [catalog_compare](src/etl_audit/assets/etl-audit/references/catalog-compare.md).
+
+#### Validate database objects
+
+**Have indexes, keys, constraints or triggers changed since a snapshot?** Before and after a release or a large load.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `baseline` | Yes | Snapshot file made with `etl-audit snapshot ... --objects` | `before-objects.json` |
+
+```console
+etl-audit check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
+```
+
+```yaml
+tests:
+  # Replace the sample file first:
+  #   etl-audit snapshot dbo.DimCustomer before-objects.json --objects
+  - Validate database objects: before-objects.json
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Catalog definition differs` | An object was added, removed or changed |
+
+The template comes with a sample `before-objects.json`. Replace it with your own snapshot.
+
+Template: [validate-database-objects.yaml](templates/validate-database-objects.yaml). More examples: [catalog_validate](src/etl_audit/assets/etl-audit/references/catalog-validate.md).
+
+#### Check constraints
+
+**Are foreign keys and check constraints enabled and trusted?** After a load that turns constraints off for speed.
+
+It needs no settings of its own.
+
+```console
+etl-audit check "Check constraints" --target dbo.FactOrder
+```
+
+```yaml
+tests:
+  - Check constraints
+  - Check constraints: {title: Staging constraints, table: source, severity: warning}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Unhealthy database object` | The constraint is disabled or not trusted |
+
+A table without constraints passes.
+
+Template: [check-constraints.yaml](templates/check-constraints.yaml). More examples: [constraint_health](src/etl_audit/assets/etl-audit/references/constraint-health.md).
+
+#### Check indexes
+
+**Are any indexes disabled?** After a load that turns indexes off.
+
+It needs no settings of its own.
+
+```console
+etl-audit check "Check indexes" --target dbo.FactOrder
+```
+
+```yaml
+tests:
+  - Check indexes
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Unhealthy database object` | The index is disabled |
+
+It does not measure fragmentation or speed.
+
+Template: [check-indexes.yaml](templates/check-indexes.yaml). More examples: [index_health](src/etl_audit/assets/etl-audit/references/index-health.md).
+
+### Your own rules
+
+#### No exception rows
+
+**Is an exception table or view empty?** When the rule already exists as a view, reject table or error log.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `columns` | Yes | Columns to show in the report | `[customer_id, reason]` |
+
+```console
+etl-audit check "No exception rows" --target audit.CustomerExceptions --columns customer_id reason
+```
+
+```yaml
+tables:
+  exceptions: {schema: audit, name: CustomerExceptions, locator: [customer_id]}
+  rejects: {schema: etl, name: RejectedRows, locator: [reject_id]}
+tests:
+  - No exception rows: {table: exceptions, columns: [customer_id, reason]}
+  - No exception rows: {title: No rejects in batch 42, table: rejects, columns: [source_table, error_message], where: 'batch_id = ?', params: [42]}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `Exception row` | Each row in the table or view is one finding |
+
+`locator` in the template names the columns that identify a row in the report.
+
+Template: [no-exception-rows.yaml](templates/no-exception-rows.yaml). More examples: [no_rows](src/etl_audit/assets/etl-audit/references/no-rows.md).
+
+#### Custom SQL
+
+**Is any other rule broken?** When no other validation fits. Write a `SELECT` that returns the **bad** rows.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `query` | Yes | One `SELECT`. Anything that changes data is refused |  |
+| `params` | No | Values for the `?` marks, in order | `[100]` |
+| `key` | No | Output columns that identify a row | `[order_id]` |
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT order_id FROM dbo.FactOrder WHERE ship_date < order_date" --set key=order_id
+```
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Shipped before ordered
+      query: SELECT order_id, order_date, ship_date FROM dbo.FactOrder WHERE ship_date < order_date
+      key: [order_id]
+  - Custom SQL:
+      title: Paid orders without a payment
+      query: |
+        SELECT o.order_id, o.amount FROM dbo.FactOrder o
+        WHERE o.status = 'Paid' AND o.order_date >= ?
+          AND NOT EXISTS (SELECT 1 FROM dbo.FactPayment p WHERE p.order_id = o.order_id)
+      params: ['2026-01-01']
+      key: [order_id]
+```
+
+| Result | Meaning |
+| --- | --- |
+| `SQL exception row` | Each returned row is one finding. No rows means the check passes |
+
+Template: [custom-sql.yaml](templates/custom-sql.yaml). More examples: [custom_sql](src/etl_audit/assets/etl-audit/references/custom-sql.md).
+
+## 4. Settings that work everywhere
+
+| Setting | Meaning | Example |
+| --- | --- | --- |
+| `title` | Name shown in the report | `title: No duplicate customers` |
+| `table` | Table for a validation of one table | `table: source` |
+| `where`, `params` | Check only some rows. Values replace the `?` marks in order | `where: 'batch_id = ?', params: [42]` |
+| `inputs` | A different filter or query for each table | `inputs: {target: {where: 'is_current = 1'}}` |
+| `severity` | `warning` reports findings without failing the run | `severity: warning` |
+| `max_findings`, `max_percent` | Accept a few findings | `max_findings: 3` |
+| `allow_empty` | Accept that no rows match | `allow_empty: true` |
+| `enabled` | `false` turns a check off and shows it as disabled | `enabled: false` |
+
+Filters and `allow_empty` apply only to checks that read rows. Schema, index and constraint checks do not.
+
+If a value changes for each run, declare a parameter in the file:
+
+```yaml
+parameters: {batch: 1}
+tests:
+  - Compare row counts: {where: 'batch_id = ?', params: [{param: batch}]}
+```
+
+```console
+etl-audit run customer.yaml --param batch=42
+```
+
+More: [filters](src/etl_audit/assets/etl-audit/references/filters.md), [padding, case and rounding](src/etl_audit/assets/etl-audit/references/matching.md), [all settings](src/etl_audit/assets/etl-audit/references/configuration.md).
+
+## 5. Read the results
+
+A quick check prints one line:
+
+```text
+FAILED | Unique key | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3
+report: reports/session-2026-12-20/index.html
+```
+
+Open `index.html` in a browser. It has search, a status filter, and expected and actual values for each finding. The CSV files hold every finding. **Reports contain real data, so treat the folder as sensitive.**
+
+| Status | Meaning |
+| --- | --- |
+| Passed | No findings, or no more than you allowed |
+| Warning | Findings in a check with `severity: warning` |
+| Failed | Findings |
+| Error | The check could not finish, so it says nothing about the data |
+| Skipped | A job or package before it failed |
+| Disabled | Turned off in the file |
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Nothing failed |
+| 1 | At least one check failed |
+| 2 | A connection, setting or check had an error |
+
+Where reports go:
+
+- **Quick checks** of one day share one report. Add `--session release-5` for a separate one, or `--no-report` for none. `etl-audit report --session release-5` prints the totals.
+- **Files** get a new report folder for every run.
+
+`No rows checked` means that the table or filter returned nothing. Check the filter, or set `allow_empty: true` when that is expected.
+
+## 6. Other tasks
+
+| Task | Command |
+| --- | --- |
+| Save a check you ran | Add `--save customer.yaml` to `check` or `run --inline` |
+| Take a snapshot of the columns | `etl-audit snapshot dbo.DimCustomer before-columns.json` |
+| Take a snapshot of indexes, keys and triggers | `etl-audit snapshot dbo.DimCustomer before-objects.json --objects` |
+| Check many tables | Edit [quick-tables.txt](examples/quick-tables.txt), then run [quick-checks.cmd](examples/quick-checks.cmd) |
+| List jobs and SSIS packages | `etl-audit jobs` and `etl-audit packages` |
+| Run a job, then check the load | [agent-job.yaml](templates/agent-job.yaml) with `--start-jobs` |
+| Run an SSIS package, then check the load | [ssis-package.yaml](templates/ssis-package.yaml) with `--start-jobs` |
+| Create test rows | [test-data.yaml](templates/test-data.yaml) |
+| Compare two servers | [two-servers.yaml](templates/two-servers.yaml) |
+| Write your own rule | [custom-rule.yaml](templates/custom-rule.yaml) |
+
+**These change data:** `run --start-jobs`, `data insert` and `data generate --insert`. Review the file first, and insert test rows only into a test database. Everything else only reads. The tool has no command to update or delete.
+
+## 7. Solve problems
+
+| Message | What to do |
+| --- | --- |
+| `No saved connection` | Run `etl-audit connect SERVER DATABASE` in this folder |
+| `port ... did not answer` | Usually a firewall. Ask the network administrator to open that TCP port, or connect to the VPN |
+| `server name ... was not found` | Check the spelling, the network and the VPN |
+| `refused this login` or `could not be opened` | Ask the database administrator for access |
+| `does not trust its certificate` | Ask for a trusted certificate. On a test server only, add `--trust-certificate` to `connect` |
+| `unknown physical column` | Run `etl-audit describe TABLE` and correct the name |
+| `SQL placeholder count differs` | Give one value in `params` for each `?` |
+| `Expected one SELECT query` | Only a single `SELECT` is allowed |
+| Query timeout | Add a filter, or raise `query_timeout` under `connection` in the file |
+
+More: [results and errors](src/etl_audit/assets/etl-audit/references/results.md), [capabilities and limits](CAPABILITIES.md).

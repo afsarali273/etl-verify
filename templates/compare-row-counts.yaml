@@ -1,0 +1,20 @@
+# Compare row counts: Do both tables have the same number of rows?
+# As a quick first check after a full load. Equal counts do not prove equal rows.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate compare-row-counts.yaml --list
+#   etl-audit run compare-row-counts.yaml
+name: Compare row counts
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Compare row counts
+  - Compare row counts: {title: Within 10 rows, tolerance: 10}
+  - Compare row counts: {title: Batch 42 only, where: 'batch_id = ?', params: [42]}
+  - Compare row counts:
+      title: Source against the current SCD2 rows
+      inputs:
+        target: {where: 'is_current = 1'}

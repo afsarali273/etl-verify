@@ -1,0 +1,15 @@
+# No exception rows: Is an exception table or view empty?
+# When the rule already exists as a view, reject table or error log.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate no-exception-rows.yaml --list
+#   etl-audit run no-exception-rows.yaml
+name: No exception rows
+server: SQLHOST
+database: Warehouse
+tables:
+  exceptions: {schema: audit, name: CustomerExceptions, locator: [customer_id]}
+  rejects: {schema: etl, name: RejectedRows, locator: [reject_id]}
+tests:
+  - No exception rows: {table: exceptions, columns: [customer_id, reason]}
+  - No exception rows: {title: No rejects in batch 42, table: rejects, columns: [source_table, error_message], where: 'batch_id = ?', params: [42]}

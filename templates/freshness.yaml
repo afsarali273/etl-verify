@@ -1,0 +1,15 @@
+# Freshness: Is the data recent?
+# To catch a load that silently stopped.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate freshness.yaml --list
+#   etl-audit run freshness.yaml
+name: Freshness
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Freshness: {column: loaded_at, max_age_hours: 24, utc_offset: '+05:30'}
+  - Freshness: {title: Source file is from the last 6 hours, table: source, column: file_received_at, max_age_hours: 6}

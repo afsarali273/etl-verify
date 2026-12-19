@@ -1,12 +1,12 @@
 # ETL Audit capabilities and delivery phases
 
-This document describes the features present in the Python project today, how a QA author uses them, and the work proposed for the next phase. The exact configuration contracts are enforced by the Python models. Run `etl-audit schema` and `etl-audit data schema` to inspect their JSON Schemas. The [README](README.md) provides installation instructions and longer examples.
+This document describes the features present in the Python project today, how a QA author uses them, and the work proposed for the next phase. The exact configuration contracts are enforced by the Python models. Run `etl-audit schema` and `etl-audit data schema` to inspect their JSON Schemas. The [usage guide](USAGE.md) explains each validation step by step, the [templates folder](templates/README.md) has a sample file for each one, and the [README](README.md) covers the details.
 
 ## Delivery status
 
 | Area | Phase 1 status | Phase 2 direction |
 | --- | --- | --- |
-| SQL Server connection | Implemented through `pyodbc` with Windows authentication by default, and SQL logins or other driver settings from configuration | Verify Windows and Kerberos environments against actual servers, then add connection diagnostics and operational guidance |
+| SQL Server connection | Implemented through `pyodbc` with Windows authentication by default, and SQL logins or other driver settings from configuration. Failed connections are explained in plain words | Verify Windows and Kerberos environments against actual servers, and confirm that each failure reason is right |
 | YAML and JSON authoring | Implemented with versioned validation suites, a short QA checklist, and a navigation file | Consider an interactive checklist builder after feedback from manual testers |
 | Source, target, and cross table checks | Implemented through the validation catalog below | Add database pushdown and partitioned execution for larger workloads |
 | Physical schema and object metadata | Implemented with live comparison, explicit contracts, and captured baselines | Expand SQL Server specific metadata coverage based on real schemas |
@@ -18,7 +18,8 @@ This document describes the features present in the Python project today, how a 
 | Report exports | Implemented as HTML, complete mismatch CSV, and JSON summary | Add an Excel workbook if QA needs one |
 | Discovery and drafting | Implemented as `connect`, `access`, `query`, `tables`, `describe`, `profile` and `suggest` | Verify catalog queries and profiling cost on real servers, then refine the name based guesses |
 | Quick checks | Implemented as `check`, `run --inline` and `run -`, with one combined report per session | Tune defaults after real use |
-| Agent workflow | Bundled skill takes a coding agent from a plain language request through discovery, a reviewed draft, execution and explanation, using `--json` output | Refine the skill from real QA requests |
+| Agent workflow | Bundled skill takes a coding agent from a plain language request through a connection test, a review card, execution and explanation. It forbids deletions and requires approval of the exact content before any data change | Refine the skill from real QA requests |
+| Guides and templates | Implemented as the usage guide, a sample file per validation and reference examples, all loaded by the tests | Add examples from real QA work |
 | Live integration | Local tests and a synthetic large run are complete. Real SQL Server smoke tests need an endpoint and ODBC driver | Run read-only and writable integration suites on representative SQL Server instances |
 
 “Implemented” means the code and local tests exist. It does not imply that a live SQL Server deployment has been accepted.
@@ -88,13 +89,44 @@ checks:
       target: {where: '[loaded_at] >= ?', params: [{param: since}]}
 ```
 
+### Connections, access and read-only queries
+
+| Command | Behavior |
+| --- | --- |
+| `connect SERVER DATABASE` | Signs in, then saves the connection. Nothing is saved when sign-in fails |
+| `access [TABLE ...]` | Shows the server, the name it reports, database, login, and read, insert, update, delete and alter permission per table. Warns when the login could delete data. Exit code 1 means a named table cannot be read |
+| `query SQL` | Runs one `SELECT` and prints up to 20 rows, or up to 1,000 with `--limit`. Stops after 30 seconds by default |
+| `tables [SEARCH]` | Finds tables and views. Spaces, underscores and case do not matter |
+
+Every run opens all the connections it needs before any job or check starts. If one fails, nothing runs and no report is written. The message separates an unknown server name, a silent port, a refused port, a refused login, an unavailable database, an untrusted certificate and a missing driver. A firewall and a stopped server can look the same, so the reason is the likely one.
+
+### What can change data
+
+| Action | Possible? |
+| --- | --- |
+| Checks, `query`, `access` and discovery | Read only. SQL that is not one `SELECT` is refused, as are `EXEC`, `OPENQUERY`, `OPENROWSET`, `OPENDATASOURCE` and `NEXT VALUE FOR` |
+| `data insert` and `data generate --insert` | Insert generated rows into the table named in the plan |
+| `run --start-jobs` | Starts the jobs and packages in the file, which can change anything their own login may change |
+| Update, alter, delete, truncate or drop | No command exists |
+
+These limits apply to this tool only. Use a read-only database login to protect the data from every program.
+
+### Settings for every check
+
+| Setting | Behavior |
+| --- | --- |
+| `title`, `enabled` | Names a check in the report, or turns it off and shows it as disabled |
+| `severity: warning` | Reports findings without failing the run |
+| `max_findings`, `max_percent` | Accepts a limited number of findings |
+| `where`, `params`, `inputs` | Filters one table or both, or replaces an input with a query. Not for metadata checks |
+
 ## Phase 1 validation catalog
 
-The table names the exact `kind` values in the full suite. Source only and target only are the same single table checks aimed at the chosen table alias. Pair checks can use tables on different configured SQL Server connections.
+The table names the exact `kind` values in the full suite. Source only and target only are the same single table checks aimed at the chosen table alias. Pair checks can use tables on different configured SQL Server connections. The [usage guide](USAGE.md#3-pick-a-validation) has the checklist name, settings, a command and an example for each one.
 
 | Check | Required context | Behavior and reported evidence |
 | --- | --- | --- |
-| `connection` | Connection alias | Opens the integrated authentication connection and reports the current database name. A connection failure is an execution error. |
+| `connection` | Connection alias | Opens the connection and reports the current database name. A failure stops the whole run before any check, with exit code 2. |
 | `row_count` | Table, optional `minimum` and `maximum` | Counts rows after any configured input filter and reports a count outside inclusive bounds. Default minimum is 1. |
 | `count_compare` | Source and target | Compares total counts, including any filters, and reports both totals if they differ by more than the optional `tolerance` or `tolerance_percent`. It does not prove row equality. |
 | `row_compare` | Source, target, nonempty `key` | Compares each selected column for every uniquely matched key. Reports per field expected/source and actual/target values, source only and target only rows, duplicate keys, NULL keys, and unmatched column projections. Missing row findings contain the complete projected row. |

@@ -1,0 +1,19 @@
+# Your own rule: write the query once, then use it by name for any column.
+# For a library of ready rules run: etl-audit init rules.yaml --template rules
+name: Custom rules
+server: SQLHOST
+database: Warehouse
+target: dbo.DimCustomer
+key: customer_id
+templates:
+  no_blank_text:
+    kind: custom_sql
+    connection: database
+    query: |
+      SELECT {{key}} FROM {{target}} WHERE NULLIF(LTRIM(RTRIM({{column}})), '') IS NULL
+    key: '{{key}}'
+  not_negative: {kind: range, minimum: 0}
+tests:
+  - no_blank_text: {title: Name is not blank, column: customer_name}
+  - no_blank_text: {title: City is not blank, column: city}
+  - not_negative: {title: Balance is not negative, column: balance}

@@ -1,0 +1,14 @@
+# Compare database objects: Do two tables have the same indexes, keys, constraints and triggers?
+# Between a table and its rebuilt copy, or QA and production.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate compare-database-objects.yaml --list
+#   etl-audit run compare-database-objects.yaml
+name: Compare database objects
+server: SQLHOST
+database: Warehouse
+source: dbo.FactOrder
+target: dbo.FactOrder_New
+tests:
+  - Compare database objects
+  - Compare database objects: {title: Only list the differences, severity: warning}

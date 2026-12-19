@@ -1,0 +1,12 @@
+# Check indexes: Are any indexes disabled?
+# After a load that turns indexes off.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate check-indexes.yaml --list
+#   etl-audit run check-indexes.yaml
+name: Check indexes
+server: SQLHOST
+database: Warehouse
+target: dbo.FactOrder
+tests:
+  - Check indexes

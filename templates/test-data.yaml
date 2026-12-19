@@ -1,0 +1,18 @@
+# Creates test rows from existing rows. Use a TEST database only.
+#   etl-audit data validate test-data.yaml
+#   etl-audit data generate test-data.yaml customers.csv
+# Review the CSV. The next command adds the rows to the table:
+#   etl-audit data insert test-data.yaml customers.csv
+version: 1
+connection: {server: SQL-TEST, database: WarehouseQA}
+table: {schema: dbo, name: Customer}
+rows: 25
+unique_by: [[customer_code], [email]]
+sample: {where: 'segment = ?', params: [Retail]}
+generate:
+  customer_code: {kind: string, prefix: 'QA-', length: 10}
+  customer_name: {kind: sequence, prefix: 'Test customer '}
+  email: {kind: string, length: 12, suffix: '@example.test'}
+  segment: {kind: choice, values: [Retail, Business]}
+  balance: {kind: decimal, minimum: 0, maximum: 5000, scale: 2}
+  created_at: {kind: datetime, start: '2026-01-01', end: '2026-12-31'}

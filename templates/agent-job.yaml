@@ -1,0 +1,13 @@
+# Runs a SQL Agent job, waits for it, then checks the load.
+# STARTING A JOB CHANGES DATA. It starts only with: etl-audit run agent-job.yaml --start-jobs
+name: Nightly load and checks
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.Customer
+key: customer_id
+jobs:
+  - {name: Load Customer Warehouse, timeout: 1800}
+tests:
+  - Compare row counts
+  - Unique key

@@ -1,0 +1,20 @@
+# Daily full load: a ready set of checks for one source and one target.
+name: Daily customer load
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.Customer
+key: customer_id
+exclude: [loaded_at]
+tests:
+  - Check connection
+  - Minimum rows: {title: Staging is not empty, table: source, minimum: 1}
+  - Compare row counts
+  - Compare rows: [customer_name, segment, balance]
+  - Compare totals: {column: balance, tolerance: 0.01}
+  - Unique key
+  - Required columns: [customer_id, customer_name]
+  - Allowed values: {column: segment, values: [Retail, Business]}
+  - Freshness: {column: loaded_at, max_age_hours: 24}
+  - Check constraints
+  - Check indexes

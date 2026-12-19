@@ -1,0 +1,14 @@
+# Check constraints: Are foreign keys and check constraints enabled and trusted?
+# After a load that turns constraints off for speed.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate check-constraints.yaml --list
+#   etl-audit run check-constraints.yaml
+name: Check constraints
+server: SQLHOST
+database: Warehouse
+source: stage.Orders
+target: dbo.FactOrder
+tests:
+  - Check constraints
+  - Check constraints: {title: Staging constraints, table: source, severity: warning}

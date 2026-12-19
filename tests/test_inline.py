@@ -147,7 +147,7 @@ class InlineTests(unittest.TestCase):
         self.call("connect", "SQL-MART", "Finance", "--name", "mart")
         Path("rules.yaml").write_text((REFERENCES / "rules.yaml").read_text(encoding="utf-8"), encoding="utf-8")
         built = {}
-        for path in (*REFERENCES.glob("*.md"), REFERENCES.parent / "SKILL.md", ROOT / "README.md"):
+        for path in (*REFERENCES.glob("*.md"), REFERENCES.parent / "SKILL.md", ROOT / "README.md", ROOT / "USAGE.md"):
             def keep(suite, args, name=path.stem):
                 built.setdefault(name, []).extend(rule.kind for rule in suite.checks.values())
                 return 0

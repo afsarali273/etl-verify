@@ -1,0 +1,17 @@
+# Column pattern: Does text have the right format?
+# For emails, postal codes, phone numbers and codes.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate column-pattern.yaml --list
+#   etl-audit run column-pattern.yaml
+name: Column pattern
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Column pattern: {title: Country is two capital letters, column: country_code, regex: '[A-Z]{2}'}
+  - Column pattern: {title: Email has a valid shape, column: email, regex: '[^@\s]+@[^@\s]+\.[^@\s]+'}
+  - Column pattern: {title: Customer code is CUST- and six digits, column: customer_code, regex: 'CUST-\d{6}'}
+  - Column pattern: {title: Name has no outer spaces, column: customer_name, regex: '\S(.*\S)?'}

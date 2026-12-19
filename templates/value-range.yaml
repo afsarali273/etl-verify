@@ -1,0 +1,17 @@
+# Value range: Is a number or date inside its limits?
+# For amounts, percentages and dates.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate value-range.yaml --list
+#   etl-audit run value-range.yaml
+name: Value range
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Value range: {column: balance, minimum: 0}
+  - Value range: {title: Discount is a percentage, column: discount_percent, minimum: 0, maximum: 100}
+  - Value range: {title: Birth date is plausible, column: birth_date, minimum: '1900-01-01', maximum: '2026-12-31'}
+  - Value range: {title: Refunds are negative, column: amount, maximum: 0, where: "order_type = 'Refund'", allow_empty: true}

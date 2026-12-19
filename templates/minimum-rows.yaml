@@ -1,0 +1,17 @@
+# Minimum rows: Did a plausible number of rows arrive?
+# After a load, or to check that a file reached staging.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate minimum-rows.yaml --list
+#   etl-audit run minimum-rows.yaml
+name: Minimum rows
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Minimum rows: 1000
+  - Minimum rows: {title: Between 1000 and 5000 rows, minimum: 1000, maximum: 5000}
+  - Minimum rows: {title: Staging received the file, table: source, minimum: 500}
+  - Minimum rows: {title: Rows loaded today, where: 'loaded_at >= CAST(SYSDATETIME() AS date)'}

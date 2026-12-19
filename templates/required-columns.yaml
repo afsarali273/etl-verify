@@ -1,0 +1,17 @@
+# Required columns: Are the required columns filled?
+# For columns that must never be NULL.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate required-columns.yaml --list
+#   etl-audit run required-columns.yaml
+name: Required columns
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Required columns: [customer_id, segment]
+  - Required columns: {title: Every column except optional ones, columns: ['*'], exclude: [middle_name, closed_at]}
+  - Required columns: {title: Closed accounts have a close date, columns: [closed_at], where: "status = 'Closed'", allow_empty: true}
+  - Required columns: {title: At most 5 percent without email, columns: [email], max_percent: 5}

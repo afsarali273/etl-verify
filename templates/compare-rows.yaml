@@ -1,0 +1,22 @@
+# Compare rows: Are the values equal, row by row?
+# To prove that values were loaded correctly.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate compare-rows.yaml --list
+#   etl-audit run compare-rows.yaml
+name: Compare rows
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Compare rows: [segment, balance]
+  - Compare rows: {title: Every column except load columns, columns: ['*'], exclude: [loaded_at, 'audit_*']}
+  - Compare rows: {title: Incremental source, columns: [segment], ignore_target_only: true}
+  - Compare rows:
+      title: Ignore padding, case and rounding
+      columns: [segment, balance]
+      match:
+        segment: {trim: both, ignore_case: true}
+        balance: {tolerance: 0.01}

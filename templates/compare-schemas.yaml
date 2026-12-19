@@ -1,0 +1,15 @@
+# Compare schemas: Do two tables have the same columns?
+# Between staging and warehouse, or QA and production. Reads no rows.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate compare-schemas.yaml --list
+#   etl-audit run compare-schemas.yaml
+name: Compare schemas
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+tests:
+  - Compare schemas
+  - Compare schemas: {title: Types and sizes only, fields: [type, max_length, precision, scale], exclude: [loaded_at]}
+  - Compare schemas: {title: Chosen columns, columns: [customer_id, segment], fields: [type, nullable]}

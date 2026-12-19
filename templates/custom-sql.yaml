@@ -1,0 +1,22 @@
+# Custom SQL: Is any other rule broken?
+# When no other validation fits. Write a SELECT that returns the bad rows.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate custom-sql.yaml --list
+#   etl-audit run custom-sql.yaml
+name: Custom SQL
+server: SQLHOST
+database: Warehouse
+tests:
+  - Custom SQL:
+      title: Shipped before ordered
+      query: SELECT order_id, order_date, ship_date FROM dbo.FactOrder WHERE ship_date < order_date
+      key: [order_id]
+  - Custom SQL:
+      title: Paid orders without a payment
+      query: |
+        SELECT o.order_id, o.amount FROM dbo.FactOrder o
+        WHERE o.status = 'Paid' AND o.order_date >= ?
+          AND NOT EXISTS (SELECT 1 FROM dbo.FactPayment p WHERE p.order_id = o.order_id)
+      params: ['2026-01-01']
+      key: [order_id]

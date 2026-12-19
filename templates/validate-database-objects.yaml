@@ -1,0 +1,14 @@
+# Validate database objects: Have indexes, keys, constraints or triggers changed since a snapshot?
+# Before and after a release or a large load.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate validate-database-objects.yaml --list
+#   etl-audit run validate-database-objects.yaml
+name: Validate database objects
+server: SQLHOST
+database: Warehouse
+target: dbo.DimCustomer
+tests:
+  # Replace the sample file first:
+  #   etl-audit snapshot dbo.DimCustomer before-objects.json --objects
+  - Validate database objects: before-objects.json

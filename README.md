@@ -2,6 +2,8 @@
 
 A Python core and CLI for checking SQL Server loads, running SQL Agent prerequisites, and generating new test records from existing rows. Validation suites and data-generation plans accept YAML or JSON. Both publish a JSON Schema for editors and agents.
 
+**Start with the [usage guide](USAGE.md).** It explains every validation with its settings, a command, an example and the meaning of its results. The [templates folder](templates/README.md) has one sample file for each validation.
+
 The [capability and phase guide](CAPABILITIES.md) lists every implemented check, metadata field, report artifact, remaining verification step, and Phase 2 proposal.
 
 [Complete validation suite](src/etl_audit/assets/customer-load.yaml) · [Windowed reconciliation](examples/windowed-reconciliation.yaml) · [Custom SQL in JSON](examples/custom-balances.json) · [Data generation plan](src/etl_audit/assets/sample-data.yaml) · [Sample HTML report](examples/report/index.html)

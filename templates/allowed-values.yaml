@@ -1,0 +1,17 @@
+# Allowed values: Is a code from the agreed list?
+# For status, type, currency and flag columns.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-audit validate allowed-values.yaml --list
+#   etl-audit run allowed-values.yaml
+name: Allowed values
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Allowed values: {column: status, values: [Active, Closed, Pending]}
+  - Allowed values: {title: Flag is 0 or 1, column: is_deleted, values: [0, 1]}
+  - Allowed values: {title: Subscribed is Yes or No, column: is_subscribed, values: ['Yes', 'No']}
+  - Allowed values: {title: Branch codes keep their zeros, column: branch_code, values: ['001', '002', '010']}

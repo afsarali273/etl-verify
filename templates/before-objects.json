@@ -1,0 +1,8 @@
+{
+  "index [PK_DimCustomer]": {
+    "type_desc": "CLUSTERED",
+    "is_unique": true,
+    "is_primary_key": true,
+    "is_disabled": false
+  }
+}

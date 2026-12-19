@@ -1,0 +1,19 @@
+# Runs a package from the SSIS catalog, waits for it, then checks the load.
+# STARTING A PACKAGE CHANGES DATA. It starts only with: etl-audit run ssis-package.yaml --start-jobs
+name: Customer package and checks
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.Customer
+key: customer_id
+parameters: {batch: 42}
+jobs:
+  - folder: ETL
+    project: CustomerLoad
+    package: LoadCustomer.dtsx
+    environment: QA
+    parameters: {BatchId: {param: batch}}
+    timeout: 1800
+tests:
+  - Compare row counts: {where: 'batch_id = ?', params: [{param: batch}]}
+  - Unique key
