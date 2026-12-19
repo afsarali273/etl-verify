@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from etl_audit import load_suite, run_suite
 from etl_audit.cli import ASSETS, main
+from etl_audit.query import validate_select
 from etl_audit.config import Connection, SuiteLoader, read_document
 from etl_audit.mssql import login
 from etl_audit.qa import CHECKS, ROLES
@@ -235,6 +236,23 @@ class ConfigurationTests(unittest.TestCase):
         with redirect_stdout(StringIO()):
             self.assertEqual(main(["init", str(path), "--template", "rules"]), 0)
         self.assertEqual(path.read_bytes(), (ASSETS / "etl-audit/references/rules.yaml").read_bytes())
+
+
+    def test_nothing_can_delete_or_change_data(self):
+        statements = [
+            "DELETE FROM dbo.T", "TRUNCATE TABLE dbo.T", "DROP TABLE dbo.T", "DROP DATABASE X", "UPDATE dbo.T SET a = NULL",
+            "ALTER TABLE dbo.T DROP COLUMN a", "WITH x AS (SELECT 1 AS a) DELETE FROM x", "SELECT 1 AS a; DROP TABLE dbo.T",
+            "SELECT 1 AS a DROP TABLE dbo.T", "SELECT 1 AS a\nTRUNCATE TABLE dbo.T", "SELECT 1 AS a -- x\n DELETE FROM dbo.T",
+            "/* x */ DELETE dbo.T", "EXEC sp_executesql N'DROP TABLE dbo.T'", "SELECT 1 AS a EXEC('DROP TABLE dbo.T')",
+            "SELECT a INTO dbo.New FROM dbo.T", "SELECT a FROM (DELETE FROM dbo.T OUTPUT deleted.a) d",
+            "MERGE dbo.T t USING dbo.S s ON t.id = s.id WHEN NOT MATCHED BY SOURCE THEN DELETE;",
+            "SELECT * FROM OPENQUERY(L, 'DELETE FROM dbo.T')", "SELECT * FROM openrowset ('x', 'y', 'DROP TABLE dbo.T') AS r"]
+        for sql in statements:
+            for predicate in (False, True):
+                for text in ([f"1 = 1; {sql}", f"1 = 1 {sql}", f"1 = 1) x {sql} --"] if predicate else [sql]):
+                    with self.subTest(sql=text), self.assertRaises(ValueError):
+                        validate_select(text, [], predicate)
+        validate_select("SELECT deleted_at, is_deleted FROM dbo.T WHERE change_type = 'DELETE'", [])
 
 
 if __name__ == "__main__":

@@ -4,12 +4,31 @@ Checklist name: `Check connection`. Use it first in a file so a login or network
 
 ## Without a file
 
+`--connection` names a connection saved with `etl-audit connect`.
+
+Saved default connection:
+
 ```console
 etl-audit check "Check connection"
+```
+
+Another saved connection:
+
+```console
 etl-audit check "Check connection" --connection mart
 ```
 
-`--connection` names a connection saved with `etl-audit connect`.
+The database is online and writable:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT name AS database_name FROM sys.databases WHERE name = DB_NAME() AND is_read_only = 1"
+```
+
+The login may read a table:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT 1 AS no_access WHERE COALESCE(HAS_PERMS_BY_NAME('dbo.FactOrder', 'OBJECT', 'SELECT'), 0) = 0"
+```
 
 ## Test the checklist's database
 
@@ -48,6 +67,30 @@ tests:
       title: Connected to the QA warehouse
       query: SELECT DB_NAME() AS connected_to WHERE DB_NAME() <> ?
       params: [WarehouseQA]
+```
+
+## The login can read the tables it needs
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Tables this login cannot read
+      query: |
+        SELECT t.table_name FROM (VALUES ('stage.Customer'), ('dbo.DimCustomer'), ('dbo.FactOrder')) AS t (table_name)
+        WHERE COALESCE(HAS_PERMS_BY_NAME(t.table_name, 'OBJECT', 'SELECT'), 0) = 0
+      key: [table_name]
+```
+
+A table that does not exist is listed too.
+
+## The database is online and writable
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Database is not ready for a load
+      query: SELECT name AS database_name, state_desc FROM sys.databases WHERE name = DB_NAME() AND (state_desc <> 'ONLINE' OR is_read_only = 1)
+      key: [database_name]
 ```
 
 ## Reading a failure

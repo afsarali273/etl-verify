@@ -4,9 +4,34 @@ Checklist name: `Minimum rows`. The default minimum is 1. Bounds are inclusive.
 
 ## Without a file
 
+Not empty:
+
 ```console
 etl-audit check "Minimum rows" --target dbo.DimCustomer
+```
+
+Inside an expected band:
+
+```console
 etl-audit check "Minimum rows" --target stage.Customer --set minimum=9000 --set maximum=11000
+```
+
+Loaded today:
+
+```console
+etl-audit check "Minimum rows" --target dbo.FactOrder --where "loaded_at >= CAST(SYSDATETIME() AS date)"
+```
+
+One batch:
+
+```console
+etl-audit check "Minimum rows" --target stage.Orders --where "batch_id = ?" --set params=42
+```
+
+Must be empty:
+
+```console
+etl-audit check "Minimum rows" --target etl.RejectedRows --set minimum=0 --set maximum=0
 ```
 
 ## Table is not empty

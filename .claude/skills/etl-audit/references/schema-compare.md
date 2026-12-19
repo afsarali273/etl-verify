@@ -6,9 +6,28 @@ Fields: `ordinal`, `type`, `type_schema`, `max_length`, `precision`, `scale`, `n
 
 ## Without a file
 
+Everything:
+
 ```console
 etl-audit check "Compare schemas" --source stage.Customer --target dbo.DimCustomer
+```
+
+Types and sizes, without load columns:
+
+```console
 etl-audit check "Compare schemas" --source stage.Customer --target dbo.DimCustomer --set "fields=type,max_length,precision,scale" --set exclude=loaded_at
+```
+
+Chosen columns:
+
+```console
+etl-audit check "Compare schemas" --source stage.Customer --target dbo.DimCustomer --columns customer_id segment --set "fields=type,nullable"
+```
+
+Text collations:
+
+```console
+etl-audit check "Compare schemas" --source stage.Customer --target dbo.DimCustomer --set fields=collation
 ```
 
 ## Identical tables, such as a partition switch or archive copy

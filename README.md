@@ -58,13 +58,15 @@ etl-audit report
 
 `check` runs one validation with the saved connection. `run --inline` runs several, and `run -` reads YAML or JSON from standard input. The inline form above has no inner double quotes, so it works in Command Prompt and PowerShell.
 
-Quick checks share one report for the day at `reports/session-DATE/index.html`, or for a name given with `--session NAME`. Running the same check again replaces its result and notes the earlier ones. Each failed check links to its own full CSV. `etl-audit report` prints totals and the checks that need attention, `--no-report` leaves nothing on disk, and `--save FILE` turns a check into a checklist. Jobs and packages still need a saved file. See the [quick check guide](src/etl_audit/assets/etl-audit/references/quick-checks.md). To run the same checks on a long list of tables, adapt the [batch file](examples/quick-checks.cmd) and its [table list](examples/quick-tables.txt).
+Quick checks share one report for the day at `reports/session-DATE/index.html`, or for a name given with `--session NAME`. Running the same check again replaces its result and notes the earlier ones. Each failed check links to its own full CSV. `etl-audit report` prints totals and the checks that need attention, `--no-report` leaves nothing on disk, and `--save FILE` keeps the checks as a file that `run` can repeat. Every kind of check runs this way. Jobs and packages still need a saved file. See the [quick check guide](src/etl_audit/assets/etl-audit/references/quick-checks.md). To run the same checks on a long list of tables, adapt the [batch file](examples/quick-checks.cmd) and its [table list](examples/quick-tables.txt).
 
 ### Ask in plain language
 
-A coding agent such as Claude Code can run this whole flow. From your project folder, install the skill with `etl-audit skill --install .claude/skills`, then ask, for example, "Check that the customer load into DimCustomer worked. It is SCD2." The agent finds the tables, confirms the key, drafts the YAML, waits for your approval, runs it and explains the failures. The agent interprets the request; `etl-audit` itself contains no language model. Table and column names, and any values you allow it to read, are sent to that agent's AI provider. After an upgrade, run the command again with `--force` to update the installed copy.
+A coding agent such as Claude Code can run this whole flow. From your project folder, install the skill with `etl-audit skill --install .claude/skills`, then ask, for example, "Check that the customer load into DimCustomer worked. It is SCD2." The agent finds the tables, confirms the key and asks whether to run the checks inline, write a YAML file for you to review first, or do both. It then runs them and explains the failures. The agent interprets the request; `etl-audit` itself contains no language model. Table and column names, and any values you allow it to read, are sent to that agent's AI provider. After an upgrade, run the command again with `--force` to update the installed copy.
 
 The skill includes a [references folder](src/etl_audit/assets/etl-audit/references) with one file of examples per check, plus complete scenarios. People can copy from it too. The tests load every example.
+
+The skill forbids the agent to delete anything: no `DELETE`, `TRUNCATE` or `DROP`, even when the login allows it or the user asks. It may write the query in the chat for you to review and run yourself. `etl-audit` also refuses SQL in checks that is not a single SELECT. Neither can stop a job you start from deleting data, so for a hard guarantee give the agent a database login without delete, alter or control permission.
 
 ## Configure everything from YAML or JSON
 
@@ -238,6 +240,7 @@ For schema drift across releases, capture a known-good table before the change. 
 
 ```console
 etl-audit snapshot customer.yaml dimension before-columns.json
+etl-audit snapshot dbo.DimProduct product-columns.json
 etl-audit snapshot customer.yaml dimension before-objects.json --objects
 ```
 

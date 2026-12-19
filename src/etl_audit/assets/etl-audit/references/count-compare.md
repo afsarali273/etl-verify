@@ -4,9 +4,40 @@ Checklist name: `Compare row counts`. It is fast and runs in SQL Server, but equ
 
 ## Without a file
 
+Full load:
+
 ```console
 etl-audit check "Compare row counts" --source stage.Customer --target dbo.DimCustomer
+```
+
+Current SCD2 rows only:
+
+```console
 etl-audit check "Compare row counts" --source stage.Customer --target dbo.DimCustomer --set "inputs.target.where=is_current = 1"
+```
+
+One batch on both sides:
+
+```console
+etl-audit check "Compare row counts" --source stage.Orders --target dbo.FactOrder --where "batch_id = ?" --set params=42
+```
+
+Source has duplicates that the ETL removes:
+
+```console
+etl-audit check "Compare row counts" --source stage.Customer --target dbo.DimCustomer --set "inputs.source.query=SELECT DISTINCT customer_id FROM stage.Customer"
+```
+
+Allow a small difference:
+
+```console
+etl-audit check "Compare row counts" --source stage.Orders --target dbo.FactOrder --set tolerance_percent=1
+```
+
+Quiet day, no rows on either side:
+
+```console
+etl-audit check "Compare row counts" --source stage.Orders --target dbo.FactOrder --where "order_date = '2026-12-25'" --set allow_empty=true
 ```
 
 ## Full load

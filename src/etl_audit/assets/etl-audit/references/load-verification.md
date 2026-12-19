@@ -2,6 +2,38 @@
 
 The tool compares data as it is now. To prove what a load **changed**, someone must copy the target before the load. These examples call the copy `audit.DimCustomer_Before`. Ask the user to create it, because this tool does not create or change tables except through `etl-audit data`.
 
+## Without a file
+
+No old row was changed or lost in an append-only table:
+
+```console
+etl-audit check "Compare rows" --source audit.FactOrder_Before --target dbo.FactOrder --key order_id --columns "*" --set ignore_target_only=true
+```
+
+Running the load twice changed nothing:
+
+```console
+etl-audit check "Compare rows" --source audit.DimCustomer_AfterFirstRun --target dbo.DimCustomer --key customer_sk --columns "*" --set exclude=loaded_at
+```
+
+No key disappeared:
+
+```console
+etl-audit check "Check references" --source audit.DimCustomer_Before --target dbo.DimCustomer --key customer_id
+```
+
+New source rows were inserted:
+
+```console
+etl-audit check "Check references" --source stage.Customer --target dbo.DimCustomer --key customer_id
+```
+
+Load columns are filled:
+
+```console
+etl-audit check "Required columns" --target dbo.DimCustomer --key customer_id --columns batch_id loaded_at
+```
+
 ## New source rows were inserted
 
 ```yaml

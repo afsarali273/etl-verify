@@ -12,7 +12,7 @@ etl-audit check "Required columns" --target dbo.DimCustomer --columns customer_i
 etl-audit check "Check constraints" --target dbo.FactOrder
 ```
 
-Each check file in this folder starts with its own quick command. The name is a checklist name or a kind, so `unique` works too. A single-table check uses the target when both tables are given.
+Each check file in this folder starts with several quick commands. The name is a checklist name or a kind, so `unique` works too. A single-table check uses the target when both tables are given.
 
 ## Any other setting: --set
 
@@ -91,6 +91,21 @@ etl-audit report --session all-tables
 
 Add `--connection NAME` to use another saved connection. When source and target are on different servers, pipe a checklist with `connections` and `tables` into `etl-audit run -`, as shown in [configuration](configuration.md).
 
+## Run any example from the guides without a file
+
+Every `tests:` or `checks:` example in this folder, except those with `jobs`, can run inline. Put it on one line with `{ }` and `[ ]`, and add the tables and key:
+
+```yaml
+tests:
+  - Compare rows: {columns: [city], match: {city: {trim: both, ignore_case: true}}}
+```
+
+```console
+etl-audit run --inline "{source: stage.Customer, target: dbo.DimCustomer, key: customer_id, tests: [Compare rows: {columns: [city], match: {city: {trim: both, ignore_case: true}}}]}"
+```
+
+Single quotes inside the text are fine. A plain value in `{ }` ends at a comma, so quote SQL that contains one: `query: 'SELECT a, b FROM dbo.T'`. Inside those quotes, write each single quote twice. When that becomes hard to read, use `etl-audit run -`.
+
 ## The report
 
 Every quick check is added to one session report, `reports/session-2026-12-20/index.html`, named after today's date.
@@ -113,7 +128,13 @@ etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id --no-rep
 etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id --save customer.yaml
 ```
 
-`--save` writes a new checklist that `etl-audit run customer.yaml` can repeat. It never overwrites a file.
+`--save` writes a file that `etl-audit run customer.yaml` can repeat. It never overwrites a file, and the extension selects YAML or JSON. It also works for several checks:
+
+```console
+etl-audit run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}" --save customer-checks.yaml
+```
+
+To review a file **before** anything runs, write the YAML first and use `etl-audit validate customer.yaml --list`.
 
 ## Limits
 

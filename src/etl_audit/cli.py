@@ -13,7 +13,7 @@ import yaml
 from .config import Connection, Suite, build_suite, load_suite, parse_text, read_document
 from .dataset import DataPlan, generate_csv, insert_csv, load_plan
 from .demo import Demo
-from .discover import (SAVED, SavedConnections, describe, list_jobs, list_packages, list_tables, open_database, profile, resolve,
+from .discover import (SAVED, SavedConnections, attach, describe, list_jobs, list_packages, list_tables, open_database, profile, resolve,
                        saved_connections, suggest)
 from . import session
 from .engine import preflight, run_suite
@@ -126,8 +126,9 @@ def configure(model, args):
     unknown = values.keys() - model.parameters.keys()
     if unknown:
         raise ValueError(f"Undeclared parameters: {sorted(unknown)}")
-    data = model.model_dump(by_alias=True)
-    data["parameters"].update(values)
+    # Only the settings that were written may be kept. Added defaults would change what matching options mean.
+    data = model.model_dump(by_alias=True, exclude_unset=True)
+    data["parameters"] = {**model.parameters, **values}
     if getattr(args, "rows", None) is not None:
         data["rows"] = args.rows
     return type(model).model_validate(data)
@@ -282,6 +283,7 @@ def run_report(args):
 
 def inline_options(sub):
     sub.add_argument("--session", metavar="NAME", help="Report to add the results to. Defaults to today's date")
+    sub.add_argument("--save", type=Path, metavar="FILE", help="Also save the checks as a YAML or JSON file that run can repeat")
     sub.add_argument("--no-report", action="store_true", help="Keep no report or evidence on disk")
     sub.add_argument("--show", type=positive, metavar="N", default=0, help="Also print up to N findings per check. These contain row data")
 
@@ -296,7 +298,6 @@ def check_commands(cmds):
     check.add_argument("--where", metavar="SQL")
     check.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="Any other setting, such as match.segment.trim=trailing")
     check.add_argument("--include", action="append", metavar="FILE", help="File with custom rules")
-    check.add_argument("--save", type=Path, metavar="FILE", help="Also save the check as a checklist")
     inline_options(check)
     check.add_argument("--connection", metavar="NAME", default="default")
     check.add_argument("--server")
@@ -453,7 +454,7 @@ def parser():
             sub.add_argument("--inline", metavar="TEXT", help="YAML or JSON given directly on the command line")
             sub.add_argument("--connection", metavar="NAME", default="default", help="Saved connection for inline input that names no server")
             inline_options(sub)
-        else:
+        elif command != "snapshot":
             sub.add_argument("file", type=Path)
         if command != "snapshot":
             sub.add_argument("--json", action="store_true", help="Print one JSON object")
@@ -464,8 +465,9 @@ def parser():
             sub.add_argument("--output", type=Path)
             sub.add_argument("--start-jobs", action="store_true", help="Start the SQL Agent jobs and SSIS packages declared in this file")
         if command == "snapshot":
-            sub.add_argument("table")
-            sub.add_argument("destination", type=Path)
+            sub.add_argument("names", nargs="+", metavar="NAME",
+                             help="TABLE DESTINATION with a saved connection, or FILE TABLE_ALIAS DESTINATION for a table named in a file")
+            sub.add_argument("--connection", metavar="NAME", default="default", help="Saved connection for TABLE DESTINATION")
             sub.add_argument("--objects", action="store_true", help="Capture index, constraint and trigger metadata")
     return p
 
@@ -491,10 +493,24 @@ def main(argv=None):
                 if args.start_jobs:
                     raise ValueError("Jobs and packages run only from a saved file with --start-jobs")
                 text = args.inline if args.inline is not None else sys.stdin.buffer.read().decode("utf-8-sig")
-                _, suite = inline_suite(parse_text(text), args)
-                return run_inline(configure(suite, args), args)
-            if args.session or args.no_report or args.show:
-                raise ValueError("--session, --no-report and --show apply to inline input. A file writes its own report")
+                document, suite = inline_suite(parse_text(text), args)
+                suite = configure(suite, args)
+                if args.save:
+                    write_document(args.save, document)
+                return run_inline(suite, args)
+            if args.session or args.no_report or args.show or args.save:
+                raise ValueError("--session, --no-report, --show and --save apply to inline input. A file writes its own report")
+        if args.cmd == "snapshot" and len(args.names) == 2:
+            table, destination = args.names
+            with closing(open_database(resolve(args.connection))) as db:
+                attach(db, table)
+                write_document(destination, db.objects(table) if args.objects else db.schema(table))
+            print(destination)
+            return 0
+        if args.cmd == "snapshot":
+            if len(args.names) != 3:
+                raise ValueError("snapshot needs TABLE DESTINATION, or FILE TABLE_ALIAS DESTINATION")
+            args.file, args.table, args.destination = Path(args.names[0]), args.names[1], Path(args.names[2])
         if args.cmd == "templates":
             print("Profiles\n  qa (default)\n  navigation\n  rules (shared custom rules)\n  " + "\n  ".join(PROFILES))
             kinds = {r["kind"] for r in read_document(SAMPLE)["checks"].values()} | {"catalog_validate", "custom_sql"}

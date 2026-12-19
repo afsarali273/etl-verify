@@ -4,8 +4,40 @@ Checklist name: `Check references`. Each distinct source key missing from the ta
 
 ## Without a file
 
+Orphan facts:
+
 ```console
 etl-audit check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
+```
+
+Every staged customer was loaded:
+
+```console
+etl-audit check "Check references" --source stage.Customer --target dbo.DimCustomer --key customer_id
+```
+
+Composite key:
+
+```console
+etl-audit check "Check references" --source dbo.FactLedger --target dbo.DimAccount --key company_id account_code
+```
+
+Parent must be active:
+
+```console
+etl-audit check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_id --set "inputs.target.where=status = 'Active'"
+```
+
+Padded or differently cased keys:
+
+```console
+etl-audit check "Check references" --source stage.Ledger --target dbo.DimAccount --key account_code --set match.account_code.trim=trailing --set match.account_code.ignore_case=true
+```
+
+Target keys that left the source:
+
+```console
+etl-audit check "Check references" --source dbo.DimCustomer --target stage.Customer --key customer_id
 ```
 
 ## Every staged customer exists in the dimension

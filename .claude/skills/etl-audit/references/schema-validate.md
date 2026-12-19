@@ -4,12 +4,31 @@ Checklist name: `Validate schema`. Give either `expected` or `baseline`, not bot
 
 ## Without a file
 
+Baseline paths are relative to the folder where the command runs.
+
+Chosen columns have the right type:
+
 ```console
 etl-audit check "Validate schema" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int --set expected.customer_id.nullable=false
+```
+
+Decimal size:
+
+```console
+etl-audit check "Validate schema" --target dbo.FactOrder --set allow_extra=true --set expected.amount.type=decimal --set expected.amount.precision=18 --set expected.amount.scale=2
+```
+
+Nothing changed since a snapshot:
+
+```console
 etl-audit check "Validate schema" --target dbo.DimCustomer --set baseline=before-columns.json
 ```
 
-Baseline paths are relative to the folder where the command runs.
+New columns are fine, changes are not:
+
+```console
+etl-audit check "Validate schema" --target dbo.DimCustomer --set baseline=before-columns.json --set allow_extra=true
+```
 
 ## Important columns have the right type
 
@@ -27,10 +46,10 @@ tests:
 
 ## Detect any change after a release
 
-Take the snapshot before the release and keep it.
+Take the snapshot before the release and keep it. It uses the saved connection. For a table named in a file, write `etl-audit snapshot checks.yaml target before-columns.json`.
 
 ```console
-etl-audit snapshot checks.yaml target before-columns.json
+etl-audit snapshot dbo.DimCustomer before-columns.json
 ```
 
 ```yaml

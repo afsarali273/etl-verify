@@ -10,6 +10,8 @@ etl-audit data generate seed.yaml customers.csv
 etl-audit data insert seed.yaml customers.csv
 ```
 
+Test rows always need a plan file, because the plan should be reviewed before anything is inserted. Check the rows afterwards with [quick checks](quick-checks.md). Inserted rows stay in the table. Never delete them yourself. Give them a recognizable prefix, such as `QA-`, so the user can find them. You may write the cleanup query in the chat for the user to run.
+
 ## New customers with unique codes
 
 ```yaml

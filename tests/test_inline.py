@@ -5,13 +5,14 @@ import re
 import shlex
 import tempfile
 import unittest
+from argparse import Namespace
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
 from etl_audit import session
-from etl_audit.cli import main, settings
+from etl_audit.cli import configure, main, settings
 from etl_audit.config import build_suite
 from etl_audit.demo import Demo
 from etl_audit.engine import run_suite
@@ -115,6 +116,32 @@ class InlineTests(unittest.TestCase):
         self.assertIn("File exists", self.call(*UNIQUE, "--no-report", "--save", "kept.yaml", code=2))
         self.assertIn("PASSED | no_blank_text", self.call("check", "no_blank_text", "--include", "rules.yaml", "--target", "dbo.Customer",
                                                           "--key", "customer_id", "--set", "column=segment"))
+
+    def test_several_checks_can_be_saved_and_repeated(self):
+        text = "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
+        self.call("run", "--inline", text, "--no-report", "--save", "kept.yaml", code=1)
+        self.assertIn("1 failed, 1 passed", self.call("run", "kept.yaml", code=1))
+        self.assertIn("inline input", self.call("run", "kept.yaml", "--save", "again.yaml", code=2))
+
+    def test_snapshot_without_a_file(self):
+        self.assertIn("before.json", self.call("snapshot", "dbo.DimCustomer", "before.json"))
+        schema = ("check", "Validate schema", "--target", "dbo.DimCustomer", "--set", "baseline=before.json", "--no-report")
+        self.assertIn("PASSED", self.call(*schema))
+        baseline = json.loads(Path("before.json").read_text(encoding="utf-8"))
+        baseline.popitem()
+        Path("before.json").write_text(json.dumps(baseline), encoding="utf-8")
+        self.assertIn("Added column 1", self.call(*schema, code=1))
+        self.assertIn("snapshot needs", self.call("snapshot", "before.json", code=2))
+
+    def test_command_line_keeps_overlapping_match_options(self):
+        document = {"name": "x", "server": "s", "database": "d", "source": "stage.S", "target": "dbo.T", "key": "code", "tests": [
+            {"Compare rows": {"columns": ["amount_net"], "match": {"*": {"trim": "trailing"}, "amount_*": {"tolerance": 0.01},
+                                                                  "code": {"ignore_case": True}}}}], "parameters": {"day": 1}}
+        suite = build_suite(document, Path("inline"))
+        changed = configure(suite, Namespace(param=["day=2"]))
+        self.assertEqual(changed.parameters, {"day": 2})
+        before, after = (next(iter(s.checks.values())).match for s in (suite, changed))
+        self.assertEqual({k: v.model_fields_set for k, v in before.items()}, {k: v.model_fields_set for k, v in after.items()})
 
     def test_documented_commands_build_valid_checks(self):
         self.call("connect", "SQL-MART", "Finance", "--name", "mart")

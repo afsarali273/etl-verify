@@ -2,7 +2,34 @@
 
 A **checklist** has `tests` and is the simplest form. A **suite** has `version: 1` and `checks`. Both reach every feature. `etl-audit schema` prints the exact suite format.
 
-The same settings work without a file, through `--set`, `--inline` or piped text. Only `jobs` need a saved file. See [quick-checks](quick-checks.md).
+## Without a file
+
+Every setting except `jobs` also works through `--set`, `--inline` or piped text. See [quick-checks](quick-checks.md).
+
+Warn instead of fail:
+
+```console
+etl-audit check "Required columns" --target dbo.DimCustomer --key customer_id --columns email --set severity=warning
+```
+
+Accept a known number of findings:
+
+```console
+etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id --set max_findings=3
+```
+
+Another saved connection:
+
+```console
+etl-audit check "Minimum rows" --target dbo.FactOrder --connection mart
+```
+
+Connection settings and limits for several checks:
+
+```console
+etl-audit run --inline "{connection: {query_timeout: 1800, isolation: snapshot}, target: dbo.FactOrder, key: order_id, tests: [Unique key, Check indexes]}"
+etl-audit run --inline "{report: {sample_limit: 50}, target: dbo.FactOrder, key: order_id, tests: [Required columns: {columns: [amount], severity: warning, max_percent: 1}]}"
+```
 
 ## Checklist with everything
 

@@ -140,7 +140,7 @@ A synthetic local run compared 500,000 source rows with 500,000 target rows and 
 
 ### SQL Server metadata coverage
 
-Column metadata is read from SQL Server catalog views and includes ordinal position, type name and type schema, byte length, precision, scale, nullability, collation, identity flag and seed/increment, computed flag and definition, persisted flag, default definition, primary key position, sparse flag, and rowguid flag. Schema checks compare those physical values. Use `etl-audit snapshot suite.yaml table_alias before-columns.json` to save a column baseline before a release.
+Column metadata is read from SQL Server catalog views and includes ordinal position, type name and type schema, byte length, precision, scale, nullability, collation, identity flag and seed/increment, computed flag and definition, persisted flag, default definition, primary key position, sparse flag, and rowguid flag. Schema checks compare those physical values. Use `etl-audit snapshot suite.yaml table_alias before-columns.json`, or `etl-audit snapshot dbo.Table before-columns.json` with a saved connection, to save a column baseline before a release.
 
 Object catalog checks cover index type, uniqueness, primary or unique constraint status, enabled state, filter condition, indexed and included columns, key order and direction, and partition ordinal. They also cover foreign key target, column mapping, referential actions, trust and disabled state, check constraint definitions and status, and trigger definitions and enabled status. Save a baseline with `etl-audit snapshot suite.yaml table_alias before-objects.json --objects`. Catalog visibility depends on the SQL Server permissions granted to the execution identity.
 

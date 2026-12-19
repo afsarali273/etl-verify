@@ -4,8 +4,28 @@ Checklist name: `Original values`. The source must be a **frozen copy** of the o
 
 ## Without a file
 
+One column:
+
 ```console
 etl-audit check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
+```
+
+Several columns:
+
+```console
+etl-audit check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region first_order_date
+```
+
+Current rows of an SCD2 table:
+
+```console
+etl-audit check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region --set "inputs.target.where=is_current = 1"
+```
+
+Padded baseline column:
+
+```console
+etl-audit check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns signup_channel --set match.signup_channel.trim=trailing
 ```
 
 ## Original region never changes
@@ -51,6 +71,27 @@ tests:
       columns: [signup_channel]
       where: 'created_at < ?'
       params: ['2026-01-01']
+```
+
+## Every descriptive column in the baseline
+
+```yaml
+tests:
+  - Original values: {columns: ['*'], exclude: [loaded_at]}
+```
+
+## Baseline text is padded
+
+```yaml
+tests:
+  - Original values: {columns: [signup_channel], match: {signup_channel: {trim: trailing}}}
+```
+
+## Create date of a row never moves
+
+```yaml
+tests:
+  - Original values: {title: Create dates are unchanged, columns: [created_at], match: {created_at: {time_tolerance_ms: 4}}}
 ```
 
 ## No frozen copy exists

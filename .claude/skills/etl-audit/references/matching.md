@@ -8,10 +8,36 @@ These already match: `date` and `datetime2` at midnight, `.123` and `.1230000`, 
 
 ## Without a file
 
-Use dots to reach a column's options.
+Use dots to reach the options of a column.
+
+Padding and rounding:
 
 ```console
 etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance --set match.segment.trim=trailing --set match.balance.tolerance=0.01
+```
+
+Case and outer spaces:
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns city --set match.city.trim=both --set match.city.ignore_case=true
+```
+
+Blank in the source, NULL in the target:
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns phone --set match.phone.blank_is_null=true
+```
+
+datetime against datetime2:
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns updated_at --set match.updated_at.time_tolerance_ms=4
+```
+
+Padded key:
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_code --columns segment --set match.customer_code.trim=trailing
 ```
 
 ## char against varchar

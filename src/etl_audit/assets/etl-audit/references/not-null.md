@@ -4,8 +4,34 @@ Checklist name: `Required columns`. Each NULL is one finding. An empty string is
 
 ## Without a file
 
+Required columns:
+
 ```console
 etl-audit check "Required columns" --target dbo.DimCustomer --key customer_id --columns customer_id segment
+```
+
+Source, before the load:
+
+```console
+etl-audit check "Required columns" --source stage.Customer --key customer_id --columns customer_id email
+```
+
+Every column except some:
+
+```console
+etl-audit check "Required columns" --target dbo.DimCustomer --key customer_id --columns "*" --set "exclude=middle_name,closed_at"
+```
+
+Only for some rows:
+
+```console
+etl-audit check "Required columns" --target dbo.DimCustomer --key customer_id --columns closed_at --where "status = 'Closed'" --set allow_empty=true
+```
+
+Accept up to 5 percent:
+
+```console
+etl-audit check "Required columns" --target dbo.DimCustomer --key customer_id --columns email --set max_percent=5
 ```
 
 ## Required columns in the target

@@ -4,10 +4,46 @@ Checklist name: `Unique key`. Without settings it uses the file's `key`. Each re
 
 ## Without a file
 
+Business key:
+
 ```console
 etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id
+```
+
+Composite key:
+
+```console
 etl-audit check "Unique key" --target dbo.FactInvoice --key company_id invoice_no
+```
+
+One current row in SCD2:
+
+```console
 etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id --where "is_current = 1"
+```
+
+Source, before the load:
+
+```console
+etl-audit check "Unique key" --source stage.Customer --key customer_id
+```
+
+Surrogate key:
+
+```console
+etl-audit check "Unique key" --target dbo.DimCustomer --columns customer_sk
+```
+
+Unique when present:
+
+```console
+etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id --columns tax_number --where "tax_number IS NOT NULL" --set allow_empty=true
+```
+
+Same file line loaded twice:
+
+```console
+etl-audit check "Unique key" --target stage.Orders --columns source_file line_number
 ```
 
 ## Business key of the target

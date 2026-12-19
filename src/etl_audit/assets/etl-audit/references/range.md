@@ -4,9 +4,34 @@ Checklist name: `Value range`. Limits are inclusive, one or both may be given, a
 
 ## Without a file
 
+Not negative:
+
 ```console
 etl-audit check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
+```
+
+Percentage:
+
+```console
+etl-audit check "Value range" --target dbo.FactOrder --key order_id --set column=discount_percent --set minimum=0 --set maximum=100
+```
+
+Dates:
+
+```console
 etl-audit check "Value range" --target dbo.DimCustomer --key customer_id --set column=birth_date --set minimum=1900-01-01 --set maximum=2026-12-31
+```
+
+Refunds are negative:
+
+```console
+etl-audit check "Value range" --target dbo.FactOrder --key order_id --set column=amount --set maximum=0 --where "order_type = 'Refund'" --set allow_empty=true
+```
+
+Surrogate key was found:
+
+```console
+etl-audit check "Value range" --target dbo.FactOrder --key order_id --set column=customer_sk --set minimum=1
 ```
 
 ## Not negative

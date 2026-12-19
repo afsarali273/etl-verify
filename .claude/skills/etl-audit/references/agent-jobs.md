@@ -4,6 +4,8 @@ List jobs and packages together under `jobs`. They run in that order, and then t
 
 **Starting a job changes data. Do it only when the user asked for that job or package to run, and confirm its name and server first.**
 
+Many loads empty a table before filling it again. The tool cannot see what a job does, so say this when you confirm. Never start a job or package whose purpose is to delete, purge or drop. The user must start it.
+
 ```console
 etl-audit jobs customer --json
 etl-audit packages customer --json

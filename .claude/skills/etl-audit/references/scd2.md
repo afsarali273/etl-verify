@@ -6,13 +6,41 @@ Settle three things first: what the current flag contains, what an open end date
 
 ## Without a file
 
+Bit flag and NULL open end:
+
 ```console
 etl-audit check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
+```
+
+Y and N flag, open end 9999-12-31:
+
+```console
 etl-audit check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=current_flag --set current_value=Y --set expired_value=N --set open_end=9999-12-31
+```
+
+End date is the last valid day, no gaps:
+
+```console
+etl-audit check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current --set inclusive_end=day --set contiguous=true
+```
+
+Composite key, without the unknown member:
+
+```console
+etl-audit check "Version history" --target dbo.DimCustomer --key company_id customer_id --set start=valid_from --set end=valid_to --set current=is_current --where "customer_sk > 0"
+```
+
+Current version equals the source, which Version history does not check:
+
+```console
 etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment city --set "inputs.target.where=is_current = 1"
 ```
 
-The last command compares the current versions with the source, which `Version history` does not do.
+One version per start date:
+
+```console
+etl-audit check "Unique key" --target dbo.DimCustomer --columns customer_id valid_from
+```
 
 ## Usual design: bit flag, NULL open end, exclusive end
 

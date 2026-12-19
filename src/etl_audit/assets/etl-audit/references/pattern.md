@@ -4,8 +4,34 @@ Checklist name: `Column pattern`. Uses a Python regular expression that must mat
 
 ## Without a file
 
+Country code:
+
 ```console
 etl-audit check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=country_code --set "regex=[A-Z]{2}"
+```
+
+Email shape:
+
+```console
+etl-audit check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=email --set "regex=[^@\s]+@[^@\s]+\.[^@\s]+"
+```
+
+Prefix and digits:
+
+```console
+etl-audit check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=customer_code --set "regex=CUST-\d{6}"
+```
+
+No outer spaces:
+
+```console
+etl-audit check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=customer_name --set "regex=\S(.*\S)?"
+```
+
+Postal code of one country:
+
+```console
+etl-audit check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=postal_code --set "regex=\d{6}" --where "country_code = 'SG'" --set allow_empty=true
 ```
 
 ## Email shape

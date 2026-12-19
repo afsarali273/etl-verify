@@ -1,18 +1,32 @@
 # catalog_validate: have indexes, keys or triggers changed since a snapshot
 
-Checklist name: `Validate database objects`. Take the snapshot first with `--objects`.
+Checklist name: `Validate database objects`. Take the snapshot first with `--objects`. It uses the saved connection, or write `FILE TABLE_ALIAS` instead of the table name for a table named in a file.
 
 ```console
-etl-audit snapshot suite.yaml target before-objects.json --objects
+etl-audit snapshot dbo.DimCustomer before-objects.json --objects
 ```
 
 ## Without a file
+
+Baseline paths are relative to the folder where the command runs.
+
+Nothing changed:
 
 ```console
 etl-audit check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
 ```
 
-Baseline paths are relative to the folder where the command runs.
+Warn only:
+
+```console
+etl-audit check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json --set severity=warning
+```
+
+Objects changed since a date, without a snapshot:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT name, modify_date FROM sys.objects WHERE is_ms_shipped = 0 AND modify_date >= '2026-12-01'" --set key=name
+```
 
 ## From a checklist
 
@@ -59,5 +73,18 @@ checks:
   customer_objects: {kind: catalog_validate, table: customers, baseline: baselines/customer-objects.json}
   order_objects: {kind: catalog_validate, table: orders, baseline: baselines/order-objects.json}
 ```
+
+## Objects changed since a date, without a snapshot
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Objects changed since the release
+      query: SELECT name, type_desc, modify_date FROM sys.objects WHERE is_ms_shipped = 0 AND modify_date >= ?
+      params: ['2026-12-01']
+      key: [name]
+```
+
+An index rebuild can also move a table's `modify_date`, so treat a result as something to review.
 
 A missing baseline file stops the run before any check or job starts. Baseline paths are relative to the suite file.

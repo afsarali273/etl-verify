@@ -4,8 +4,40 @@ Checklist name: `Allowed values`. Comparison is exact, including case and traili
 
 ## Without a file
 
+Codes:
+
 ```console
 etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
+```
+
+Numbers:
+
+```console
+etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=is_deleted --set "values=0,1"
+```
+
+Yes and No:
+
+```console
+etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=is_subscribed --set "values=Yes,No"
+```
+
+Leading zeros are kept:
+
+```console
+etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=branch_code --set "values=001,002,010"
+```
+
+Source, before the load:
+
+```console
+etl-audit check "Allowed values" --source stage.Orders --key order_id --set column=currency --set "values=SGD,USD,EUR"
+```
+
+Only for some rows:
+
+```console
+etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=risk_grade --set "values=A,B,C" --where "segment = 'Retail'" --set allow_empty=true
 ```
 
 ## Status codes

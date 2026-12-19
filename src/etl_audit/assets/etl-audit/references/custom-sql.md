@@ -3,7 +3,7 @@
 Checklist name: `Custom SQL`. Write a SELECT that returns the **bad** rows. Zero rows pass.
 
 Rules:
-- One SELECT. It may start with `WITH`. Statements that change data are refused.
+- One SELECT. It may start with `WITH`. Statements that change or delete data are refused, and so are `OPENQUERY` and `OPENROWSET`, because the SQL they send to another server cannot be checked.
 - Give every output column a distinct name.
 - Use `?` for values and list them in `params`. Do not paste user values into the SQL.
 - Set `key` to the output columns that identify a row.
@@ -13,11 +13,37 @@ Use a built-in check when one fits. Its findings are clearer. To reuse a query f
 
 ## Without a file
 
+Pipe a query that is long or contains double quotes into `etl-audit run -`.
+
+Two dates in the wrong order:
+
 ```console
 etl-audit check "Custom SQL" --set "title=Shipped before ordered" --set "query=SELECT order_id FROM dbo.FactOrder WHERE ship_date < order_date" --set key=order_id
 ```
 
-Put a query that is long or contains double quotes in a file, or pipe it into `etl-audit run -`.
+With a value:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT order_id FROM dbo.FactOrder WHERE amount > ?" --set params=100000 --set key=order_id
+```
+
+Source rows that were not loaded:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT s.order_id FROM stage.Orders s WHERE NOT EXISTS (SELECT 1 FROM dbo.FactOrder t WHERE t.order_id = s.order_id)" --set key=order_id
+```
+
+Required member exists:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT -1 AS missing_key WHERE NOT EXISTS (SELECT 1 FROM dbo.DimCustomer WHERE customer_sk = -1)"
+```
+
+Warn instead of fail:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT order_id FROM dbo.FactOrder WHERE amount IS NULL" --set severity=warning
+```
 
 ## Simplest form
 

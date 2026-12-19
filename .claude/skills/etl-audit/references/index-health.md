@@ -4,8 +4,22 @@ Checklist name: `Check indexes`. Finds indexes left disabled after a load. It do
 
 ## Without a file
 
+One table:
+
 ```console
 etl-audit check "Check indexes" --target dbo.FactOrder
+```
+
+Warn only:
+
+```console
+etl-audit check "Check indexes" --target dbo.FactOrder --set severity=warning
+```
+
+Every table in the database:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT OBJECT_NAME(object_id) AS table_name, name AS index_name FROM sys.indexes WHERE is_disabled = 1" --set "key=table_name,index_name"
 ```
 
 ## Target table
@@ -47,6 +61,35 @@ tests:
         WHERE SCHEMA_NAME(t.schema_id) = 'dbo'
           AND NOT EXISTS (SELECT 1 FROM sys.indexes i WHERE i.object_id = t.object_id AND i.is_primary_key = 1)
       key: [schema_name, table_name]
+```
+
+## An expected index is missing
+
+```yaml
+tests:
+  - Custom SQL:
+      title: FactOrder has no index on customer_sk
+      query: |
+        SELECT 'customer_sk' AS missing_index
+        WHERE NOT EXISTS (
+          SELECT 1 FROM sys.index_columns ic
+          JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+          WHERE ic.object_id = OBJECT_ID('dbo.FactOrder') AND ic.key_ordinal = 1 AND c.name = 'customer_sk')
+      key: [missing_index]
+```
+
+## Statistics are old after a large load
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Statistics not updated for seven days
+      query: |
+        SELECT s.name AS statistics_name, p.last_updated, p.modification_counter AS changed_rows
+        FROM sys.stats s CROSS APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) p
+        WHERE s.object_id = OBJECT_ID('dbo.FactOrder') AND p.modification_counter > 0
+          AND p.last_updated < DATEADD(day, -7, SYSDATETIME())
+      key: [statistics_name]
 ```
 
 ## Heavily fragmented indexes

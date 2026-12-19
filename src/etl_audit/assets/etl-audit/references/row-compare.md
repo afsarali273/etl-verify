@@ -4,9 +4,46 @@ Checklist name: `Compare rows`. Rows are paired by `key`, then each selected col
 
 ## Without a file
 
+Named columns:
+
 ```console
 etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance
+```
+
+Every column except load columns, with rounding:
+
+```console
 etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns "*" --set exclude=loaded_at --set match.balance.tolerance=0.01
+```
+
+Composite key:
+
+```console
+etl-audit check "Compare rows" --source stage.Invoice --target dbo.FactInvoice --key company_id invoice_no line_no --columns quantity amount
+```
+
+Incremental source:
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true
+```
+
+One month:
+
+```console
+etl-audit check "Compare rows" --source stage.Orders --target dbo.FactOrder --key order_id --columns amount status --where "order_date >= ? AND order_date < ?" --set "params=2026-01-01,2026-02-01"
+```
+
+Current SCD2 rows:
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment city --set "inputs.target.where=is_current = 1"
+```
+
+The ETL transforms the value:
+
+```console
+etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns full_name --set "inputs.source.query=SELECT customer_id, first_name + ' ' + last_name AS full_name FROM stage.Customer"
 ```
 
 ## Named columns

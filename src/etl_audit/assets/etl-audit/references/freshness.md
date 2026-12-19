@@ -4,8 +4,28 @@ Checklist name: `Freshness`. Looks at the newest value of a date column. Times w
 
 ## Without a file
 
+Loaded in the last day:
+
 ```console
 etl-audit check "Freshness" --target dbo.DimCustomer --set column=loaded_at --set max_age_hours=24
+```
+
+Source delivery:
+
+```console
+etl-audit check "Freshness" --source stage.Customer --set column=file_received_at --set max_age_hours=6
+```
+
+Column holds local time:
+
+```console
+etl-audit check "Freshness" --target dbo.FactOrder --set column=loaded_at --set max_age_hours=24 --set utc_offset=+05:30
+```
+
+One region:
+
+```console
+etl-audit check "Freshness" --target dbo.FactOrder --set column=loaded_at --set max_age_hours=24 --where "region = 'ASIA'"
 ```
 
 ## Loaded in the last day

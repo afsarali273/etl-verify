@@ -4,8 +4,28 @@ Checklist name: `No exception rows`. Each row is a finding and zero rows pass. U
 
 ## Without a file
 
+Exception view:
+
 ```console
 etl-audit check "No exception rows" --target audit.CustomerExceptions --columns customer_id reason
+```
+
+One batch of a reject table:
+
+```console
+etl-audit check "No exception rows" --target etl.RejectedRows --columns source_table error_message --where "batch_id = ?" --set params=42
+```
+
+Errors logged today:
+
+```console
+etl-audit check "No exception rows" --target etl.RunLog --columns package_name message --where "severity = 'Error' AND started_at >= CAST(SYSDATETIME() AS date)"
+```
+
+Accept known exceptions:
+
+```console
+etl-audit check "No exception rows" --target audit.CustomerExceptions --columns customer_id reason --set max_findings=5
 ```
 
 ## Exception view in a checklist
@@ -66,4 +86,24 @@ checks:
     table: exceptions
     columns: ['*']
     inputs: {table: {where: 'accepted_at IS NULL'}}
+```
+
+## Several exception views
+
+```yaml
+tables:
+  customer_exceptions: {schema: audit, name: CustomerExceptions, locator: [customer_id]}
+  order_exceptions: {schema: audit, name: OrderExceptions, locator: [order_id]}
+tests:
+  - No exception rows: {title: Customer rules, table: customer_exceptions, columns: [customer_id, reason]}
+  - No exception rows: {title: Order rules, table: order_exceptions, columns: [order_id, reason]}
+```
+
+## Accept a known number of rows
+
+```yaml
+tables:
+  exceptions: {schema: audit, name: CustomerExceptions, locator: [customer_id]}
+tests:
+  - No exception rows: {table: exceptions, columns: [customer_id, reason], max_findings: 5}
 ```

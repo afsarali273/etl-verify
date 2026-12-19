@@ -4,8 +4,24 @@ Checklist name: `Compare database objects`. Objects are matched **by name**, so 
 
 ## Without a file
 
+Two servers need two connections. Pipe one of the examples below into `etl-audit run -`.
+
+Table and its rebuilt copy:
+
 ```console
 etl-audit check "Compare database objects" --source dbo.FactOrder --target dbo.FactOrder_New
+```
+
+Live table and archive:
+
+```console
+etl-audit check "Compare database objects" --source dbo.FactOrder --target archive.FactOrder
+```
+
+Only list a difference, do not fail:
+
+```console
+etl-audit check "Compare database objects" --source dbo.FactOrder --target archive.FactOrder --set severity=warning
 ```
 
 ## Source and target of a checklist
@@ -63,6 +79,27 @@ checks:
 ```
 
 Constraint and foreign key names are unique within a schema, so a copy in the same schema must use other names and will show them as differences. Confirm those are only renames.
+
+## Procedures missing from another database on the same server
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Procedures missing from QA
+      query: |
+        SELECT SCHEMA_NAME(p.schema_id) AS schema_name, p.name AS procedure_name FROM sys.procedures p
+        WHERE NOT EXISTS (SELECT 1 FROM WarehouseQA.sys.procedures q WHERE q.name = p.name)
+      key: [schema_name, procedure_name]
+```
+
+This compares names only, not their code.
+
+## Differences are expected and should only be listed
+
+```yaml
+tests:
+  - Compare database objects: {severity: warning}
+```
 
 ## Reading findings
 

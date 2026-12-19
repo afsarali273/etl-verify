@@ -16,6 +16,9 @@ def validate_select(sql, params, predicate=False):
     if len(statements) != 1 or not isinstance(statements[0], (exp.Select, exp.SetOperation)):
         raise ValueError("Expected one SELECT query")
     query = statements[0]
+    tokens = sqlglot.tokenize(sql, read="tsql")
+    if any(a.text.upper() in {"OPENQUERY", "OPENROWSET"} and b.text == "(" for a, b in zip(tokens, tokens[1:])):
+        raise ValueError("OPENQUERY and OPENROWSET are not allowed, because the SQL they send cannot be checked")
     if any(query.find(kind) for kind in (exp.Into, exp.DML, exp.DDL, exp.Command)):
         raise ValueError("Data-changing statements are not supported in validation queries")
     if predicate and (set(k for k, v in query.args.items() if v) - {"expressions", "where"}

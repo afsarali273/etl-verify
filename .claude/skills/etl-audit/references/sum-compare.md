@@ -4,9 +4,40 @@ Checklist name: `Compare totals`. Compares the sum, or with `function` the `min`
 
 ## Without a file
 
+One amount:
+
 ```console
 etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount
+```
+
+Allow rounding:
+
+```console
+etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set tolerance=0.05
+```
+
+Allow a percentage:
+
+```console
+etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set tolerance_percent=0.1
+```
+
+Latest date:
+
+```console
 etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=order_date --set function=max
+```
+
+One accounting period:
+
+```console
+etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --where "fiscal_period = ?" --set params=202601
+```
+
+Text amounts in staging:
+
+```console
+etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set "inputs.source.query=SELECT TRY_CONVERT(decimal(18, 2), amount) AS amount FROM stage.Orders"
 ```
 
 ## One amount

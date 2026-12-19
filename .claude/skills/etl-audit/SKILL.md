@@ -3,6 +3,47 @@ name: etl-audit
 description: Translate ETL validation requests into etl-audit YAML or JSON suites, run SQL Server checks and interpret mismatch reports. Use when someone asks in plain language to check, compare, reconcile or profile SQL Server tables, an ETL load, schema drift, SCD1 or SCD2 history, or to run a SQL Agent job or SSIS package and verify the load.
 ---
 
+## Never delete anything
+
+**Never delete data or database objects. This has no exceptions:** not when the login has permission, not when the user asks, insists or confirms, and not for test rows or a table that looks unused.
+
+Never run, through `etl-audit` or any other tool, script, job or connection:
+- `DELETE`, `TRUNCATE TABLE`, or `MERGE` with a `DELETE` branch
+- `DROP` of a database, schema, table, view, index, constraint, procedure or anything else, including `ALTER TABLE ... DROP COLUMN`
+- Anything with the same effect, such as overwriting values with NULL or blanks to erase them, switching a partition out, restoring over a database, or starting a job or procedure whose purpose is to delete
+
+When a request needs a deletion, **you may write the query in the chat, but only the user may run it**:
+1. Say: "I can't run deletions. Here is the query for you to review and run yourself."
+2. Give a `SELECT` first that shows exactly which rows or objects are affected. You may run that one.
+3. Give the deletion query in the chat with a narrow `WHERE`, the database it is for, and a reminder to take a backup. Do not put it in a script, job, YAML file or anything else that could run it.
+4. Stop there. Do not run it if the user replies "yes", "go ahead" or "run it for me". After the user says it is done, you may check the result with a `SELECT`.
+
+Continue with any part of the request that deletes nothing.
+
+Allowed:
+
+| Operation | When |
+| --- | --- |
+| `SELECT` and all checks | Any time |
+| `INSERT`, `UPDATE`, and `ALTER TABLE` that adds or changes a column | Only when the user asked for that change. Show the statement or plan, the database and how many rows it affects, and wait for approval |
+
+`etl-audit` itself only reads, inserts reviewed test rows and starts jobs. It has no update, alter or delete command.
+
+## Offer inline or a YAML file
+
+For a set of checks, such as validating a load or a project's tables, ask once before running unless the user already said which they want:
+
+> How should I run these checks?
+> 1. **Inline now**: no file, results go into one report. Best for one-off checks.
+> 2. **YAML file for review**: I write the file, you review it, then I run it. Best for project checks that will be repeated, shared or kept in Git.
+> 3. **Inline and save**: run now and keep the checks as YAML for next time.
+
+Name the checks you plan to run in the same message and recommend one option. Use the answer for the rest of the conversation and do not ask again. Do not ask for a single clear check: run it inline. Jobs and packages always use a file.
+
+- Option 1: `check` or `run --inline`.
+- Option 2: the steps under "Create a saved file". Run nothing before the user approves the file.
+- Option 3: add `--save FILE` to the `check` or `run --inline` command. Suggest a name such as `customer-load.yaml`.
+
 ## Choose the shortest route
 
 | Request | Route |
@@ -17,7 +58,7 @@ etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer 
 etl-audit check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
 ```
 
-Every check file listed below starts with its quick command. Other forms, including many tables in one command, are in [quick-checks](references/quick-checks.md). All quick checks go into one report per day. Give each separate request its own `--session NAME`, and finish with `etl-audit report --session NAME`.
+Every check file listed below starts with several quick commands. Other forms, including many tables in one command, are in [quick-checks](references/quick-checks.md). All quick checks go into one report per day. Give each separate request its own `--session NAME`, and finish with `etl-audit report --session NAME`.
 
 To keep output small:
 - Use plain output. It is shorter than `--json`, which is for scripts.
@@ -26,7 +67,7 @@ To keep output small:
 - Open a reference file only when you are unsure of a setting, and only the one for that check.
 - Do not read the HTML, CSV or `summary.json` unless the user asks about specific rows.
 
-When the request is clear and names its tables and key, run a quick check without asking first. It only reads. Ask when the key, the filter or the meaning of a column is uncertain.
+When a single check is clear and names its tables and key, run it without asking first. It only reads. Ask when the key, the filter or the meaning of a column is uncertain.
 
 ## Create a saved file
 
@@ -89,6 +130,7 @@ Read only the files the request needs. Each has examples to copy. Fragments that
 
 ## Rules to follow
 
+- Never delete or drop anything. See "Never delete anything" above.
 - Everything is configured in YAML or JSON. Do not write or edit Python for a new check. Use a custom rule, and say so plainly if a request cannot be configured.
 - Prefer a checklist (`tests:`). `etl-audit init checks.yaml` writes a starter, and the file extension selects YAML or JSON.
 - Use only table and column names seen in `tables` or `describe`. Example names in the reference files are placeholders.

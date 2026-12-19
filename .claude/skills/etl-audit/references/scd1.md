@@ -4,12 +4,41 @@ Checklist name: `Current values`. One target row per business key, equal to the 
 
 ## Without a file
 
+Full source:
+
 ```console
 etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email
+```
+
+Incremental source:
+
+```console
 etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email --set ignore_target_only=true
 ```
 
-Use `ignore_target_only=true` when the source holds only new and changed rows.
+One batch:
+
+```console
+etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true --set "inputs.source.where=batch_id = 42"
+```
+
+Source without its deleted rows:
+
+```console
+etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true --set "inputs.source.where=change_type <> 'D'"
+```
+
+Quiet day with no changes:
+
+```console
+etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true --set allow_empty=true
+```
+
+SCD1 column in an SCD2 table:
+
+```console
+etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns email --set "inputs.target.where=is_current = 1"
+```
 
 ## Full source
 

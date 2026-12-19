@@ -4,8 +4,28 @@ Checklist name: `Check constraints`. Loads often disable constraints for speed. 
 
 ## Without a file
 
+One table:
+
 ```console
 etl-audit check "Check constraints" --target dbo.FactOrder
+```
+
+Warn only:
+
+```console
+etl-audit check "Check constraints" --target dbo.FactOrder --set severity=warning
+```
+
+Every foreign key in the database:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT name FROM sys.foreign_keys WHERE is_disabled = 1 OR is_not_trusted = 1" --set key=name
+```
+
+Every check constraint in the database:
+
+```console
+etl-audit check "Custom SQL" --set "query=SELECT name FROM sys.check_constraints WHERE is_disabled = 1 OR is_not_trusted = 1" --set key=name
 ```
 
 ## Target table after a load
@@ -39,6 +59,28 @@ tests:
                name AS constraint_name, is_disabled, is_not_trusted
         FROM sys.foreign_keys WHERE is_disabled = 1 OR is_not_trusted = 1
       key: [schema_name, table_name, constraint_name]
+```
+
+## Triggers left disabled after a load
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Disabled triggers
+      query: SELECT OBJECT_NAME(parent_id) AS table_name, name AS trigger_name FROM sys.triggers WHERE parent_class = 1 AND is_disabled = 1
+      key: [table_name, trigger_name]
+```
+
+## Untrusted check constraints in every table
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Disabled or untrusted check constraints
+      query: |
+        SELECT OBJECT_NAME(parent_object_id) AS table_name, name AS constraint_name, is_disabled, is_not_trusted
+        FROM sys.check_constraints WHERE is_disabled = 1 OR is_not_trusted = 1
+      key: [table_name, constraint_name]
 ```
 
 ## Expected constraint is missing
