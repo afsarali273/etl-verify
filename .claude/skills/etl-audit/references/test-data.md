@@ -2,7 +2,7 @@
 
 Copies random existing rows **from the same table it will insert into**, replaces chosen columns, and writes a CSV. The table must already hold at least one matching row. Inserting is a separate step.
 
-**Insert only into a test database, and only when the user asks.** The CSV contains copied real values, so replace personal columns.
+**Insert only into a test database, and only when the user asks.** After `generate`, show the full plan, the `data insert` command, the server, table and row count in the chat, and wait for a clear yes before `insert`. Do not use `generate --insert`. The CSV contains copied real values, so replace personal columns.
 
 ```console
 etl-audit data validate seed.yaml

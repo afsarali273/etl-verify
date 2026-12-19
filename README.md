@@ -66,6 +66,8 @@ A coding agent such as Claude Code can run this whole flow. From your project fo
 
 The skill includes a [references folder](src/etl_audit/assets/etl-audit/references) with one file of examples per check, plus complete scenarios. People can copy from it too. The tests load every example.
 
+The agent runs read-only checks without asking. Before it inserts or changes data or starts a job, it must show the exact SQL, YAML or plan and the command in the chat, and wait for your yes.
+
 The skill forbids the agent to delete anything: no `DELETE`, `TRUNCATE` or `DROP`, even when the login allows it or the user asks. It may write the query in the chat for you to review and run yourself. `etl-audit` also refuses SQL in checks that is not a single SELECT. Neither can stop a job you start from deleting data, so for a hard guarantee give the agent a database login without delete, alter or control permission.
 
 ## Configure everything from YAML or JSON
