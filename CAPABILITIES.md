@@ -38,7 +38,7 @@ source: stage.Customer
 target: dbo.DimCustomer
 key: customer_id
 exclude: [loaded_at, 'audit_*']
-report: {sample_limit: 20, directory: reports}
+report: {sample_limit: 200, directory: reports}
 tests:
   - Compare row counts
   - Compare rows: [segment, balance]
@@ -217,7 +217,7 @@ Each validation run creates a unique directory with three files.
 
 Quick checks write a session folder instead: one combined `index.html` and `summary.json`, a result file per command under `results`, and a CSV under `evidence` for each command with findings. See the [quick check guide](src/etl_verify/assets/etl-verify/references/quick-checks.md) and the [batch example](examples/quick-checks.cmd).
 
-`report.sample_limit` sets the sample count **per check**, including zero. Statuses are passed, warning, failed, error, skipped, or disabled. Exit code 0 means no check failed, 1 means completed with findings, and 2 means an execution, configuration, job, generation, or import error. A check that errors after emitting findings retains that partial evidence.
+`report.sample_limit` sets how many findings the page shows **per check**, 200 by default. Zero shows none. Totals, the ranking of columns and the CSV always include every finding. Statuses are passed, warning, failed, error, skipped, or disabled. Exit code 0 means no check failed, 1 means completed with findings, and 2 means an execution, configuration, job, generation, or import error. A check that errors after emitting findings retains that partial evidence.
 
 The package exposes `etl-verify` globally after `pipx install .` and `python -m etl_verify` for Python environments. Commands include `check`, `report`, `connect`, `access`, `query`, `tables`, `describe`, `profile`, `suggest`, `init`, `templates`, `schema`, `validate`, `ping`, `snapshot`, `run`, `demo`, `data`, and `skill`. The Python API exposes `load_suite`, `run_suite`, `load_plan`, `generate_csv`, and `insert_csv`.
 

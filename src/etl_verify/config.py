@@ -132,7 +132,7 @@ class Package(Model):
 
 
 class Report(Model):
-    sample_limit: Annotated[int, Field(ge=0)] = 20
+    sample_limit: Annotated[int, Field(ge=0)] = 200
     directory: Name = "reports"
 
 

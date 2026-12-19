@@ -857,7 +857,7 @@ FAILED | Unique key | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3
 report: reports/session-2026-12-20/index.html
 ```
 
-Open `index.html` in a browser. It has search, a status filter, and expected and actual values for each finding. The CSV files hold every finding. **Reports contain real data, so treat the folder as sensitive.**
+Open `index.html` in a browser. Search, or click a status, a kind of problem or a column name, to show only those results. Expected values are on green and actual values on red. The page shows up to 200 findings for each check. Raise that with `report: {sample_limit: 1000}` in the file. Red labels mark missing or empty data, blue extra data, purple duplicates and history problems, and orange wrong values. The CSV files hold every finding. **Reports contain real data, so treat the folder as sensitive.**
 
 | Status | Meaning |
 | --- | --- |

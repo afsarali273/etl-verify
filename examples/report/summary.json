@@ -1,14 +1,14 @@
 {
   "suite": "Customer load review \u00b7 Demo",
-  "started": "2026-12-19T16:10:08.110449+00:00",
-  "duration_seconds": 0.009780708999999999,
+  "started": "2026-12-19T18:17:43.637816+00:00",
+  "duration_seconds": 0.01838062500000004,
   "exit_code": 1,
   "mismatches": 16,
   "statuses": {
     "passed": 10,
     "failed": 11
   },
-  "sample_limit": 2,
+  "sample_limit": 20,
   "results": [
     {
       "name": "connectivity",
@@ -17,7 +17,7 @@
       "scope": "warehouse",
       "status": "passed",
       "count": 0,
-      "duration": 6.833999999983353e-06,
+      "duration": 1.6459000000024204e-05,
       "note": "",
       "definition": {
         "kind": "connection",
@@ -27,7 +27,10 @@
         "Database": "Warehouse (demo)"
       },
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "incoming_volume",
@@ -36,7 +39,7 @@
       "scope": "incoming",
       "status": "passed",
       "count": 0,
-      "duration": 3.915999999992703e-06,
+      "duration": 1.220899999998526e-05,
       "note": "",
       "definition": {
         "table": "incoming",
@@ -46,7 +49,10 @@
         "Rows": 4
       },
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "load_balance",
@@ -55,7 +61,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "passed",
       "count": 0,
-      "duration": 3.4170000000055545e-06,
+      "duration": 2.7709000000042394e-05,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -67,7 +73,10 @@
         "Target rows": 4
       },
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "target_contract",
@@ -76,7 +85,7 @@
       "scope": "dimension",
       "status": "failed",
       "count": 1,
-      "duration": 0.0001313329999999835,
+      "duration": 0.0002617910000000112,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -99,6 +108,7 @@
       "issues": {
         "Changed metadata": 1
       },
+      "columns": {},
       "sample": [
         {
           "issue": "Changed metadata",
@@ -107,7 +117,9 @@
           "expected": 40,
           "actual": 60
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "schema_parity",
@@ -116,7 +128,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 1,
-      "duration": 3.862499999998659e-05,
+      "duration": 7.675000000006982e-05,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -136,6 +148,7 @@
       "issues": {
         "Changed metadata": 1
       },
+      "columns": {},
       "sample": [
         {
           "issue": "Changed metadata",
@@ -144,7 +157,9 @@
           "expected": 40,
           "actual": 60
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "customer_detail",
@@ -153,7 +168,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 4,
-      "duration": 0.003110541999999994,
+      "duration": 0.010883417000000062,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -181,6 +196,10 @@
         "Missing target row": 1,
         "Target-only row": 1
       },
+      "columns": {
+        "balance": 1,
+        "segment": 1
+      },
       "sample": [
         {
           "issue": "Changed value",
@@ -199,8 +218,36 @@
           "field": "segment",
           "expected": "Business",
           "actual": "Wholesale"
+        },
+        {
+          "issue": "Missing target row",
+          "key": {
+            "customer_id": 14
+          },
+          "field": "",
+          "expected": {
+            "customer_id": 14,
+            "segment": "Retail",
+            "balance": "17.34"
+          },
+          "actual": null
+        },
+        {
+          "issue": "Target-only row",
+          "key": {
+            "customer_id": 15
+          },
+          "field": "",
+          "expected": null,
+          "actual": {
+            "customer_id": 15,
+            "segment": "Retail",
+            "balance": "44.90"
+          }
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "populated",
@@ -209,7 +256,7 @@
       "scope": "incoming",
       "status": "passed",
       "count": 0,
-      "duration": 0.00015524999999999567,
+      "duration": 9.75410000000343e-05,
       "note": "",
       "definition": {
         "table": "incoming",
@@ -223,7 +270,10 @@
         "Rows": 4
       },
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "unique_customer",
@@ -232,7 +282,7 @@
       "scope": "dimension",
       "status": "passed",
       "count": 0,
-      "duration": 0.0010530830000000102,
+      "duration": 0.001039750000000006,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -245,7 +295,10 @@
         "Rows": 4
       },
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "segment_domain",
@@ -254,7 +307,7 @@
       "scope": "dimension",
       "status": "failed",
       "count": 1,
-      "duration": 4.9125000000010965e-05,
+      "duration": 5.11249999999297e-05,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -271,6 +324,7 @@
       "issues": {
         "Outside allowed values": 1
       },
+      "columns": {},
       "sample": [
         {
           "issue": "Outside allowed values",
@@ -284,7 +338,9 @@
           ],
           "actual": "Wholesale"
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "nonnegative",
@@ -293,7 +349,7 @@
       "scope": "dimension",
       "status": "failed",
       "count": 1,
-      "duration": 3.3791000000005234e-05,
+      "duration": 3.712499999997121e-05,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -307,6 +363,7 @@
       "issues": {
         "Outside range": 1
       },
+      "columns": {},
       "sample": [
         {
           "issue": "Outside range",
@@ -320,7 +377,9 @@
           ],
           "actual": "-2.30"
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "region_format",
@@ -329,7 +388,7 @@
       "scope": "incoming",
       "status": "passed",
       "count": 0,
-      "duration": 1.1208000000012541e-05,
+      "duration": 1.1749999999977057e-05,
       "note": "",
       "definition": {
         "table": "incoming",
@@ -341,7 +400,10 @@
         "Rows": 4
       },
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "recent_delivery",
@@ -350,7 +412,7 @@
       "scope": "incoming",
       "status": "passed",
       "count": 0,
-      "duration": 0.00018116700000000985,
+      "duration": 0.0002255840000000564,
       "note": "",
       "definition": {
         "table": "incoming",
@@ -360,10 +422,13 @@
       },
       "metrics": {
         "Rows": 4,
-        "Newest value": "2026-12-19T15:10:08.110229+00:00"
+        "Newest value": "2026-12-19T17:17:43.634678+00:00"
       },
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "customer_reference",
@@ -372,7 +437,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 1,
-      "duration": 0.0009138340000000023,
+      "duration": 0.0015061250000000248,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -390,6 +455,7 @@
       "issues": {
         "Missing referenced key": 1
       },
+      "columns": {},
       "sample": [
         {
           "issue": "Missing referenced key",
@@ -402,7 +468,9 @@
             "source_rows": 1
           }
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "balance_control",
@@ -411,7 +479,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 1,
-      "duration": 8.64170000000053e-05,
+      "duration": 8.500000000000174e-05,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -421,12 +489,15 @@
         "tolerance": 0.01
       },
       "metrics": {
+        "Source rows": 4,
+        "Target rows": 4,
         "Source sum": "128.54",
         "Target sum": "141.50"
       },
       "issues": {
         "Control total differs": 1
       },
+      "columns": {},
       "sample": [
         {
           "issue": "Control total differs",
@@ -435,7 +506,9 @@
           "expected": "128.54",
           "actual": "141.50"
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "original_region",
@@ -444,7 +517,7 @@
       "scope": "original \u2192 dimension",
       "status": "failed",
       "count": 1,
-      "duration": 0.0010778330000000003,
+      "duration": 0.0011896660000000336,
       "note": "",
       "definition": {
         "source": "original",
@@ -468,6 +541,9 @@
       "issues": {
         "Changed value": 1
       },
+      "columns": {
+        "region": 1
+      },
       "sample": [
         {
           "issue": "Changed value",
@@ -478,7 +554,9 @@
           "expected": "GB",
           "actual": "US"
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "current_segment",
@@ -487,7 +565,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 3,
-      "duration": 0.00109662499999999,
+      "duration": 0.0010170000000000456,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -514,6 +592,9 @@
         "Missing target row": 1,
         "Target-only row": 1
       },
+      "columns": {
+        "segment": 1
+      },
       "sample": [
         {
           "issue": "Changed value",
@@ -535,8 +616,22 @@
             "segment": "Retail"
           },
           "actual": null
+        },
+        {
+          "issue": "Target-only row",
+          "key": {
+            "customer_id": 15
+          },
+          "field": "",
+          "expected": null,
+          "actual": {
+            "customer_id": 15,
+            "segment": "Retail"
+          }
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "effective_history",
@@ -545,7 +640,7 @@
       "scope": "history",
       "status": "failed",
       "count": 1,
-      "duration": 0.0010697080000000025,
+      "duration": 0.0009772500000000406,
       "note": "",
       "definition": {
         "table": "history",
@@ -564,6 +659,7 @@
       "issues": {
         "Overlapping versions": 1
       },
+      "columns": {},
       "sample": [
         {
           "issue": "Overlapping versions",
@@ -575,7 +671,9 @@
           "expected": "disjoint periods",
           "actual": "2025-04-01"
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "trusted_constraints",
@@ -584,7 +682,7 @@
       "scope": "dimension",
       "status": "failed",
       "count": 1,
-      "duration": 3.579200000000671e-05,
+      "duration": 3.220900000000526e-05,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -594,6 +692,7 @@
       "issues": {
         "Unhealthy database object": 1
       },
+      "columns": {},
       "sample": [
         {
           "issue": "Unhealthy database object",
@@ -606,7 +705,9 @@
             "untrusted": true
           }
         }
-      ]
+      ],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "active_indexes",
@@ -615,7 +716,7 @@
       "scope": "dimension",
       "status": "passed",
       "count": 0,
-      "duration": 1.4589999999814474e-06,
+      "duration": 3.4160000000893476e-06,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -623,7 +724,10 @@
       },
       "metrics": {},
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "object_parity",
@@ -632,7 +736,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "passed",
       "count": 0,
-      "duration": 1.5625000000019096e-05,
+      "duration": 6.084000000017298e-06,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -643,7 +747,10 @@
         "Catalog entries": 1
       },
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     },
     {
       "name": "business_exceptions",
@@ -652,7 +759,7 @@
       "scope": "exceptions",
       "status": "passed",
       "count": 0,
-      "duration": 0.00015999999999999348,
+      "duration": 6.958400000001141e-05,
       "note": "",
       "definition": {
         "table": "exceptions",
@@ -666,7 +773,10 @@
         "Rows": 0
       },
       "issues": {},
-      "sample": []
+      "columns": {},
+      "sample": [],
+      "evidence": "mismatches.csv",
+      "ran_at": ""
     }
   ]
 }

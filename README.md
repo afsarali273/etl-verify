@@ -662,7 +662,7 @@ tests:
       params: [{param: since}]
   - Value range: {column: balance, minimum: 0, severity: warning}
   - Required columns: {columns: [email], max_percent: 2}
-report: {sample_limit: 20, directory: reports}
+report: {sample_limit: 500, directory: reports}   # findings shown for each check
 ```
 
 | Setting | What it does |
@@ -738,7 +738,22 @@ Every setting is described in the [detailed reference](docs/reference.md).
   <img src="docs/images/report.png" alt="HTML report with totals, the checks with the most findings, and expected and actual values for each finding" width="100%">
 </p>
 
-The report is one HTML file that works offline. It has search, a status filter, and the expected and actual value of each finding. The CSV holds every finding, including those that the page leaves out.
+Colors help you find problems quickly. Each has a text label too.
+
+| Color | Meaning |
+| --- | --- |
+| Red | Missing or empty: a row, key, column or value is not there |
+| Blue | Extra: a row or column that only the target has |
+| Purple | Duplicate or history: repeated keys, or overlapping, broken or wrongly flagged versions |
+| Orange | Different or invalid: a value, count or definition is wrong |
+
+In each finding the expected value is on green and the actual value on red. `NULL` means an empty value, and `not present` means that there is no such row or column. Spaces at the start or end of a value are marked in yellow, because they are easy to miss.
+
+Click a status, a kind of problem or a column name to show only those results.
+
+The report is one HTML file that works offline.
+
+**Large numbers of mismatches.** All totals count every mismatch, and the CSV holds every one. The page shows the first 200 for each check, 50 at a time, and ranks the columns with the most mismatches. Change the number in the file with `report: {sample_limit: 1000}`. Excel opens only the first 1,048,576 lines of a CSV file.
 
 ```text
 reports/

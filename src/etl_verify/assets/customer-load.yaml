@@ -29,7 +29,7 @@ tables:
     name: CustomerExceptions
     locator: [customer_id]
 report:
-  sample_limit: 2
+  sample_limit: 20
   directory: reports
 checks:
   connectivity: {kind: connection, connection: warehouse}

@@ -2,9 +2,11 @@ import csv
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from decimal import Decimal
 from pathlib import Path
@@ -17,6 +19,7 @@ from etl_verify.config import read_document
 from etl_verify.demo import Demo
 from etl_verify.engine import preflight
 from etl_verify.mssql import SQLServer, ident, start_and_wait
+from etl_verify.report import tone
 
 
 class CoreTests(unittest.TestCase):
@@ -81,6 +84,52 @@ class CoreTests(unittest.TestCase):
         self.assertNotIn("<b>unsafe", html)
         self.assertIn("&lt;b&gt;unsafe", html)
         self.assertIn("Showing 1 of 4", html)
+
+    def test_report_colors_name_what_is_wrong(self):
+        self.data["report"]["sample_limit"] = 9
+        self.db.data["incoming"][2]["segment"] = None
+        html = (self.execute().directory / "index.html").read_text(encoding="utf-8")
+        for tone, issue in [("wrong", "Changed value"), ("missing", "Missing target row"), ("extra", "Target-only row"),
+                            ("repeated", "Overlapping versions")]:
+            self.assertIn(f'<span class="tag {tone}"><i class="swatch" aria-hidden="true"></i>{issue}</span>', html)
+        self.assertIn('<td class="expected"><span class="absent">NULL</span></td><td class="actual"><span class="v">Retail</span></td>', html)
+        self.assertIn('<td class="expected"><span class="absent">not present</span></td>', html)
+        self.assertIn('<td class="actual"><span class="absent">not present</span></td>', html)
+        self.assertIn('<span class="v">at least 0</span>', html)
+        self.assertIn('data-tone="extra"', html)
+
+    def test_report_shows_spaces_and_empty_text(self):
+        self.db.data["dimension"][0]["segment"] = " Retail  "
+        self.db.data["dimension"][1]["segment"] = ""
+        html = (self.execute().directory / "index.html").read_text(encoding="utf-8")
+        space = '<span class="space" title="Spaces">'
+        self.assertIn(f'<span class="v">{space} </span>Retail{space}  </span></span>', html)
+        self.assertIn('<span class="absent">empty text</span>', html)
+
+    def test_report_stays_useful_with_many_mismatches(self):
+        row = self.db.data["incoming"][0]
+        self.db.data["incoming"] = [dict(row, customer_id=i) for i in range(1, 3001)]
+        self.db.data["dimension"] = [dict(row, customer_id=i, balance=Decimal("1.00"), segment="Retail" if i % 3 else "Other")
+                                     for i in range(1, 3000)]
+        self.data["report"]["sample_limit"] = 100
+        run = self.execute()
+        result = next(r for r in run.results if r.name == "customer_detail")
+        self.assertEqual((result.count, result.columns), (3999, {"balance": 2999, "segment": 999}))
+        self.assertEqual(len(result.sample), 100)
+        self.assertEqual(Counter(f["issue"] for f in result.sample), {"Changed value": 99, "Missing target row": 1})
+        html = (run.directory / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Showing 100 of 3,999 findings", html)
+        self.assertLess(html.index('data-column="balance" aria-pressed'), html.index('data-column="segment" aria-pressed'))
+        with (run.directory / "mismatches.csv").open(encoding="utf-8-sig") as f:
+            self.assertEqual(sum(line["check"] == "customer_detail" for line in csv.DictReader(f)), 3999)
+
+    def test_every_finding_has_the_intended_color(self):
+        source = (Path(__file__).parents[1] / "src/etl_verify/checks.py").read_text(encoding="utf-8")
+        issues = set(re.findall(r'Finding\("([^"]+)"', source)) | {"Source row with null key", "Ambiguous target row"}
+        wrong = {"Catalog definition differs", "Changed metadata", "Changed value", "Control total differs", "Exception row",
+                 "Freshness outside window", "Outside allowed values", "Outside range", "Pattern mismatch", "Projection differs",
+                 "Row count differs", "Row count outside bounds", "SQL exception row", "Unhealthy database object"}
+        self.assertEqual({issue for issue in issues if tone(issue) == "wrong"}, wrong)
 
     def test_zero_sample_and_inspection_failure(self):
         self.data["report"]["sample_limit"] = 0

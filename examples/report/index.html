@@ -4,53 +4,80 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Customer load review · Demo · ETL Verify</title>
 <style>
-:root{color-scheme:light;--ink:#132c37;--muted:#4e636b;--line:#d8e2e2;--paper:#f1f5f4;--teal:#006d68;--pass:#42bf9d;--fail:#f5ac67;--error:#ee666b;--skip:#abb8c3}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--paper);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}a{color:var(--teal);text-underline-offset:3px}button,input,select{font:inherit}button,select,summary{cursor:pointer}button,a,input,select,summary{touch-action:manipulation}:focus-visible{outline:3px solid #198dc1;outline-offset:3px}[hidden]{display:none!important}
-.wrap{width:min(1416px,100%);padding-inline:clamp(18px,4.3vw,70px);margin:auto}.flex,.brand,.actions,.meta,.section-title,.check-head,.filters,.legend li,.rank-line{display:flex;align-items:center}.top{background:#0c2732;color:#e8f7f6;border-bottom:1px solid #ffffff22}.top .wrap{min-height:61px;justify-content:space-between;gap:16px}.brand{font-size:19px;letter-spacing:-.045em;font-weight:700;gap:8px}.brand small{font-size:13px;font-weight:450;color:#b9cfd2;border-left:1px solid #54717a;margin-left:8px;padding-left:16px;letter-spacing:0}.logo{display:inline-flex;gap:2px;align-items:end;transform:skew(-15deg);margin-right:4px}.logo i{width:5px;border-radius:1px;background:#95e4c4;height:10px}.logo i:nth-child(2){height:16px}.logo i:nth-child(3){height:22px}.actions{gap:9px}.actions a{display:inline-flex;align-items:center;gap:8px;border:1px solid #46636b;padding:6px 12px;border-radius:6px;color:#edf6f5;text-decoration:none;font-size:12px;font-weight:600}.actions .primary{background:#b5f0d6;border-color:#b5f0d6;color:#113d39}.actions a:hover{filter:brightness(1.1)}
-.hero{background-color:#123743;background-image:linear-gradient(106deg,#102e3ae8 16%,#12484cd0 73%,#135853ba),repeating-linear-gradient(90deg,transparent 0 33px,#adcfc84a 33px 34px),repeating-linear-gradient(0deg,transparent 0 33px,#adcfc84a 33px 34px);color:#f3faf8;border-bottom:3px solid #73c6ac}.hero .wrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(285px,.85fr);align-items:center;gap:38px;padding-block:33px}.state,.pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;white-space:nowrap;font-weight:650}.state{padding:4px 10px;border:1px solid #ffd29e66;color:#ffdcac;background:#654b2a55;font-size:12px}.state.good{color:#bcf1d0;background:#1d584c;border-color:#78ba98}.state.bad{color:#ffd3d3;background:#6b363d;border-color:#aa7072}.dot{height:8px;width:8px;border-radius:50%;background:currentColor;display:inline-block;flex:none}h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,3.6vw,58px);letter-spacing:-.055em;font-weight:600;line-height:1.07;max-width:22ch;margin:14px 0;overflow-wrap:anywhere}.meta{gap:9px 18px;flex-wrap:wrap;color:#ccdcdf;font-size:13px}.meta b{font-weight:550;color:#edf7f5}
-.outcome{display:flex;gap:24px;align-items:center;border-left:1px solid #80aba961;padding-left:clamp(20px,3vw,48px)}.ring{height:118px;width:118px;flex:none;display:grid;place-items:center;border-radius:50%;position:relative;background:conic-gradient(var(--pass) 0 var(--p),var(--fail) var(--p) var(--f),var(--error) var(--f) var(--e),var(--skip) var(--e) 100%)}.ring:before{content:"";position:absolute;inset:9px;background:#16424a;border-radius:50%}.ring-label{z-index:1;text-align:center;font-size:11px;color:#d4e6e4}.ring-label strong{display:block;font-size:29px;line-height:1.1;color:white;letter-spacing:-.05em}.legend{padding:0;list-style:none;margin:0;min-width:110px}.legend li{gap:9px;color:#e3efee;font-size:12px;margin:4px 0}.legend b{margin-left:auto}.dot.passed{color:var(--pass)}.dot.failed{color:var(--fail)}.dot.error{color:var(--error)}.dot.skipped{color:var(--skip)}
-main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(205px,.83fr) minmax(0,2.68fr);gap:22px;align-items:start}.panel{border:1px solid var(--line);border-radius:12px;background:white;box-shadow:0 3px 9px #17394006}.side{padding:20px}.eyebrow,th{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}.eyebrow{color:var(--muted)}.big{font-size:44px;line-height:1.1;letter-spacing:-.065em;font-weight:600;margin:5px 0}.sub,.foot,.kind{color:var(--muted);font-size:12px}.side h3{font-size:14px;margin:18px 0 10px;padding-top:15px;border-top:1px solid var(--line)}.rank{display:block;text-decoration:none;color:var(--ink);padding:8px 0}.rank:hover .rank-line span{text-decoration:underline}.rank-line{justify-content:space-between;gap:8px;font-size:13px}.rank-line span{overflow-wrap:anywhere}.rank-line b{font-variant-numeric:tabular-nums}.track{height:4px;background:#edf1ef;border-radius:4px;margin-top:5px;overflow:hidden}.track i{display:block;height:100%;background:#cf8143;border-radius:4px;transform-origin:left}.foot{margin-top:18px;overflow-wrap:anywhere}
-.results{min-width:0;overflow:hidden}.section-title{justify-content:space-between;gap:12px;padding:19px 20px 12px}.section-title h2{font-size:23px;letter-spacing:-.045em;font-weight:650}.section-title output{color:var(--muted);font-size:12px}.filters{padding:0 20px 15px;gap:8px;flex-wrap:wrap}.filters input,.filters select,.clear{border:1px solid #b9cacb;border-radius:6px;padding:7px 10px;background:white;color:var(--ink);font-size:13px}.filters input{flex:1;min-width:140px}.clear{color:var(--teal)}.check{border-top:1px solid var(--line);scroll-margin:12px}.check-head{gap:12px;padding:12px 20px;list-style:none;transition:background .18s}.check-head:hover{background:#f3f8f7}summary::-webkit-details-marker{display:none}.chev{border-right:1.6px solid #536a71;border-top:1.6px solid #536a71;height:7px;width:7px;transform:rotate(45deg);transition:transform .2s;flex:none}.check[open]>.check-head .chev{transform:rotate(135deg)}.check[open]>.check-head{background:#f5f9f8}.label{flex:1;min-width:0;overflow-wrap:anywhere}.label strong{font-size:15px;font-weight:620}.kind{display:block;margin-top:1px}.pill{padding:3px 9px;font-size:11px}.pill.passed{background:#ddf3e9;color:#116044}.pill.failed{background:#ffead6;color:#844113}.pill.error{background:#fde0de;color:#94352e}.pill.skipped{background:#e7ecef;color:#4d5c66}.count{color:var(--muted);font-size:12px}.detail{padding:6px 20px 17px 39px}.metrics{display:flex;gap:7px 15px;flex-wrap:wrap;margin:6px 0;color:var(--muted);font-size:12px}.note{white-space:pre-wrap;overflow-wrap:anywhere}.sample{font-size:12px;margin:9px 0}.issues{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.issues span{background:#eaf1ef;border:1px solid #d6e3de;border-radius:16px;padding:2px 8px;font-size:11px;color:#31545d}.scroll{overflow:auto;border:1px solid var(--line);border-radius:6px}table{border-collapse:collapse;width:100%;font-size:12px}td,th{text-align:left;padding:8px;vertical-align:top}th{background:#eaf1ef;color:#47606a}td{border-top:1px solid #e5ecea;max-width:32ch;overflow-wrap:anywhere;white-space:pre-wrap}td:nth-last-child(-n+2),pre,code{font-family:ui-monospace,Consolas,monospace}.config{font-size:12px;margin-top:10px;color:var(--muted)}.config summary{width:fit-content;text-decoration:underline;text-underline-offset:3px}.config pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#edf3f2;border-radius:5px}.empty{padding:20px;color:var(--muted)}footer{padding:16px 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.js-only{display:none}.enhanced .js-only{display:flex}
-@media(prefers-reduced-motion:no-preference){.hero .intro,.outcome,.panel{animation:arrive .45s ease-out both}.track i{animation:grow .6s ease-out both}.check[open]>.detail{animation:arrive .2s ease-out}@keyframes arrive{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
-@media(max-width:820px){.hero .wrap{gap:17px}.outcome{gap:14px}.layout{grid-template-columns:minmax(165px,.7fr) minmax(0,2fr);gap:12px}.side{padding:14px}.detail{padding-left:16px}.ring{width:92px;height:92px}}
-@media(max-width:660px){.brand small{display:none}.hero .wrap{grid-template-columns:1fr;padding-block:21px}.outcome{border-left:0;border-top:1px solid #ffffff34;padding:14px 0 0}.ring{width:76px;height:76px}.ring:before{inset:6px}.ring-label strong{font-size:21px}.legend{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;flex:1}.layout{grid-template-columns:minmax(0,1fr)}.side{padding:14px 16px}.ranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.big{font-size:32px}.section-title,.check-head{padding-inline:13px}.filters{padding-inline:13px}.count{display:none}.actions a{padding:5px 8px}.scroll{max-width:100%}}
-@media print{.actions,.filters,.clear{display:none!important}.layout{display:block}.side{margin-bottom:12px}.check,.panel{break-inside:avoid}.hero,.top{print-color-adjust:exact}.detail{display:block}.wrap{padding-inline:0}}
+:root{color-scheme:light;--ink:#1d2629;--muted:#566268;--line:#d5dadc;--soft:#e8ebec;--page:#f4f5f6;--head:#eceff0;--link:#0b5c6b;--bar:#1c343d;--mono:Consolas,"Cascadia Mono",ui-monospace,Menlo,monospace}
+/* Status and finding colors. Each is always shown with its name, so nothing depends on color alone. */
+.passed{--c:#2b7a4b}.failed{--c:#b5470f}.error{--c:#b3261e}.warning{--c:#8a6500}.skipped,.disabled{--c:#68757b}
+.missing{--c:#b3261e}.extra{--c:#1f62a5}.repeated{--c:#6b4aa0}.wrong{--c:#b5470f}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:13px/1.45 "Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}[hidden]{display:none!important}:focus-visible{outline:2px solid #1769c2;outline-offset:1px}
+.wrap{max-width:1440px;margin:auto;padding-inline:24px}
+.top{background:var(--bar);color:#fff}.top .wrap{display:flex;align-items:center;min-height:42px;gap:20px}.top b{font-size:14px;font-weight:600}.top span{color:#b9c8cd}.top nav{margin-left:auto;display:flex;gap:20px}.top a{color:#fff;text-underline-offset:3px}
+.title{background:#fff;border-bottom:1px solid var(--line);padding-block:18px 16px}h1{font-size:22px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.verdict{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}.verdict strong{color:var(--c);font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:6px 32px;margin-top:14px}.facts div{display:flex;gap:7px}.facts dt{color:var(--muted)}.facts dd{overflow-wrap:anywhere}
+.mark{flex:none;width:16px;height:16px;border-radius:2px;background:var(--c);display:inline-grid;place-items:center}.mark svg{width:10px;height:10px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:square}.swatch{flex:none;display:inline-block;width:9px;height:9px;background:var(--c)}
+.overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid var(--line);margin-block:18px}.overview section{padding:13px 16px 11px}.overview section+section{border-left:1px solid var(--line)}h2{font-size:13px;font-weight:600}.overview h2{margin-bottom:7px}
+.line{display:grid;grid-template-columns:16px minmax(0,1fr) 74px 26%;gap:9px;align-items:center;width:100%;min-height:27px;padding:0 6px;margin-inline:-6px;width:calc(100% + 12px);border:0;border-radius:2px;background:none;color:var(--ink);text-align:left;text-decoration:none}.line:is(a,button):hover{background:#eef2f3}.line[aria-pressed=true]{background:#dde8eb}.line .swatch{justify-self:center}.line>b{text-align:right;font-weight:600}.line .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.line.rank{grid-template-columns:minmax(0,1fr) 74px 26%}.gauge{height:8px;background:var(--soft)}.gauge i{display:block;height:100%;min-width:2px;background:var(--c)}.none{color:var(--muted);padding-block:4px}
+.tools{position:sticky;top:0;z-index:2;border-block:1px solid var(--line);background:#f4f5f6d1;-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}.tools .wrap{align-items:center;gap:8px;min-height:50px;flex-wrap:wrap;padding-block:8px}.tools h2{margin-right:8px;font-size:15px}.tools input,.tools select,.tools button{height:32px;border:1px solid #aab5b9;border-radius:2px;background:#fff;padding:0 10px}.tools input{width:min(300px,100%)}.tools button:hover{background:#eef2f3}.tools output{color:var(--muted);margin-left:auto}
+.results{margin-block:14px 0;background:#fff;border:1px solid var(--line)}.columns,.check>summary{display:grid;grid-template-columns:14px 104px minmax(0,1.15fr) minmax(0,1.5fr) 84px 76px;gap:14px;align-items:center;padding-inline:14px}.columns{min-height:32px;background:var(--head);border-bottom:1px solid var(--line);color:#3c4a50;font-weight:600}.num{text-align:right}
+.check{scroll-margin-top:60px}.check+.check{border-top:1px solid var(--soft)}.check>summary{list-style:none;min-height:40px;padding-block:6px}.check>summary::-webkit-details-marker{display:none}.check>summary:hover{background:#f5f8f9}.check[open]>summary{background:#edf2f4}.check>summary>*{min-width:0;overflow-wrap:anywhere}.chev{width:7px;height:7px;border:solid #5b696f;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}.check[open]>summary .chev{transform:rotate(45deg)}.status{display:flex;align-items:center;gap:7px;color:var(--c);font-weight:600}.check strong{font-weight:600;font-size:14px}.kind{color:var(--muted);font-size:12px;display:block}.zero{color:var(--muted)}.num b{font-weight:600}
+.detail{padding:12px 16px 16px 42px;border-top:1px solid var(--line)}.metrics{display:flex;flex-wrap:wrap;gap:4px 22px;color:var(--muted)}.metrics b{color:var(--ink);font-weight:600;margin-left:3px}.note{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.error>.detail .note{border:1px solid #dfa9a5;background:#fdf3f2;color:#8c1d17;padding:8px 11px}
+.issues{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px}.tag{display:inline-flex;align-items:baseline;gap:7px;color:var(--c);font-weight:600}.sample{margin-top:4px;color:var(--muted)}
+.filter{border:0;background:none;padding:2px 5px;margin:-2px -5px;border-radius:2px}button.filter:hover{background:#e6ecee}button.filter[aria-pressed=true]{background:#d6e3e7}.worst{max-width:620px;margin-top:12px}.worst h3{font-size:13px;font-weight:600;margin-bottom:3px}.worst .line{grid-template-columns:minmax(0,1fr) 80px 40%;min-height:23px}.more{align-items:center;gap:8px;margin-top:8px;color:var(--muted)}.more button{height:28px;border:1px solid #aab5b9;border-radius:2px;background:#fff;color:var(--ink);padding:0 10px}
+.scroll{overflow:auto;max-height:620px;margin-top:9px;border:1px solid #bcc6c9;background:#fff}table{border-collapse:collapse;width:100%;min-width:820px}th,td{text-align:left;vertical-align:top;padding:6px 10px;border:solid var(--line);border-width:0 1px 1px 0}tr>:last-child{border-right:0}tbody tr:last-child td{border-bottom:0}th{background:var(--head);font-weight:600;white-space:nowrap;position:sticky;top:0}td{max-width:38ch;overflow-wrap:break-word}th.expected{background:#dcece2}th.actual{background:#f6dfdc}td.expected{background:#f5faf7}td.actual{background:#fdf6f5}
+.v{font-family:var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}td.actual .v{color:#8c1d17;font-weight:600}.space{background:#f2c14e;outline:1px solid #c08a12}.absent{font-style:italic;color:var(--muted)}.pairs{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 10px}.pairs dt{color:var(--muted)}
+.config{margin-top:12px}.config summary{width:fit-content;color:var(--link)}.config pre{margin:6px 0 0;padding:10px 12px;background:#f6f8f8;border:1px solid var(--line);font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.empty{padding:18px 14px;color:var(--muted)}footer{padding-block:14px 30px;color:var(--muted);overflow-wrap:anywhere}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.js-only{display:none}.enhanced .js-only{display:flex}.enhanced .tools{display:block}
+@media(max-width:1000px){.columns,.check>summary{grid-template-columns:14px 96px minmax(0,1fr) 70px}.columns>:nth-child(4),.columns>:nth-child(6),.check>summary>:nth-child(4),.check>summary>:nth-child(6){display:none}.detail{padding-left:16px}}
+@media(max-width:760px){.wrap{padding-inline:14px}.overview{grid-template-columns:minmax(0,1fr)}.overview section+section{border-left:0;border-top:1px solid var(--line)}.top span{display:none}.facts{gap:4px 20px}.tools output{margin-left:0}.tools h2{width:100%}.tools input{flex:1 1 140px;width:auto}.tools .wide{display:none}.columns,.check>summary{gap:9px;padding-inline:10px;grid-template-columns:10px 82px minmax(0,1fr) 58px}}
+@media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tools,.top nav{display:none!important}.check>summary,tr{break-inside:avoid}.wrap{padding-inline:0}}
 </style>
 </head>
 
 
 
 
+
+
+
 <body>
 <header>
-<div class="top"><div class="wrap flex">
-  <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>ETL Verify <small>Validation report</small></div>
-  <nav class="actions" aria-label="Report exports"><a href="summary.json">Run JSON</a><a class="primary" href="mismatches.csv" download>Export CSV <span aria-hidden="true">↓</span></a></nav>
-</div></div>
-<div class="hero"><div class="wrap">
-  <div class="intro"><span class="state "><i class="dot"></i>Review required</span>
-    <h1>Customer load review · Demo</h1><div class="meta"><time datetime="2026-12-19T16:10:08.110449+00:00">19 Dec 2026 · 16:10:08 UTC</time><span><b>0.01 s</b> elapsed</span></div>
-  </div>
-  <div class="outcome"><div class="ring" style="--p:47.61904761904762%;--f:100.0%;--e:100.0%"><div class="ring-label"><strong>48%</strong>passed</div></div>
-    <ul class="legend" aria-label="Result counts"><li><i class="dot passed"></i>Passed <b>10</b></li><li><i class="dot failed"></i>Failed <b>11</b></li><li><i class="dot error"></i>Error <b>0</b></li><li><i class="dot skipped"></i>Skipped <b>0</b></li></ul>
-  </div>
+<div class="top"><div class="wrap"><b>ETL Verify</b><span>Validation report</span>
+<nav aria-label="Report exports"><a href="mismatches.csv" download>Export CSV</a><a href="summary.json">Export JSON</a></nav></div></div>
+<div class="title"><div class="wrap">
+<h1>Customer load review · Demo</h1>
+<p class="verdict failed"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span><span><strong>Review required</strong>: 11 of 21 checks found problems</span></p>
+<dl class="facts"><div><dt>Started</dt><dd><time datetime="2026-12-19T18:17:43.637816+00:00">19 Dec 2026, 18:17:43 UTC</time></dd></div><div><dt>Duration</dt><dd>0.02 s</dd></div><div><dt>Run</dt><dd>20261219T181743Z-5db5ace76b</dd></div></dl>
 </div></div>
 </header>
-<main class="wrap"><div class="layout">
-<aside class="side panel"><div class="eyebrow">Mismatch findings</div><div class="big">16</div><div class="sub">Across 11 of 21 results</div>
-<h3>Most findings</h3><div class="ranks"><a class="rank" href="#result-6"><div class="rank-line"><span>Customer detail</span><b>4</b></div><div class="track"><i style="width:100.0%"></i></div></a><a class="rank" href="#result-16"><div class="rank-line"><span>Current segment</span><b>3</b></div><div class="track"><i style="width:75.0%"></i></div></a><a class="rank" href="#result-4"><div class="rank-line"><span>Target contract</span><b>1</b></div><div class="track"><i style="width:25.0%"></i></div></a><a class="rank" href="#result-5"><div class="rank-line"><span>Schema parity</span><b>1</b></div><div class="track"><i style="width:25.0%"></i></div></a><a class="rank" href="#result-9"><div class="rank-line"><span>Segment domain</span><b>1</b></div><div class="track"><i style="width:25.0%"></i></div></a></div>
-<p class="foot">HTML shows up to 2 findings per check. <a href="mismatches.csv" download>Download all findings</a></p></aside>
-<section class="results panel" aria-labelledby="results-heading">
-<div class="section-title"><h2 id="results-heading">Validation results</h2><output id="visible-count" aria-live="polite">21 of 21 results</output></div>
-<div class="filters js-only"><label class="sr" for="search">Search checks by name, type or table</label><input id="search" type="search" placeholder="Search check or table…">
-<label class="sr" for="filter">Result status</label><select id="filter"><option value="">All statuses</option><option value="failed">Failed (11)</option><option value="error">Error (0)</option><option value="skipped">Skipped (0)</option><option value="passed">Passed (10)</option></select><button class="clear" id="clear" type="button" hidden>Clear</button></div>
+<main>
+<div class="wrap"><div class="overview">
+<section aria-labelledby="by-status"><h2 id="by-status">Checks: 21</h2>
+<button type="button" class="line failed" data-status="failed" aria-pressed="false"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span><span class="name">Failed</span><b>11</b><span class="gauge"><i style="width:52.38095238095238%"></i></span></button><button type="button" class="line passed" data-status="passed" aria-pressed="false"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span><span class="name">Passed</span><b>10</b><span class="gauge"><i style="width:47.61904761904762%"></i></span></button></section>
+<section aria-labelledby="by-type"><h2 id="by-type">Findings: 16</h2>
+<button type="button" class="line missing" data-tone="missing" aria-pressed="false"><i class="swatch" aria-hidden="true"></i><span class="name">Missing or empty</span><b>3</b><span class="gauge"><i style="width:18.75%"></i></span></button><button type="button" class="line extra" data-tone="extra" aria-pressed="false"><i class="swatch" aria-hidden="true"></i><span class="name">Extra</span><b>2</b><span class="gauge"><i style="width:12.5%"></i></span></button><button type="button" class="line repeated" data-tone="repeated" aria-pressed="false"><i class="swatch" aria-hidden="true"></i><span class="name">Duplicate or history</span><b>1</b><span class="gauge"><i style="width:6.25%"></i></span></button><button type="button" class="line wrong" data-tone="wrong" aria-pressed="false"><i class="swatch" aria-hidden="true"></i><span class="name">Different or invalid</span><b>10</b><span class="gauge"><i style="width:62.5%"></i></span></button></section>
+<section aria-labelledby="by-check"><h2 id="by-check">Most findings</h2>
+<a class="line rank failed" href="#result-6" title="Customer detail, incoming → dimension"><span class="name">Customer detail</span><b>4</b><span class="gauge"><i style="width:100.0%"></i></span></a><a class="line rank failed" href="#result-16" title="Current segment, incoming → dimension"><span class="name">Current segment</span><b>3</b><span class="gauge"><i style="width:75.0%"></i></span></a><a class="line rank failed" href="#result-4" title="Target contract, dimension"><span class="name">Target contract</span><b>1</b><span class="gauge"><i style="width:25.0%"></i></span></a><a class="line rank failed" href="#result-5" title="Schema parity, incoming → dimension"><span class="name">Schema parity</span><b>1</b><span class="gauge"><i style="width:25.0%"></i></span></a><a class="line rank failed" href="#result-9" title="Segment domain, dimension"><span class="name">Segment domain</span><b>1</b><span class="gauge"><i style="width:25.0%"></i></span></a></section>
+</div></div>
+<div class="tools js-only"><div class="wrap js-only"><h2>Results</h2>
+<label class="sr" for="search">Search checks by name, type or table</label><input id="search" type="search" placeholder="Search check or table">
+<label class="sr" for="filter">Result status</label><select id="filter"><option value="">All statuses</option><option value="failed">Failed</option><option value="passed">Passed</option></select>
+<button class="wide" id="expand" type="button">Expand all</button><button class="wide" id="collapse" type="button">Collapse all</button><button id="clear" type="button" hidden>Clear filters</button><output id="visible-count" aria-live="polite">21 of 21 checks</output></div></div>
+<div class="wrap"><div class="results">
+<div class="columns" aria-hidden="true"><span></span><span>Status</span><span>Check</span><span>Tables</span><span class="num">Findings</span><span class="num">Time</span></div>
 <p id="empty" class="empty" hidden>No checks match these filters.</p>
-<details id="result-6" class="check" data-status="failed" data-search="customer_detail Customer detail row_compare row compare incoming → dimension" open>
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Customer detail</strong><span class="kind">row compare · incoming → dimension</span></span><span class="count">4 findings</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.003 s</span><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Changed cells <b>2</b></span><span>Changed rows <b>2</b></span><span>Matching rows <b>1</b></span><span>Source-only rows <b>1</b></span><span>Target-only rows <b>1</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Changed value <b>2</b></span><span>Missing target row <b>1</b></span><span>Target-only row <b>1</b></span></div><p class="sample">Showing 2 of 4 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for customer_detail"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Changed value</td><td>{&#34;customer_id&#34;: 11}</td><td>balance</td><td>&#34;12.30&#34;</td><td>&#34;-2.30&#34;</td></tr><tr><td>Changed value</td><td>{&#34;customer_id&#34;: 12}</td><td>segment</td><td>Business</td><td>Wholesale</td></tr></tbody></table></div>
+<details id="result-6" class="check failed" data-status="failed" data-tones="wrong missing extra" data-search="customer_detail Customer detail row_compare row compare incoming → dimension" open>
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Customer detail</strong><span class="kind">row compare</span></span><span>incoming → dimension</span><span class="num"><b>4</b><span class="sr"> findings</span></span><span class="num zero">0.011 s</span></summary>
+<div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Changed cells <b>2</b></span><span>Changed rows <b>2</b></span><span>Matching rows <b>1</b></span><span>Source-only rows <b>1</b></span><span>Target-only rows <b>1</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed value" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed value: 2</button><button type="button" class="tag filter missing" data-issue="Missing target row" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Missing target row: 1</button><button type="button" class="tag filter extra" data-issue="Target-only row" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Target-only row: 1</button></div>
+<div class="worst"><h3>Columns with the most mismatches</h3><button type="button" class="line failed" data-column="balance" aria-pressed="false"><span class="name">balance</span><b>1</b><span class="gauge"><i style="width:100.0%"></i></span></button><button type="button" class="line failed" data-column="segment" aria-pressed="false"><span class="name">segment</span><b>1</b><span class="gauge"><i style="width:100.0%"></i></span></button></div>
+<p class="sample">Showing 4 of 4 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for customer_detail"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Changed value" data-column="balance"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Changed value</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">11</span></dd></dl></td><td><span class="v">balance</span></td><td class="expected"><span class="v">12.30</span></td><td class="actual"><span class="v">-2.30</span></td></tr>
+<tr data-issue="Changed value" data-column="segment"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Changed value</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">12</span></dd></dl></td><td><span class="v">segment</span></td><td class="expected"><span class="v">Business</span></td><td class="actual"><span class="v">Wholesale</span></td></tr>
+<tr data-issue="Missing target row" data-column=""><td><span class="tag missing"><i class="swatch" aria-hidden="true"></i>Missing target row</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">14</span></dd></dl></td><td></td><td class="expected"><dl class="pairs"><dt>customer_id</dt><dd><span class="v">14</span></dd><dt>segment</dt><dd><span class="v">Retail</span></dd><dt>balance</dt><dd><span class="v">17.34</span></dd></dl></td><td class="actual"><span class="absent">not present</span></td></tr>
+<tr data-issue="Target-only row" data-column=""><td><span class="tag extra"><i class="swatch" aria-hidden="true"></i>Target-only row</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">15</span></dd></dl></td><td></td><td class="expected"><span class="absent">not present</span></td><td class="actual"><dl class="pairs"><dt>customer_id</dt><dd><span class="v">15</span></dd><dt>segment</dt><dd><span class="v">Retail</span></dd><dt>balance</dt><dd><span class="v">44.90</span></dd></dl></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;source&#34;: &#34;incoming&#34;,
   &#34;target&#34;: &#34;dimension&#34;,
@@ -62,11 +89,19 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
     &#34;segment&#34;,
     &#34;balance&#34;
   ]
-}</pre></details></div></details><details id="result-16" class="check" data-status="failed" data-search="current_segment Current segment scd1 scd1 incoming → dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Current segment</strong><span class="kind">scd1 · incoming → dimension</span></span><span class="count">3 findings</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.001 s</span><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Matching rows <b>2</b></span><span>Changed cells <b>1</b></span><span>Changed rows <b>1</b></span><span>Source-only rows <b>1</b></span><span>Target-only rows <b>1</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Changed value <b>1</b></span><span>Missing target row <b>1</b></span><span>Target-only row <b>1</b></span></div><p class="sample">Showing 2 of 3 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for current_segment"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Changed value</td><td>{&#34;customer_id&#34;: 12}</td><td>segment</td><td>Business</td><td>Wholesale</td></tr><tr><td>Missing target row</td><td>{&#34;customer_id&#34;: 14}</td><td></td><td>{&#34;customer_id&#34;: 14, &#34;segment&#34;: &#34;Retail&#34;}</td><td>null</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-16" class="check failed" data-status="failed" data-tones="wrong missing extra" data-search="current_segment Current segment scd1 scd1 incoming → dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Current segment</strong><span class="kind">scd1</span></span><span>incoming → dimension</span><span class="num"><b>3</b><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
+<div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Matching rows <b>2</b></span><span>Changed cells <b>1</b></span><span>Changed rows <b>1</b></span><span>Source-only rows <b>1</b></span><span>Target-only rows <b>1</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed value" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed value: 1</button><button type="button" class="tag filter missing" data-issue="Missing target row" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Missing target row: 1</button><button type="button" class="tag filter extra" data-issue="Target-only row" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Target-only row: 1</button></div>
+<div class="worst"><h3>Columns with the most mismatches</h3><button type="button" class="line failed" data-column="segment" aria-pressed="false"><span class="name">segment</span><b>1</b><span class="gauge"><i style="width:100.0%"></i></span></button></div>
+<p class="sample">Showing 3 of 3 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for current_segment"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Changed value" data-column="segment"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Changed value</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">12</span></dd></dl></td><td><span class="v">segment</span></td><td class="expected"><span class="v">Business</span></td><td class="actual"><span class="v">Wholesale</span></td></tr>
+<tr data-issue="Missing target row" data-column=""><td><span class="tag missing"><i class="swatch" aria-hidden="true"></i>Missing target row</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">14</span></dd></dl></td><td></td><td class="expected"><dl class="pairs"><dt>customer_id</dt><dd><span class="v">14</span></dd><dt>segment</dt><dd><span class="v">Retail</span></dd></dl></td><td class="actual"><span class="absent">not present</span></td></tr>
+<tr data-issue="Target-only row" data-column=""><td><span class="tag extra"><i class="swatch" aria-hidden="true"></i>Target-only row</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">15</span></dd></dl></td><td></td><td class="expected"><span class="absent">not present</span></td><td class="actual"><dl class="pairs"><dt>customer_id</dt><dd><span class="v">15</span></dd><dt>segment</dt><dd><span class="v">Retail</span></dd></dl></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;source&#34;: &#34;incoming&#34;,
   &#34;target&#34;: &#34;dimension&#34;,
@@ -77,11 +112,17 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
   &#34;columns&#34;: [
     &#34;segment&#34;
   ]
-}</pre></details></div></details><details id="result-4" class="check" data-status="failed" data-search="target_contract Target contract schema_validate schema validate dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Target contract</strong><span class="kind">schema validate · dimension</span></span><span class="count">1 finding</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Actual columns <b>5</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Changed metadata <b>1</b></span></div><p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for target_contract"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Changed metadata</td><td>segment</td><td>max_length</td><td>40</td><td>60</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-4" class="check failed" data-status="failed" data-tones="wrong" data-search="target_contract Target contract schema_validate schema validate dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Target contract</strong><span class="kind">schema validate</span></span><span>dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Actual columns <b>5</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed metadata" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed metadata: 1</button></div>
+
+<p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for target_contract"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Changed metadata" data-column="max_length"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Changed metadata</span></td><td><span class="v">segment</span></td><td><span class="v">max_length</span></td><td class="expected"><span class="v">40</span></td><td class="actual"><span class="v">60</span></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;table&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;schema_validate&#34;,
@@ -96,11 +137,17 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
     }
   },
   &#34;allow_extra&#34;: true
-}</pre></details></div></details><details id="result-5" class="check" data-status="failed" data-search="schema_parity Schema parity schema_compare schema compare incoming → dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Schema parity</strong><span class="kind">schema compare · incoming → dimension</span></span><span class="count">1 finding</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Actual columns <b>5</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Changed metadata <b>1</b></span></div><p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for schema_parity"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Changed metadata</td><td>segment</td><td>max_length</td><td>40</td><td>60</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-5" class="check failed" data-status="failed" data-tones="wrong" data-search="schema_parity Schema parity schema_compare schema compare incoming → dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Schema parity</strong><span class="kind">schema compare</span></span><span>incoming → dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Actual columns <b>5</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed metadata" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed metadata: 1</button></div>
+
+<p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for schema_parity"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Changed metadata" data-column="max_length"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Changed metadata</span></td><td><span class="v">segment</span></td><td><span class="v">max_length</span></td><td class="expected"><span class="v">40</span></td><td class="actual"><span class="v">60</span></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;source&#34;: &#34;incoming&#34;,
   &#34;target&#34;: &#34;dimension&#34;,
@@ -112,11 +159,17 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
     &#34;scale&#34;,
     &#34;nullable&#34;
   ]
-}</pre></details></div></details><details id="result-9" class="check" data-status="failed" data-search="segment_domain Segment domain allowed_values allowed values dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Segment domain</strong><span class="kind">allowed values · dimension</span></span><span class="count">1 finding</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Rows <b>4</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Outside allowed values <b>1</b></span></div><p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for segment_domain"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Outside allowed values</td><td>{&#34;customer_id&#34;: 12}</td><td>segment</td><td>[&#34;Retail&#34;, &#34;Business&#34;]</td><td>Wholesale</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-9" class="check failed" data-status="failed" data-tones="wrong" data-search="segment_domain Segment domain allowed_values allowed values dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Segment domain</strong><span class="kind">allowed values</span></span><span>dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Outside allowed values" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Outside allowed values: 1</button></div>
+
+<p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for segment_domain"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Outside allowed values" data-column="segment"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Outside allowed values</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">12</span></dd></dl></td><td><span class="v">segment</span></td><td class="expected"><span class="v">Retail, Business</span></td><td class="actual"><span class="v">Wholesale</span></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;table&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;allowed_values&#34;,
@@ -125,21 +178,33 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
     &#34;Retail&#34;,
     &#34;Business&#34;
   ]
-}</pre></details></div></details><details id="result-10" class="check" data-status="failed" data-search="nonnegative nonnegative range range dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>nonnegative</strong><span class="kind">range · dimension</span></span><span class="count">1 finding</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Rows <b>4</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Outside range <b>1</b></span></div><p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for nonnegative"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Outside range</td><td>{&#34;customer_id&#34;: 11}</td><td>balance</td><td>[0, null]</td><td>&#34;-2.30&#34;</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-10" class="check failed" data-status="failed" data-tones="wrong" data-search="nonnegative nonnegative range range dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>nonnegative</strong><span class="kind">range</span></span><span>dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Outside range" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Outside range: 1</button></div>
+
+<p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for nonnegative"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Outside range" data-column="balance"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Outside range</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">11</span></dd></dl></td><td><span class="v">balance</span></td><td class="expected"><span class="v">at least 0</span></td><td class="actual"><span class="v">-2.30</span></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;table&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;range&#34;,
   &#34;column&#34;: &#34;balance&#34;,
   &#34;minimum&#34;: 0
-}</pre></details></div></details><details id="result-13" class="check" data-status="failed" data-search="customer_reference Customer reference reference reference incoming → dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Customer reference</strong><span class="kind">reference · incoming → dimension</span></span><span class="count">1 finding</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.001 s</span><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Missing reference keys <b>1</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Missing referenced key <b>1</b></span></div><p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for customer_reference"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Missing referenced key</td><td>{&#34;customer_id&#34;: 14}</td><td>references</td><td>dimension</td><td>{&#34;source_rows&#34;: 1}</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-13" class="check failed" data-status="failed" data-tones="missing" data-search="customer_reference Customer reference reference reference incoming → dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Customer reference</strong><span class="kind">reference</span></span><span>incoming → dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.002 s</span></summary>
+<div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Missing reference keys <b>1</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter missing" data-issue="Missing referenced key" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Missing referenced key: 1</button></div>
+
+<p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for customer_reference"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Missing referenced key" data-column="references"><td><span class="tag missing"><i class="swatch" aria-hidden="true"></i>Missing referenced key</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">14</span></dd></dl></td><td><span class="v">references</span></td><td class="expected"><span class="v">dimension</span></td><td class="actual"><dl class="pairs"><dt>source_rows</dt><dd><span class="v">1</span></dd></dl></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;source&#34;: &#34;incoming&#34;,
   &#34;target&#34;: &#34;dimension&#34;,
@@ -147,22 +212,34 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
   &#34;key&#34;: [
     &#34;customer_id&#34;
   ]
-}</pre></details></div></details><details id="result-14" class="check" data-status="failed" data-search="balance_control Balance control sum_compare sum compare incoming → dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Balance control</strong><span class="kind">sum compare · incoming → dimension</span></span><span class="count">1 finding</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Source sum <b>&#34;128.54&#34;</b></span><span>Target sum <b>&#34;141.50&#34;</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Control total differs <b>1</b></span></div><p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for balance_control"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Control total differs</td><td>null</td><td>balance</td><td>&#34;128.54&#34;</td><td>&#34;141.50&#34;</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-14" class="check failed" data-status="failed" data-tones="wrong" data-search="balance_control Balance control sum_compare sum compare incoming → dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Balance control</strong><span class="kind">sum compare</span></span><span>incoming → dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Source sum <b>128.54</b></span><span>Target sum <b>141.50</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Control total differs" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Control total differs: 1</button></div>
+
+<p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for balance_control"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Control total differs" data-column="balance"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Control total differs</span></td><td></td><td><span class="v">balance</span></td><td class="expected"><span class="v">128.54</span></td><td class="actual"><span class="v">141.50</span></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;source&#34;: &#34;incoming&#34;,
   &#34;target&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;sum_compare&#34;,
   &#34;column&#34;: &#34;balance&#34;,
   &#34;tolerance&#34;: 0.01
-}</pre></details></div></details><details id="result-15" class="check" data-status="failed" data-search="original_region Original region scd0 scd0 original → dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Original region</strong><span class="kind">scd0 · original → dimension</span></span><span class="count">1 finding</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.001 s</span><span>Source rows <b>2</b></span><span>Target rows <b>4</b></span><span>Changed cells <b>1</b></span><span>Changed rows <b>1</b></span><span>Matching rows <b>1</b></span><span>Target-only rows <b>2</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Changed value <b>1</b></span></div><p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for original_region"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Changed value</td><td>{&#34;customer_id&#34;: 11}</td><td>region</td><td>GB</td><td>US</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-15" class="check failed" data-status="failed" data-tones="wrong" data-search="original_region Original region scd0 scd0 original → dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Original region</strong><span class="kind">scd0</span></span><span>original → dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
+<div class="detail"><div class="metrics"><span>Source rows <b>2</b></span><span>Target rows <b>4</b></span><span>Changed cells <b>1</b></span><span>Changed rows <b>1</b></span><span>Matching rows <b>1</b></span><span>Target-only rows <b>2</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed value" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed value: 1</button></div>
+<div class="worst"><h3>Columns with the most mismatches</h3><button type="button" class="line failed" data-column="region" aria-pressed="false"><span class="name">region</span><b>1</b><span class="gauge"><i style="width:100.0%"></i></span></button></div>
+<p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for original_region"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Changed value" data-column="region"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Changed value</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">11</span></dd></dl></td><td><span class="v">region</span></td><td class="expected"><span class="v">GB</span></td><td class="actual"><span class="v">US</span></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;source&#34;: &#34;original&#34;,
   &#34;target&#34;: &#34;dimension&#34;,
@@ -173,11 +250,17 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
   &#34;columns&#34;: [
     &#34;region&#34;
   ]
-}</pre></details></div></details><details id="result-17" class="check" data-status="failed" data-search="effective_history Effective history scd2 scd2 history" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Effective history</strong><span class="kind">scd2 · history</span></span><span class="count">1 finding</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.001 s</span><span>Versions <b>2</b></span></div>
-<div class="issues" aria-label="Finding types"><span>Overlapping versions <b>1</b></span></div><p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for effective_history"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Overlapping versions</td><td>{&#34;customer_id&#34;: 11, &#34;valid_from&#34;: &#34;2025-04-01&#34;}</td><td>valid_from</td><td>disjoint periods</td><td>2025-04-01</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-17" class="check failed" data-status="failed" data-tones="repeated" data-search="effective_history Effective history scd2 scd2 history" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Effective history</strong><span class="kind">scd2</span></span><span>history</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
+<div class="detail"><div class="metrics"><span>Versions <b>2</b></span></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter repeated" data-issue="Overlapping versions" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Overlapping versions: 1</button></div>
+
+<p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for effective_history"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Overlapping versions" data-column="valid_from"><td><span class="tag repeated"><i class="swatch" aria-hidden="true"></i>Overlapping versions</span></td><td><dl class="pairs"><dt>customer_id</dt><dd><span class="v">11</span></dd><dt>valid_from</dt><dd><span class="v">2025-04-01</span></dd></dl></td><td><span class="v">valid_from</span></td><td class="expected"><span class="v">disjoint periods</span></td><td class="actual"><span class="v">2025-04-01</span></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;table&#34;: &#34;history&#34;,
   &#34;kind&#34;: &#34;scd2&#34;,
@@ -188,42 +271,64 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
   &#34;end&#34;: &#34;valid_to&#34;,
   &#34;current&#34;: &#34;is_current&#34;,
   &#34;contiguous&#34;: true
-}</pre></details></div></details><details id="result-18" class="check" data-status="failed" data-search="trusted_constraints Trusted constraints constraint_health constraint health dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Trusted constraints</strong><span class="kind">constraint health · dimension</span></span><span class="count">1 finding</span><span class="pill failed">Failed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span></div>
-<div class="issues" aria-label="Finding types"><span>Unhealthy database object <b>1</b></span></div><p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
-<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for trusted_constraints"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Field</th><th scope="col">Expected / source</th><th scope="col">Actual / target</th></tr></thead><tbody><tr><td>Unhealthy database object</td><td>CK_DimCustomer_Balance</td><td>constraint_health</td><td>enabled and trusted</td><td>{&#34;name&#34;: &#34;CK_DimCustomer_Balance&#34;, &#34;disabled&#34;: false, &#34;untrusted&#34;: true}</td></tr></tbody></table></div>
+}</pre></details></div></details>
+<details id="result-18" class="check failed" data-status="failed" data-tones="wrong" data-search="trusted_constraints Trusted constraints constraint_health constraint health dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Trusted constraints</strong><span class="kind">constraint health</span></span><span>dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"></div>
+
+<div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Unhealthy database object" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Unhealthy database object: 1</button></div>
+
+<p class="sample">Showing 1 of 1 findings. <a href="mismatches.csv" download>Full mismatch CSV</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Mismatch evidence for trusted_constraints"><table><thead><tr><th scope="col">Finding</th><th scope="col">Key</th><th scope="col">Column</th><th scope="col" class="expected">Expected (source)</th><th scope="col" class="actual">Actual (target)</th></tr></thead><tbody>
+<tr data-issue="Unhealthy database object" data-column="constraint_health"><td><span class="tag wrong"><i class="swatch" aria-hidden="true"></i>Unhealthy database object</span></td><td><span class="v">CK_DimCustomer_Balance</span></td><td><span class="v">constraint_health</span></td><td class="expected"><span class="v">enabled and trusted</span></td><td class="actual"><dl class="pairs"><dt>name</dt><dd><span class="v">CK_DimCustomer_Balance</span></dd><dt>disabled</dt><dd><span class="v">false</span></dd><dt>untrusted</dt><dd><span class="v">true</span></dd></dl></td></tr>
+</tbody></table></div><div class="more js-only"><span aria-live="polite"></span><button type="button" data-step="50">Show 50 more</button><button type="button" data-step="all">Show all</button></div>
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;table&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;constraint_health&#34;
-}</pre></details></div></details><details id="result-1" class="check" data-status="passed" data-search="connectivity connectivity connection connection warehouse" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>connectivity</strong><span class="kind">connection · warehouse</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Database <b>Warehouse (demo)</b></span></div>
+}</pre></details></div></details>
+<details id="result-1" class="check passed" data-status="passed" data-tones="" data-search="connectivity connectivity connection connection warehouse" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>connectivity</strong><span class="kind">connection</span></span><span>warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Database <b>Warehouse (demo)</b></span></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;kind&#34;: &#34;connection&#34;,
   &#34;connection&#34;: &#34;warehouse&#34;
-}</pre></details></div></details><details id="result-2" class="check" data-status="passed" data-search="incoming_volume Incoming volume row_count row count incoming" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Incoming volume</strong><span class="kind">row count · incoming</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Rows <b>4</b></span></div>
+}</pre></details></div></details>
+<details id="result-2" class="check passed" data-status="passed" data-tones="" data-search="incoming_volume Incoming volume row_count row count incoming" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Incoming volume</strong><span class="kind">row count</span></span><span>incoming</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;table&#34;: &#34;incoming&#34;,
   &#34;kind&#34;: &#34;row_count&#34;
-}</pre></details></div></details><details id="result-3" class="check" data-status="passed" data-search="load_balance Load balance count_compare count compare incoming → dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Load balance</strong><span class="kind">count compare · incoming → dimension</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span></div>
+}</pre></details></div></details>
+<details id="result-3" class="check passed" data-status="passed" data-tones="" data-search="load_balance Load balance count_compare count compare incoming → dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Load balance</strong><span class="kind">count compare</span></span><span>incoming → dimension</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;source&#34;: &#34;incoming&#34;,
   &#34;target&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;count_compare&#34;
-}</pre></details></div></details><details id="result-7" class="check" data-status="passed" data-search="populated populated not_null not null incoming" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>populated</strong><span class="kind">not null · incoming</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Rows <b>4</b></span></div>
+}</pre></details></div></details>
+<details id="result-7" class="check passed" data-status="passed" data-tones="" data-search="populated populated not_null not null incoming" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>populated</strong><span class="kind">not null</span></span><span>incoming</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
@@ -233,9 +338,13 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
     &#34;customer_id&#34;,
     &#34;segment&#34;
   ]
-}</pre></details></div></details><details id="result-8" class="check" data-status="passed" data-search="unique_customer Unique customer unique unique dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Unique customer</strong><span class="kind">unique · dimension</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.001 s</span><span>Rows <b>4</b></span></div>
+}</pre></details></div></details>
+<details id="result-8" class="check passed" data-status="passed" data-tones="" data-search="unique_customer Unique customer unique unique dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Unique customer</strong><span class="kind">unique</span></span><span>dimension</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
+<div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
@@ -244,9 +353,13 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
   &#34;columns&#34;: [
     &#34;customer_id&#34;
   ]
-}</pre></details></div></details><details id="result-11" class="check" data-status="passed" data-search="region_format Region format pattern pattern incoming" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Region format</strong><span class="kind">pattern · incoming</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Rows <b>4</b></span></div>
+}</pre></details></div></details>
+<details id="result-11" class="check passed" data-status="passed" data-tones="" data-search="region_format Region format pattern pattern incoming" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Region format</strong><span class="kind">pattern</span></span><span>incoming</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
@@ -254,9 +367,13 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
   &#34;kind&#34;: &#34;pattern&#34;,
   &#34;column&#34;: &#34;region&#34;,
   &#34;regex&#34;: &#34;^[A-Z]{2}$&#34;
-}</pre></details></div></details><details id="result-12" class="check" data-status="passed" data-search="recent_delivery Recent delivery freshness freshness incoming" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Recent delivery</strong><span class="kind">freshness · incoming</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Rows <b>4</b></span><span>Newest value <b>2026-12-19T15:10:08.110229+00:00</b></span></div>
+}</pre></details></div></details>
+<details id="result-12" class="check passed" data-status="passed" data-tones="" data-search="recent_delivery Recent delivery freshness freshness incoming" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Recent delivery</strong><span class="kind">freshness</span></span><span>incoming</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Rows <b>4</b></span><span>Newest value <b>2026-12-19T17:17:43.634678+00:00</b></span></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
@@ -264,26 +381,38 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
   &#34;kind&#34;: &#34;freshness&#34;,
   &#34;column&#34;: &#34;loaded_at&#34;,
   &#34;max_age_hours&#34;: 24
-}</pre></details></div></details><details id="result-19" class="check" data-status="passed" data-search="active_indexes Active indexes index_health index health dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Active indexes</strong><span class="kind">index health · dimension</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span></div>
+}</pre></details></div></details>
+<details id="result-19" class="check passed" data-status="passed" data-tones="" data-search="active_indexes Active indexes index_health index health dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Active indexes</strong><span class="kind">index health</span></span><span>dimension</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;table&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;index_health&#34;
-}</pre></details></div></details><details id="result-20" class="check" data-status="passed" data-search="object_parity Object parity catalog_compare catalog compare incoming → dimension" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Object parity</strong><span class="kind">catalog compare · incoming → dimension</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Catalog entries <b>1</b></span></div>
+}</pre></details></div></details>
+<details id="result-20" class="check passed" data-status="passed" data-tones="" data-search="object_parity Object parity catalog_compare catalog compare incoming → dimension" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Object parity</strong><span class="kind">catalog compare</span></span><span>incoming → dimension</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Catalog entries <b>1</b></span></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
   &#34;source&#34;: &#34;incoming&#34;,
   &#34;target&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;catalog_compare&#34;
-}</pre></details></div></details><details id="result-21" class="check" data-status="passed" data-search="business_exceptions Business exceptions no_rows no rows exceptions" >
-<summary class="check-head"><span class="chev" aria-hidden="true"></span><span class="label"><strong>Business exceptions</strong><span class="kind">no rows · exceptions</span></span><span class="pill passed">Passed</span></summary>
-<div class="detail"><div class="metrics"><span>0.000 s</span><span>Rows <b>0</b></span></div>
+}</pre></details></div></details>
+<details id="result-21" class="check passed" data-status="passed" data-tones="" data-search="business_exceptions Business exceptions no_rows no rows exceptions" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Business exceptions</strong><span class="kind">no rows</span></span><span>exceptions</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Rows <b>0</b></span></div>
+
+
+
 
 
 <details class="config"><summary>Check configuration</summary><pre>{
@@ -294,24 +423,31 @@ main.wrap{padding-block:26px}.layout{display:grid;grid-template-columns:minmax(2
     &#34;reason&#34;
   ]
 }</pre></details></div></details>
-</section></div><footer>Run ID <code>20261219T161008Z-595d818e91</code></footer></main>
+</div>
+<footer>This page shows up to 20 findings for each check. The CSV holds all of them.</footer></div>
+</main>
 <script>
 const search = document.querySelector('#search');
 const statusFilter = document.querySelector('#filter');
 const clearButton = document.querySelector('#clear');
 const results = Array.from(document.querySelectorAll('.check'));
+const lines = Array.from(document.querySelectorAll('button.line'));
+let tone = '';
 function filterResults() {
   const term = search.value.trim().toLowerCase();
   let count = 0;
   for (const row of results) {
-    row.hidden = !row.dataset.search.toLowerCase().includes(term) || Boolean(statusFilter.value && statusFilter.value !== row.dataset.status);
+    row.hidden = !row.dataset.search.toLowerCase().includes(term)
+      || Boolean(statusFilter.value && statusFilter.value !== row.dataset.status)
+      || Boolean(tone && !row.dataset.tones.split(' ').includes(tone));
     if (!row.hidden) count++;
   }
-  document.querySelector('#visible-count').textContent = count + ' of ' + results.length + ' results';
+  for (const line of lines) line.setAttribute('aria-pressed', String(line.dataset.status ? line.dataset.status === statusFilter.value : line.dataset.tone === tone));
+  document.querySelector('#visible-count').textContent = count + ' of ' + results.length + ' checks';
   document.querySelector('#empty').hidden = count !== 0;
-  clearButton.hidden = !(search.value || statusFilter.value);
+  clearButton.hidden = !(search.value || statusFilter.value || tone);
 }
-function clearFilters() { search.value = ''; statusFilter.value = ''; filterResults(); }
+function clearFilters() { search.value = ''; statusFilter.value = ''; tone = ''; filterResults(); }
 function reveal(id) {
   const row = document.getElementById(id);
   if (!row || !row.classList.contains('check')) return;
@@ -320,9 +456,39 @@ function reveal(id) {
   row.querySelector('summary').focus({preventScroll:true});
   row.scrollIntoView({block:'start'});
 }
+function openAll(open) { for (const row of results) if (!row.hidden) row.open = open; }
+// Findings of one check: a page of 50 at a time, filtered by problem or by column.
+for (const row of results) {
+  const body = row.querySelector('tbody');
+  const buttons = Array.from(row.querySelectorAll('[data-issue][aria-pressed],[data-column][aria-pressed]'));
+  if (!body) { for (const button of buttons) button.disabled = true; continue; }
+  const more = row.querySelector('.more');
+  const findings = Array.from(body.rows);
+  let limit = 50, active = null;
+  function page() {
+    const key = active && (active.dataset.issue ? 'issue' : 'column');
+    const found = active ? findings.filter(f => f.dataset[key] === active.dataset[key]) : findings;
+    const visible = new Set(found.slice(0, limit));
+    for (const f of findings) f.hidden = !visible.has(f);
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button === active));
+    more.querySelector('span').textContent = visible.size + ' of the ' + found.length + ' findings on this page' + (active ? ' for ' + active.dataset[key] : '');
+    for (const button of more.querySelectorAll('button')) button.hidden = visible.size === found.length;
+    more.hidden = !active && findings.length <= 50;
+  }
+  for (const button of buttons) button.addEventListener('click', () => { active = active === button ? null : button; limit = 50; page(); });
+  for (const button of more.querySelectorAll('button')) button.addEventListener('click', () => { limit = button.dataset.step === 'all' ? Infinity : limit + 50; page(); });
+  page();
+}
 search.addEventListener('input', filterResults);
 statusFilter.addEventListener('change', filterResults);
 clearButton.addEventListener('click', () => { clearFilters(); search.focus(); });
+document.querySelector('#expand').addEventListener('click', () => openAll(true));
+document.querySelector('#collapse').addEventListener('click', () => openAll(false));
+for (const line of lines) line.addEventListener('click', () => {
+  if (line.dataset.status) statusFilter.value = statusFilter.value === line.dataset.status ? '' : line.dataset.status;
+  else tone = tone === line.dataset.tone ? '' : line.dataset.tone;
+  filterResults();
+});
 for (const link of document.querySelectorAll('.rank')) link.addEventListener('click', () => reveal(link.hash.slice(1)));
 window.addEventListener('hashchange', () => reveal(location.hash.slice(1)));
 document.documentElement.classList.add('enhanced');
