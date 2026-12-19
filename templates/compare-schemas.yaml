@@ -2,8 +2,8 @@
 # Between staging and warehouse, or QA and production. Reads no rows.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate compare-schemas.yaml --list
-#   etl-audit run compare-schemas.yaml
+#   etl-verify validate compare-schemas.yaml --list
+#   etl-verify run compare-schemas.yaml
 name: Compare schemas
 server: SQLHOST
 database: Warehouse

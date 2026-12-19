@@ -1,108 +1,284 @@
-# ETL Audit
+<p align="center">
+  <img src="docs/images/banner.svg" alt="ETL Verify: check that your SQL Server data arrived complete and correct" width="100%">
+</p>
 
-A Python core and CLI for checking SQL Server loads, running SQL Agent prerequisites, and generating new test records from existing rows. Validation suites and data-generation plans accept YAML or JSON. Both publish a JSON Schema for editors and agents.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.9%2B-123743" alt="Python 3.9 or later">
+  <img src="https://img.shields.io/badge/Database-SQL%20Server-006d68" alt="SQL Server">
+  <img src="https://img.shields.io/badge/Validations-23-006d68" alt="23 validations">
+  <img src="https://img.shields.io/badge/Config-YAML%20%7C%20JSON-123743" alt="YAML or JSON">
+  <img src="https://img.shields.io/badge/Version-0.2.0-b4420e" alt="Version 0.2.0">
+</p>
 
-**Start with the [usage guide](USAGE.md).** It explains every validation with its settings, a command, an example and the meaning of its results. The [templates folder](templates/README.md) has one sample file for each validation.
+<p align="center">
+  <a href="#installation">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#validations">Validations</a> ·
+  <a href="#recipes">Recipes</a> ·
+  <a href="#reports">Reports</a> ·
+  <a href="#use-it-with-an-ai-agent">AI agent</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#change-or-extend-it">Extend</a> ·
+  <a href="#documentation">Docs</a>
+</p>
 
-The [capability and phase guide](CAPABILITIES.md) lists every implemented check, metadata field, report artifact, remaining verification step, and Phase 2 proposal.
+**ETL Verify is a command-line tool that tests data loads in Microsoft SQL Server.** It compares the source with the target, checks data quality, history and table design, and writes a report that shows every row that is wrong. You describe the checks in a command or a short YAML file. No Python is needed.
 
-[Complete validation suite](src/etl_audit/assets/customer-load.yaml) · [Windowed reconciliation](examples/windowed-reconciliation.yaml) · [Custom SQL in JSON](examples/custom-balances.json) · [Data generation plan](src/etl_audit/assets/sample-data.yaml) · [Sample HTML report](examples/report/index.html)
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Terminal recording: etl-verify finds tables, compares rows, runs four checks, refuses a DELETE and opens the report" width="100%">
+</p>
+<p align="center"><sub>Real output of the tool on invented sample data.</sub></p>
 
-## Install and try it
+<details>
+<summary><b>Contents</b></summary>
 
-From this directory, with Python 3.9 or later and pipx installed, run the following commands. The CLI runs from any working directory after installation.
+- [Why use it](#why-use-it)
+- [System requirements](#system-requirements)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Three ways to run checks](#three-ways-to-run-checks)
+- [Validations](#validations)
+- [Read-only SQL queries](#read-only-sql-queries)
+- [Recipes](#recipes)
+- [Configuration](#configuration)
+- [Reports](#reports)
+- [Use it with an AI agent](#use-it-with-an-ai-agent)
+- [Safety](#safety)
+- [Architecture](#architecture)
+- [Change or extend it](#change-or-extend-it)
+- [Command reference](#command-reference)
+- [Troubleshooting](#troubleshooting)
+- [Project status](#project-status)
+- [Documentation](#documentation)
 
-```console
+</details>
+
+## Why use it
+
+A load can finish without an error and still be wrong. Rows go missing, values change on the way, a customer appears twice, or history overlaps. Equal row counts hide all of this: in the example below both tables have four rows, but only customer 13 matches.
+
+<p align="center">
+  <img src="docs/images/row-comparison.svg" alt="A source and a target table compared row by row, with two changed values, one missing row and one extra row" width="100%">
+</p>
+
+| Instead of | You get |
+| --- | --- |
+| Writing the same comparison queries for every table | 23 ready validations that need only names |
+| "The counts match, so it is probably fine" | Every changed value, with its key, expected and actual value |
+| Screenshots and pasted query results | One HTML report, plus CSV and JSON |
+| Checks that live in someone's query window | A YAML file you can review, share and keep in Git |
+| Two queries and a spreadsheet for two servers | Source and target on different servers in one check |
+
+It also starts SQL Agent jobs and SSIS packages before the checks, creates test data, and takes snapshots that show what changed in a table's design.
+
+## System requirements
+
+| What | Requirement |
+| --- | --- |
+| Operating system | Windows 10, Windows 11 or Windows Server. It also installs on macOS and Linux, where Windows sign-in needs Kerberos |
+| Python | 3.9 or later |
+| Git | To download the tool. Or use **Code > Download ZIP** on GitHub |
+| Database driver | [Microsoft ODBC Driver 18 for SQL Server](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server). Microsoft lists the [supported Windows and SQL Server versions](https://learn.microsoft.com/en-us/sql/connect/odbc/windows/system-requirements-installation-and-driver-files) |
+| Database | SQL Server 2016 or later |
+| Network | Access to SQL Server, by default on TCP port 1433 |
+| Login | A Windows account or SQL login that can read the tables |
+| Disk space | Enough free space for a temporary copy of the compared columns. This matters only for large tables |
+
+Some features need more database permission:
+
+| To do this | The login needs |
+| --- | --- |
+| Compare data and check quality | `SELECT` on the tables |
+| Check schemas, indexes and constraints in full | `VIEW DEFINITION` |
+| Start SQL Agent jobs | Permission to start the job and read its history in `msdb` |
+| Start SSIS packages | Read and execute permission on the project, with Windows sign-in |
+| Insert test data | `SELECT` and `INSERT` on the table, in a test database |
+
+The demo and `validate` need only Python. No database, driver or login is involved.
+
+## Installation
+
+### Windows, step by step
+
+**1. Check Python.** If this shows no version, or one before 3.9, install it from [python.org](https://www.python.org/downloads/).
+
+```powershell
+py --version
+```
+
+**2. Install the ODBC driver.** Use the [Microsoft installer](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server), which needs administrator rights. Then check in PowerShell that it is listed:
+
+```powershell
+Get-OdbcDriver -Name "ODBC Driver 18 for SQL Server"
+```
+
+**3. Install pipx,** which keeps the tool separate from other Python programs. Then close the terminal and open a new one.
+
+```powershell
+py -m pip install --user pipx
+py -m pipx ensurepath
+```
+
+**4. Download and install ETL Verify.** The libraries it needs are installed with it.
+
+```powershell
+git clone https://github.com/afsarali273/etl-verify.git
+cd etl-verify
 pipx install .
-etl-audit --help
-etl-audit demo --output reports
 ```
 
-For development, create a virtual environment, activate it and run `python -m pip install -e .`. The same commands are available through `python -m etl_audit`. The offline demo uses synthetic customer data and intentionally exits with code 1.
-
-For live runs, install Microsoft ODBC Driver 18 for SQL Server on the execution machine. Set `server` and `database` in each connection. By default the adapter uses `Trusted_Connection=yes;Encrypt=yes;TrustServerCertificate=no` and the executing identity. [Configuration](#configure-everything-from-yaml-or-json) covers SQL logins and test servers with self-signed certificates. Windows uses the signed-in account or service account. Linux and macOS require a Kerberos ticket and a configured SQL Server service principal. The driver must trust the server certificate. Login and query timeouts are configurable per connection. [Microsoft integrated authentication guide](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/using-integrated-authentication)
-
-## Explore a database and draft checks
+**5. Check that it works.**
 
 ```console
-etl-audit connect SQLHOST Warehouse
-etl-audit tables customer
-etl-audit access stage.Customer dbo.DimCustomer
-etl-audit describe dbo.DimCustomer
-etl-audit profile dbo.DimCustomer --key customer_id valid_from
-etl-audit suggest stage.Customer dbo.DimCustomer customer.yaml
-etl-audit validate customer.yaml --list
-etl-audit run customer.yaml
+etl-verify --help
+etl-verify demo
 ```
 
-| Command | Result |
+The demo ends with "10 passed, 11 failed" and the path of a report. The failures are planted, so this is the right result.
+
+### Other ways to install
+
+<details>
+<summary><b>Without pipx</b></summary>
+
+Use a virtual environment. Activate it again in every new terminal. In PowerShell:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install .
+```
+
+In Command Prompt, activate it with `.venv\Scripts\activate.bat`.
+
+</details>
+
+<details>
+<summary><b>On a computer without internet access</b></summary>
+
+On a Windows computer with internet access and the same Python version, collect everything in one folder:
+
+```powershell
+py -m pip wheel . --wheel-dir wheels
+```
+
+Copy the `wheels` folder to the other computer, then install from it:
+
+```powershell
+py -m venv etl-verify-env
+etl-verify-env\Scripts\python -m pip install --no-index --find-links wheels etl-verify
+etl-verify-env\Scripts\etl-verify demo
+```
+
+Install the ODBC driver there too.
+
+</details>
+
+<details>
+<summary><b>macOS or Linux</b></summary>
+
+```bash
+git clone https://github.com/afsarali273/etl-verify.git
+cd etl-verify
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+```
+
+Install the [driver for macOS](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/install-microsoft-odbc-driver-sql-server-macos) or [Linux](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server). Sign in with a SQL login, or set up [Kerberos](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/using-integrated-authentication).
+
+</details>
+
+<details>
+<summary><b>Update or remove it</b></summary>
+
+Update, from the `etl-verify` folder:
+
+```powershell
+git pull
+pipx install . --force
+```
+
+If you installed the agent skill in a project, refresh it there with `etl-verify skill --install .claude/skills --force`.
+
+Remove:
+
+```powershell
+pipx uninstall etl-verify
+```
+
+Your check files, saved connections and reports stay where they are.
+
+</details>
+
+### If the installation fails
+
+| Problem | What to do |
 | --- | --- |
-| `connect SERVER DATABASE` | Tests the connection and saves it in `etl-audit.connections.yaml` in the current folder. Use `--name` to save several and `--no-test` to save without connecting. Windows sign-in is the default. For a SQL login give `--user` and `--password-env`, which names an environment variable; the password itself is never stored |
-| `access [TABLE ...]` | Server, database and login in use, read and write permissions on the named tables, and a warning when the login could delete data. Reads no table data |
-| `query SQL` | Runs one read-only `SELECT` and prints up to 20 rows. `--limit`, `--timeout` and `--params` change the defaults. Anything that changes data is refused |
-| `tables [SEARCH]` | Tables and views with approximate row counts. Search by part of a name, where spaces and underscores do not matter, or by a quoted pattern |
-| `jobs [SEARCH]`, `packages [SEARCH]` | SQL Agent jobs with their last result, and packages in the SSIS catalog. Starts nothing |
-| `describe TABLE` | Columns, types, primary, unique and foreign keys, plus guesses for business keys, SCD2 columns and load columns. Reads metadata only |
-| `profile TABLE` | Rows, NULLs, blanks and distinct counts. `--key` tests whether columns identify a row. Scans up to `--limit` rows per column, one million by default, while `--key` and the row count read the whole table. A limited scan takes whichever rows SQL Server returns first, so it is not a random sample |
-| `suggest SOURCE TARGET FILE` | Drafts checks from both tables and lists what to review. Options are `--key`, `--incremental` and `--target-connection NAME` |
+| `py` or `pipx` is not recognized | Open a new terminal. If it still fails, install Python again and run step 3 again |
+| `etl-verify` is not recognized | Run `py -m pipx ensurepath`, then open a new terminal |
+| Activating the environment is blocked in PowerShell | Use Command Prompt with `.venv\Scripts\activate.bat` |
+| `ODBC driver ... is not installed` | Repeat step 2 |
+| Installing libraries fails behind a company proxy | Ask for access to pypi.org, or install without internet access as described above |
 
-These commands only read. `profile` leaves out actual values unless you add `--values`. `suggest` reads the values of an SCD2 current flag and the latest end date. Use `--connection NAME`, or `--server` and `--database`, to choose a database.
+## Quick start
 
-`suggest` never compares data. Its guesses depend on column names and indexes, so review the draft. When no shared unique index exists, it stops and asks for `--key`. It compares only columns with the same name in both tables.
-
-Add `--json` to these commands, `validate`, `ping`, `run` or `demo` for a single JSON object. Run results in this form contain counts and file paths, not row samples.
-
-### Run quick checks without a file
+**1. Try the demo.** It needs no database. It checks sample data with planted errors, so it ends with "11 failed".
 
 ```console
-etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id
-etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
-etl-audit run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
-etl-audit report
+etl-verify demo
 ```
 
-`check` runs one validation with the saved connection. `run --inline` runs several, and `run -` reads YAML or JSON from standard input. The inline form above has no inner double quotes, so it works in Command Prompt and PowerShell.
+**2. Connect to your database.** Windows sign-in is the default, and no password is ever stored.
 
-Quick checks share one report for the day at `reports/session-DATE/index.html`, or for a name given with `--session NAME`. Running the same check again replaces its result and notes the earlier ones. Each failed check links to its own full CSV. `etl-audit report` prints totals and the checks that need attention, `--no-report` leaves nothing on disk, and `--save FILE` keeps the checks as a file that `run` can repeat. Every kind of check runs this way. Jobs and packages still need a saved file. See the [quick check guide](src/etl_audit/assets/etl-audit/references/quick-checks.md). To run the same checks on a long list of tables, adapt the [batch file](examples/quick-checks.cmd) and its [table list](examples/quick-tables.txt).
+```console
+etl-verify connect SQLHOST Warehouse
+etl-verify access stage.Customer dbo.DimCustomer
+```
 
-### Ask in plain language
+`access` shows which server and login you are using and what that login may do.
 
-A coding agent such as Claude Code can run this whole flow. From your project folder, install the skill with `etl-audit skill --install .claude/skills`, then ask, for example, "Check that the customer load into DimCustomer worked. It is SCD2." The agent finds the tables, confirms the key and asks whether to run the checks inline, write a YAML file for you to review first, or do both. It then runs them and explains the failures. The agent interprets the request; `etl-audit` itself contains no language model. Table and column names, and any values you allow it to read, are sent to that agent's AI provider. After an upgrade, run the command again with `--force` to update the installed copy.
+**3. Run your first check**
 
-The skill includes a [references folder](src/etl_audit/assets/etl-audit/references) with one file of examples per check, plus complete scenarios. People can copy from it too. The tests load every example.
+```console
+etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+```
 
-In each new conversation the agent first shows the server, database, login, tables and planned checks for you to confirm. After that it runs read-only checks without asking. Before it inserts or changes data or starts a job, it must show the exact SQL, YAML or plan and the command in the chat, and wait for your yes.
+```text
+PASSED | Unique key | dbo.DimCustomer @ Warehouse | Rows 4
+report: reports/session-2026-12-20/index.html
+```
 
-The skill forbids the agent to delete anything: no `DELETE`, `TRUNCATE` or `DROP`, even when the login allows it or the user asks. It may write the query in the chat for you to review and run yourself. Every run opens all its connections before any job or check starts. If one fails, nothing runs, and the message says whether the likely cause is the server name, a firewall, the login, the database, the certificate or the driver.
+**4. Or let it draft a whole set of checks** from the structure of two tables:
 
-`etl-audit` also refuses SQL in checks and in `query` that is not a single SELECT. Neither can stop a job you start from deleting data, so for a hard guarantee give the agent a database login without delete, alter or control permission.
+```console
+etl-verify suggest stage.Customer dbo.DimCustomer customer.yaml
+etl-verify validate customer.yaml --list
+etl-verify run customer.yaml
+```
 
-## Configure everything from YAML or JSON
+## Three ways to run checks
 
-Checks, connections, jobs, warnings and limits are all set in the file, and new kinds of check can be defined there without Python.
+<p align="center">
+  <img src="docs/images/how-it-works.svg" alt="A command, a file or an AI agent starts etl-verify, which reads SQL Server, compares the data on your computer and writes HTML, CSV and JSON" width="100%">
+</p>
 
-| Setting | Effect |
-| --- | --- |
-| `include: [rules.yaml]` | Shares templates, connections, tables and parameters between files |
-| `templates` with `{{placeholders}}` | Defines a new check type, used by name in `tests` |
-| `${NAME}` or `${NAME:-default}` | Reads server, database, table and job settings from environment variables |
-| `severity: warning` | Reports findings without failing the run |
-| `max_findings`, `max_percent` | Accepts a limited number of findings |
-| `enabled: false` | Turns a check off and shows it as disabled |
-| `tolerance`, `tolerance_percent` | Allowed difference for counts and totals. `function` selects `sum`, `min`, `max` or `avg` |
-| `authentication`, `trust_server_certificate`, `isolation`, `options` | Connection behavior |
-| `settings` | `fetch_size` and `work_directory` for large comparisons |
+**One check, one command.** Best for a quick question.
 
-A checklist also accepts `tables`, `connections`, `connection`, `jobs` and `templates`, so it reaches every check. Run `etl-audit init rules.yaml --template rules` for a starter library of custom rules. See the [configuration guide](src/etl_audit/assets/etl-audit/references/configuration.md) and [custom rule guide](src/etl_audit/assets/etl-audit/references/custom-rules.md).
+```console
+etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance
+```
 
-Custom rules cover what a SELECT can express. Another database product or a new report file format still needs code. Starting jobs always needs `--start-jobs` on the command line.
+**Several checks, no file.** Leave out inner double quotes, and it works in both Command Prompt and PowerShell.
 
-## Prepare a manual QA checklist
+```console
+etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
+```
 
-Run `etl-audit init customer.yaml` to create the [editable QA starter](src/etl_audit/assets/qa-checklist.yaml). Enter the server, database, source and target once. Set `key` to the column that identifies one record, or a list for a composite key. Then choose the tests to run.
+**A file.** Best for checks you repeat, share or schedule. Copy one from [templates](templates/README.md) and change the names.
 
 ```yaml
-name: Customer load review
+name: Customer load
 server: SQLHOST
 database: Warehouse
 source: stage.Customer
@@ -115,43 +291,421 @@ tests:
   - Required columns: [customer_id, segment]
 ```
 
-Run `etl-audit validate customer.yaml --list` to see the checks and their tables offline. When the list looks right, `etl-audit run customer.yaml` runs it. A single-table check uses the target when present, otherwise the source. To check the source explicitly, write `Required columns: {table: source, columns: [customer_id]}` as a test entry. A check can have a `title` for the report.
-
-| QA task | Entry under `tests` |
-| --- | --- |
-| Compare every data column except timestamps | Use `Compare rows` and add `exclude: [loaded_at, 'audit_*']` beside the top-level `key` |
-| Compare balances for one delivery | `Compare totals: {column: balance, where: 'batch_id = ?', params: [42]}` |
-| Check target volume | `Minimum rows: 100` |
-| Check status values | `Allowed values: {column: status, values: [Active, Closed]}` |
-| Check column metadata or compare two tables | `Validate schema: before-columns.json` or `Compare schemas` |
-| Check a business rule | `Custom SQL: 'SELECT customer_id FROM dbo.DimCustomer WHERE balance < 0'` |
-
-Other checklist names include `Check connection`, `Check references`, `Value range`, `Freshness`, `Column pattern`, `Check constraints` and `Check indexes`. For slowly changing dimensions use `Original values` for SCD0 with a frozen source, `Current values` for SCD1, or `Version history` with `start`, `end` and `current` columns for SCD2. The shared `where` filter on a pair applies to both tables. Use the detailed `inputs` settings below for different filters on each side. A checklist can also set `report: {sample_limit: 10}`.
-
-### Organize tests with a navigation file
-
-Run `etl-audit init navigation.yaml --template navigation` to create a navigation file and its first checklist. Keep the server, database, tables and key in the navigation file. Under `navigation`, list the checklist filenames in execution order. Each child file contains only a `tests` list. Paths resolve from the navigation file, and a schema baseline resolves from the checklist that references it.
-
-See the [example navigation file](examples/qa/navigation.yaml), [reconciliation checks](examples/qa/reconciliation.yaml) and [customer quality checks](examples/qa/customer-quality.yaml). Run `etl-audit validate examples/qa/navigation.yaml --list` to preview them together. Passing the same navigation file to `run` produces one report. Both authoring styles accept YAML or JSON. The full suite format below gives each check its own name and explicit tables.
-
-## Configure a full validation suite
-
 ```console
-etl-audit templates
-etl-audit init customer.yaml --template reconcile
-etl-audit init customer.json --template target-only
-etl-audit schema
-etl-audit validate customer.yaml
-etl-audit ping customer.yaml
-etl-audit run customer.yaml --output reports
+etl-verify run customer.yaml
 ```
 
-A suite contains named connections, table aliases and checks. Each table can point to a different server or database. Names under `aliases` map logical data-check columns to physical columns. `locator` selects fields to include in row-level evidence. For example, this suite compares the two sides for the same delivery window.
+Add `--save customer.yaml` to either of the first two to keep what you ran as a file.
+
+## Validations
+
+Each name links to its settings, examples and the meaning of its results. Each has a [template](templates/README.md) too.
+
+**Source against target**
+
+| Validation | Question it answers |
+| --- | --- |
+| [Compare row counts](USAGE.md#compare-row-counts) | Do both tables have the same number of rows? |
+| [Compare rows](USAGE.md#compare-rows) | Are the values equal, row by row? |
+| [Compare totals](USAGE.md#compare-totals) | Do sums, minimums, maximums or averages agree? |
+| [Check references](USAGE.md#check-references) | Does every key exist in the other table? |
+
+**Data quality**
+
+| Validation | Question it answers |
+| --- | --- |
+| [Required columns](USAGE.md#required-columns) | Are the required columns filled? |
+| [Unique key](USAGE.md#unique-key) | Are there duplicates? |
+| [Allowed values](USAGE.md#allowed-values) | Is a code from the agreed list? |
+| [Value range](USAGE.md#value-range) | Is a number or date inside its limits? |
+| [Column pattern](USAGE.md#column-pattern) | Does text have the right format? |
+| [Minimum rows](USAGE.md#minimum-rows) | Did a plausible number of rows arrive? |
+| [Freshness](USAGE.md#freshness) | Is the data recent? |
+
+**History (slowly changing dimensions)**
+
+| Validation | Question it answers |
+| --- | --- |
+| [Original values](USAGE.md#original-values) (SCD0) | Do original values stay unchanged? |
+| [Current values](USAGE.md#current-values) (SCD1) | Was the target overwritten with the latest values? |
+| [Version history](USAGE.md#version-history) (SCD2) | Is history recorded without overlaps or wrong flags? |
+
+<p align="center">
+  <img src="docs/images/scd2.svg" alt="Four customer timelines: a correct history, an overlap, a gap and a wrong current flag" width="100%">
+</p>
+
+**Table design**
+
+| Validation | Question it answers |
+| --- | --- |
+| [Compare schemas](USAGE.md#compare-schemas) | Do two tables have the same columns and types? |
+| [Validate schema](USAGE.md#validate-schema) | Does a table match its design or an earlier snapshot? |
+| [Compare database objects](USAGE.md#compare-database-objects) | Do two tables have the same indexes, keys, constraints and triggers? |
+| [Validate database objects](USAGE.md#validate-database-objects) | Have those objects changed since a snapshot? |
+| [Check constraints](USAGE.md#check-constraints) | Are foreign keys and check constraints enabled and trusted? |
+| [Check indexes](USAGE.md#check-indexes) | Are any indexes disabled? |
+
+**Connection and your own rules**
+
+| Validation | Question it answers |
+| --- | --- |
+| [Check connection](USAGE.md#check-connection) | Can the tool reach the database? |
+| [No exception rows](USAGE.md#no-exception-rows) | Is an exception table or view empty? |
+| [Custom SQL](USAGE.md#custom-sql) | Any other rule you can write as a `SELECT` |
+
+<details>
+<summary><b>Show one command for every validation</b></summary>
+
+```console
+etl-verify check "Compare row counts" --source stage.Customer --target dbo.DimCustomer
+etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance
+etl-verify check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set tolerance=0.05
+etl-verify check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
+etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns customer_id segment
+etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
+etl-verify check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
+etl-verify check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=country_code --set "regex=[A-Z]{2}"
+etl-verify check "Minimum rows" --target dbo.DimCustomer --set minimum=1000
+etl-verify check "Freshness" --target dbo.DimCustomer --set column=loaded_at --set max_age_hours=24
+etl-verify check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
+etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email
+etl-verify check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
+etl-verify check "Compare schemas" --source stage.Customer --target dbo.DimCustomer
+etl-verify check "Validate schema" --target dbo.DimCustomer --set baseline=before-columns.json
+etl-verify check "Compare database objects" --source dbo.FactOrder --target dbo.FactOrder_New
+etl-verify check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
+etl-verify check "Check constraints" --target dbo.FactOrder
+etl-verify check "Check indexes" --target dbo.FactOrder
+etl-verify check "Check connection"
+etl-verify check "No exception rows" --target audit.CustomerExceptions --columns customer_id reason
+etl-verify check "Custom SQL" --set "query=SELECT order_id FROM dbo.FactOrder WHERE ship_date < order_date" --set key=order_id
+```
+
+</details>
+
+## Read-only SQL queries
+
+`query` runs one `SELECT` and prints the result, so you can look at the data without another tool.
+
+```console
+etl-verify query "SELECT segment, COUNT(*) AS customers FROM dbo.DimCustomer GROUP BY segment"
+```
+
+```text
+segment    customers
+Retail     3
+Wholesale  1
+2 rows
+```
+
+| You want to | Command |
+| --- | --- |
+| Pass values safely | `etl-verify query "SELECT * FROM dbo.DimCustomer WHERE segment = ?" --params Retail` |
+| Print more rows. The default is 20, the most is 1000 | Add `--limit 200` |
+| Allow more than 30 seconds | Add `--timeout 120` |
+| Use another saved connection | Add `--connection stage` |
+| Get JSON for a script | Add `--json` |
+| Run a query from a file, in PowerShell | `Get-Content orders.sql \| etl-verify query -` |
+
+**Only a single `SELECT` is accepted.** The tool refuses `INSERT`, `UPDATE`, `DELETE`, `DROP`, `SELECT ... INTO`, stored procedures, and functions such as `OPENQUERY` that reach another server. Nothing is sent to the database in that case.
+
+```text
+> etl-verify query "DELETE FROM dbo.DimCustomer"
+etl-verify: Expected one SELECT query
+```
+
+Query results are printed only and do not go into a report. To repeat a query as a check, turn it into a [Custom SQL](USAGE.md#custom-sql) validation that returns the wrong rows.
+
+## Recipes
+
+Open the one you need. Each is a working file or command with example names.
+
+<details>
+<summary><b>Check a daily full load</b></summary>
+
+```yaml
+name: Daily customer load
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.Customer
+key: customer_id
+exclude: [loaded_at]
+tests:
+  - Check connection
+  - Minimum rows: {title: Staging is not empty, table: source, minimum: 1}
+  - Compare row counts
+  - Compare rows: [customer_name, segment, balance]
+  - Compare totals: {column: balance, tolerance: 0.01}
+  - Unique key
+  - Required columns: [customer_id, customer_name]
+  - Allowed values: {column: segment, values: [Retail, Business]}
+  - Freshness: {column: loaded_at, max_age_hours: 24}
+```
+
+</details>
+
+<details>
+<summary><b>Check only one batch or date range</b></summary>
+
+```yaml
+parameters: {batch: 1}
+tests:
+  - Compare row counts: {where: 'batch_id = ?', params: [{param: batch}]}
+  - Compare rows: {columns: [segment, balance], where: 'batch_id = ?', params: [{param: batch}]}
+```
+
+```console
+etl-verify run customer.yaml --param batch=42
+```
+
+</details>
+
+<details>
+<summary><b>Check an SCD2 dimension</b></summary>
+
+```yaml
+name: Customer dimension with history
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Version history: {start: valid_from, end: valid_to, current: is_current, contiguous: true}
+  - Current values:
+      title: Current version equals the source
+      columns: [segment, city]
+      inputs:
+        target: {where: 'is_current = 1'}
+  - Unique key: {title: One version per start date, columns: [customer_id, valid_from]}
+```
+
+If open versions end on a fixed date instead of NULL, add `open_end: '9999-12-31'`. If the flag holds Y and N, add `current_value: Y, expired_value: N`.
+
+</details>
+
+<details>
+<summary><b>Compare two servers</b></summary>
+
+```yaml
+name: Landing to Finance
+server: SQL-MART
+database: Finance
+connections:
+  stage_db: {server: SQL-STAGE, database: Landing}
+source: {connection: stage_db, schema: stage, name: Invoice}
+target: dbo.Invoice
+key: invoice_id
+tests:
+  - Compare row counts
+  - Compare rows: [amount, status]
+  - Compare totals: {column: amount, tolerance: 0.01}
+```
+
+</details>
+
+<details>
+<summary><b>Ignore padding, upper case or rounding</b></summary>
+
+```yaml
+tests:
+  - Compare rows:
+      columns: [segment, balance, updated_at]
+      match:
+        '*': {trim: trailing}
+        segment: {ignore_case: true, blank_is_null: true}
+        balance: {tolerance: 0.01}
+        updated_at: {time_tolerance_ms: 4}
+```
+
+The report still shows the original values.
+
+</details>
+
+<details>
+<summary><b>Find out what a release changed in a table</b></summary>
+
+Take snapshots before the release, then check against them afterwards.
+
+```console
+etl-verify snapshot dbo.DimCustomer before-columns.json
+etl-verify snapshot dbo.DimCustomer before-objects.json --objects
+etl-verify check "Validate schema" --target dbo.DimCustomer --set baseline=before-columns.json
+etl-verify check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
+```
+
+</details>
+
+<details>
+<summary><b>Check a business rule with your own SQL</b></summary>
+
+Write a `SELECT` that returns the wrong rows. No rows means the check passes.
+
+```yaml
+tests:
+  - Custom SQL:
+      title: Debits equal credits
+      query: |
+        SELECT invoice_number, SUM(debit - credit) AS difference
+        FROM dbo.LedgerLine
+        GROUP BY invoice_number
+        HAVING ABS(SUM(debit - credit)) > ?
+      params: [0.01]
+      key: [invoice_number]
+```
+
+</details>
+
+<details>
+<summary><b>Start a SQL Agent job or SSIS package, then check the load</b></summary>
+
+```yaml
+name: Nightly load and checks
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.Customer
+key: customer_id
+parameters: {batch: 42}
+jobs:
+  - {name: Load Staging, timeout: 900}
+  - folder: ETL
+    project: CustomerLoad
+    package: LoadCustomer.dtsx
+    environment: QA
+    parameters: {BatchId: {param: batch}}
+tests:
+  - Compare row counts
+  - Unique key
+```
+
+```console
+etl-verify run nightly.yaml --start-jobs
+```
+
+Jobs run in order, and the checks wait for them. If a job fails, the checks are skipped. Without `--start-jobs`, nothing starts. More in the [job guide](src/etl_verify/assets/etl-verify/references/agent-jobs.md).
+
+</details>
+
+<details>
+<summary><b>Run the same checks on many tables</b></summary>
+
+List the tables and their keys in [quick-tables.txt](examples/quick-tables.txt), then run [quick-checks.cmd](examples/quick-checks.cmd). All results go into one report.
+
+</details>
+
+<details>
+<summary><b>Create test data</b></summary>
+
+New rows are copied from existing ones, with the columns you choose replaced.
+
+```yaml
+version: 1
+connection: {server: SQL-TEST, database: WarehouseQA}
+table: {schema: dbo, name: Customer}
+rows: 25
+unique_by: [[customer_code]]
+generate:
+  customer_code: {kind: string, prefix: 'QA-', length: 10}
+  customer_name: {kind: sequence, prefix: 'Test customer '}
+  segment: {kind: choice, values: [Retail, Business]}
+  balance: {kind: decimal, minimum: 0, maximum: 5000, scale: 2}
+```
+
+```console
+etl-verify data validate test-data.yaml
+etl-verify data generate test-data.yaml customers.csv
+etl-verify data insert test-data.yaml customers.csv
+```
+
+Review the CSV before the last command, because it adds the rows to the table. Use a test database. Columns you do not replace keep values from real rows, so treat the CSV as sensitive.
+
+</details>
+
+<details>
+<summary><b>Run from Task Scheduler or a build</b></summary>
+
+Use the exit code to decide what happens next.
+
+```bat
+etl-verify run C:\checks\customer.yaml --output C:\checks\reports
+if %ERRORLEVEL% EQU 1 echo The data has problems. Open the report.
+if %ERRORLEVEL% EQU 2 echo The checks could not run. Check the connection and the file.
+```
+
+`--json` prints one JSON object with the totals and file paths, for use in scripts.
+
+</details>
+
+More complete files are in [templates](templates/README.md), and more scenarios in the [example library](src/etl_verify/assets/etl-verify/references/scenarios.md).
+
+## Configuration
+
+A checklist names the server, database and tables once, then lists the checks. This one shows the most useful optional settings too.
+
+```yaml
+name: Customer load
+server: ${DB_SERVER:-SQLHOST}        # an environment variable, with a default
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: [customer_id, company_id]       # one column or several
+exclude: [loaded_at, 'audit_*']      # columns to leave out of comparisons
+parameters: {since: '2026-01-01'}    # change with --param since=...
+tests:
+  - Compare rows:
+      title: Values agree since January
+      columns: ['*']
+      where: 'updated_at >= ?'
+      params: [{param: since}]
+  - Value range: {column: balance, minimum: 0, severity: warning}
+  - Required columns: {columns: [email], max_percent: 2}
+report: {sample_limit: 20, directory: reports}
+```
+
+| Setting | What it does |
+| --- | --- |
+| `title` | Names the check in the report |
+| `table: source` | Runs a single-table check on the source instead of the target |
+| `where`, `params` | Checks only some rows |
+| `inputs` | Uses a different filter or query for each table |
+| `severity: warning` | Reports findings without failing the run |
+| `max_findings`, `max_percent` | Accepts a few findings |
+| `allow_empty: true` | Accepts that no rows match |
+| `enabled: false` | Turns a check off and shows it as disabled |
+| `match` | Ignores padding, case, blanks or small differences |
+| `include` | Shares rules, connections and parameters between files |
+
+<details>
+<summary><b>Connections and logins</b></summary>
+
+`etl-verify connect` saves a connection in `etl-verify.connections.yaml` in the current folder. Save as many as you need:
+
+```console
+etl-verify connect SQL-STAGE Landing --name stage
+etl-verify tables customer --connection stage
+```
+
+For a SQL login, name the environment variable that holds the password. The password itself is never saved.
+
+```console
+etl-verify connect SQLHOST Warehouse --user qa_reader --password-env QA_PASSWORD
+```
+
+Timeouts, certificates, isolation level and driver options are in the [configuration guide](src/etl_verify/assets/etl-verify/references/configuration.md).
+
+</details>
+
+<details>
+<summary><b>The full suite format</b></summary>
+
+A checklist is the short form. The suite format gives every check its own name and tables, which suits large sets. Both accept every validation.
 
 ```yaml
 version: 1
 name: Daily invoice load
-parameters: {since: '2026-01-01T00:00:00'}
 connections:
   stage_db: {server: SQL-STAGE, database: Landing}
   mart_db: {server: SQL-MART, database: Finance}
@@ -162,238 +716,309 @@ tables:
     schema: dbo
     name: Ledger
     aliases: {invoice_id: invoice_number, amount: posted_amount}
-    locator: [invoice_id]
 checks:
+  same_count: {kind: count_compare, source: invoices, target: ledger}
   invoice_detail:
     kind: row_compare
     source: invoices
     target: ledger
     key: [invoice_id]
-    columns: ['*']
-    exclude: [loaded_at, 'audit_*', row_version]
-    inputs:
-      source: {where: '[loaded_at] >= ?', params: [{param: since}]}
-      target: {where: '[loaded_at] >= ?', params: [{param: since}]}
-report: {sample_limit: 15, directory: reports}
+    columns: [amount]
 ```
 
-Run `etl-audit run customer.yaml --param since=2026-06-01T00:00:00` to supply a new lower bound. A half-open window such as `loaded_at >= ? AND loaded_at < ?` supports repeatable batch reconciliation. A T-SQL predicate such as `loaded_at >= DATEADD(hour,-24,SYSUTCDATETIME())` supports a rolling window. Parameters bind values in positional order. Filters reference physical SQL column names or names projected by their dataset query. Use numeric, boolean, string or null parameters. A CLI override accepts a JSON scalar or a plain string.
+`aliases` compares columns whose names differ. `etl-verify schema` prints a JSON Schema that editors can use for completion.
 
-`columns` and `exclude` on row, SCD0/1, column-set and schema checks accept case-sensitive shell-style patterns. Quote wildcards in YAML. Keys are always read for matching. An asymmetric wildcard projection produces a finding. Use explicit columns to compare a specific contract. Use `inputs.table` on single-table data checks and `inputs.source` / `inputs.target` on pair checks. Schema checks inspect physical metadata, including columns omitted from row checks unless their own exclusions apply.
+</details>
 
-### Reuse a template inside a suite
+Every setting is described in the [detailed reference](docs/reference.md).
 
-In YAML and JSON, `use` references a suite-level template. Fields in `with` replace individual top-level fields of the template. The expanded rule receives the same validation as a directly declared check.
+## Reports
+
+<p align="center">
+  <img src="docs/images/report.png" alt="HTML report with totals, the checks with the most findings, and expected and actual values for each finding" width="100%">
+</p>
+
+The report is one HTML file that works offline. It has search, a status filter, and the expected and actual value of each finding. The CSV holds every finding, including those that the page leaves out.
+
+```text
+reports/
+├── session-2026-12-20/          quick checks of one day share a report
+│   ├── index.html
+│   ├── summary.json
+│   ├── evidence/                all findings, one CSV for each command
+│   └── results/
+└── 20261220T091500Z-.../        each run of a file gets its own
+    ├── index.html
+    ├── mismatches.csv
+    └── summary.json
+```
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Nothing failed |
+| 1 | At least one check found a problem in the data |
+| 2 | A connection, setting or check had an error |
+
+Give separate work its own report with `--session release-5`. `etl-verify report --session release-5` prints its totals.
+
+> [!IMPORTANT]
+> Reports contain real values from your tables. Store and share the folder accordingly. Git ignores it here.
+
+## Use it with an AI agent
+
+ETL Verify contains no AI itself. It comes with a skill that teaches a coding agent, such as Claude Code, to use it. From your project folder:
+
+```console
+etl-verify skill --install .claude/skills
+```
+
+Then start a new chat and ask in your own words:
+
+> Check that last night's load from stage.Customer into dbo.DimCustomer worked. It is SCD2.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant Agent as AI agent
+    participant Tool as etl-verify
+    participant DB as SQL Server
+    You->>Agent: Did the customer load work?
+    Agent->>Tool: connect, access, describe
+    Tool->>DB: Test the connection, read table structure
+    Agent->>You: Review card with server, login, tables, key and checks
+    You->>Agent: Yes, go ahead
+    Agent->>Tool: run the checks
+    Tool->>DB: SELECT only
+    Tool-->>Agent: Short result and report path
+    Agent->>You: What failed, the likely cause and the report
+```
+
+The skill gives the agent these rules:
+
+- **Confirm first.** It shows the server, login, tables and planned checks once, and waits for your yes.
+- **Ask before any change.** It shows the exact SQL or file before it inserts rows or starts a job, every time.
+- **Never delete.** It may write a deletion query for you to run yourself, but must not run one, even if you ask.
+- **You choose the form.** Checks run inline, as a YAML file you review first, or both.
+
+Table names, column names, and any values you let the agent read go to its AI provider. After an upgrade, refresh the skill with `--force`.
+
+## Safety
+
+| Command | Changes the database? |
+| --- | --- |
+| `check`, `run`, `query`, `tables`, `describe`, `profile`, `access`, `snapshot`, `suggest` | No. They only read |
+| `run --start-jobs` | Yes. It starts the jobs and packages in the file, which do whatever they were built to do |
+| `data insert`, `data generate --insert` | Yes. They add rows |
+
+- There is no command to update or delete rows.
+- `query` and custom rules accept [one `SELECT` and refuse everything else](#read-only-sql-queries).
+- Every connection is tested before anything runs. If one fails, nothing runs.
+
+> [!WARNING]
+> The `SELECT` filter and the agent's rules are a second line of defense. For a hard guarantee, use a database login that can only read. The [connection guide](src/etl_verify/assets/etl-verify/references/connection.md) has a script for your administrator.
+
+## Architecture
+
+Checklists and suites become the same checked model, so every validation behaves the same however you start it.
+
+```mermaid
+flowchart TB
+    subgraph ask ["What you write"]
+        C["check and run --inline"]
+        Q["Checklist: tests"]
+        S["Suite: checks"]
+    end
+    subgraph prepare ["Prepare, no database needed"]
+        QA["qa.py<br/>checklist to suite"]
+        CF["config.py<br/>strict validation"]
+        G["query.py<br/>SELECT only"]
+    end
+    subgraph execute ["Execute"]
+        R["reach.py<br/>test connections"]
+        E["engine.py<br/>jobs, then checks"]
+        K["checks.py<br/>23 validations"]
+        M["mssql.py<br/>SQL Server access"]
+    end
+    subgraph output ["Report"]
+        P["report.py<br/>HTML, CSV, JSON"]
+        N["session.py<br/>combined report"]
+    end
+    C --> QA
+    Q --> QA
+    QA --> CF
+    S --> CF
+    CF --> G
+    CF --> R
+    R --> E
+    E --> K
+    K --> M
+    M --> DB[("SQL Server")]
+    K --> P
+    P --> N
+```
+
+**What happens in a run**
+
+1. **Validate.** The file is read and checked completely. A misspelled setting or an unsafe query stops here, before any connection.
+2. **Connect.** Every server in the file is tested. A failure explains the likely cause: name, firewall, login, database, certificate or driver.
+3. **Start jobs,** if the file has them and you passed `--start-jobs`.
+4. **Run the checks** one after another. An error in one does not stop the others.
+5. **Report.** Findings are written to disk as they are found, and the result sets the exit code.
+
+**How rows are compared.** The tool reads only the key and the columns you name, from both tables. It sorts them by key in a temporary SQLite file on your computer, then compares pair by pair. Memory use stays low for large tables, the two tables can be on different servers, and the temporary file is removed at the end. The cost is network traffic and local disk space, so filter large tables to a batch or date range.
+
+<details>
+<summary><b>Project layout</b></summary>
+
+```text
+etl-verify/
+├── src/etl_verify/
+│   ├── cli.py            commands and options
+│   ├── config.py         settings of every check, file loading
+│   ├── qa.py             checklist names and their translation
+│   ├── engine.py         runs jobs and checks in order
+│   ├── checks.py         the logic of the validations
+│   ├── mssql.py          connections, metadata, jobs and packages
+│   ├── query.py          refuses anything but one SELECT
+│   ├── reach.py          tests connections and explains failures
+│   ├── discover.py       tables, describe, profile, access, suggest
+│   ├── dataset.py        test data
+│   ├── report.py         HTML, CSV and JSON output
+│   ├── session.py        combines quick checks in one report
+│   ├── demo.py           sample data for the demo
+│   └── assets/
+│       ├── report.html   report design
+│       └── etl-verify/   agent skill and its example library
+├── templates/            one sample file for each validation
+├── examples/             batch file, navigation file, sample report
+├── docs/                 detailed reference and images
+└── tests/
+```
+
+</details>
+
+## Change or extend it
+
+Most changes need no Python.
+
+| You want to | Change |
+| --- | --- |
+| Check other tables or columns | Your YAML file |
+| Add a rule of your own | A template in YAML, shown below |
+| Share rules between projects | Put them in one file and add `include: [rules.yaml]` |
+| Accept small differences | `match`, `tolerance`, `max_findings` or `severity` |
+| Change how the agent behaves | [SKILL.md](src/etl_verify/assets/etl-verify/SKILL.md) |
+| Change the look of the report | [report.html](src/etl_verify/assets/report.html) |
+| Add a new kind of validation | Python, with the steps in [CONTRIBUTING.md](CONTRIBUTING.md#add-a-validation) |
+
+**Your own rule.** Write the query once with `{{placeholders}}`, then use it by name:
 
 ```yaml
+name: Custom rules
+server: SQLHOST
+database: Warehouse
+target: dbo.DimCustomer
+key: customer_id
 templates:
-  nonnegative_amount: {kind: range, column: amount, minimum: 0}
-checks:
-  stage_amount: {use: nonnegative_amount, with: {table: invoices}}
-  posted_amount: {use: nonnegative_amount, with: {table: ledger}}
-```
-
-### Custom queries and transformations
-
-Use `custom_sql` for a business rule expressed as a query. Zero returned rows passes. Every returned row becomes evidence. Direct custom queries support common table expressions, joins, aggregates and windows. Give output columns distinct names. Use a read-only validation identity for suites containing custom SQL. Treat suite SQL as executable configuration from a trusted author.
-
-```yaml
-checks:
-  unbalanced_invoices:
+  no_blank_text:
     kind: custom_sql
-    connection: mart_db
+    connection: database
     query: |
-      SELECT invoice_number, SUM(debit - credit) AS difference
-      FROM dbo.LedgerLine
-      WHERE posted_at >= ?
-      GROUP BY invoice_number
-      HAVING ABS(SUM(debit - credit)) > ?
-    params: [{param: since}, 0.01]
-    key: [invoice_number]
+      SELECT {{key}} FROM {{target}} WHERE NULLIF(LTRIM(RTRIM({{column}})), '') IS NULL
+    key: '{{key}}'
+tests:
+  - no_blank_text: {title: Name is not blank, column: customer_name}
+  - no_blank_text: {title: City is not blank, column: city}
 ```
 
-To compare transformed inputs using a built-in check, provide a composable SELECT in an input scope. The adapter wraps it as a SQL Server derived table, then applies the outer predicate. Use a view or direct `custom_sql` for SQL that requires a top-level CTE. `query_params` bind inside the SELECT and `params` bind inside `where`.
+`etl-verify init rules.yaml --template rules` writes a library of ready rules. See the [custom rule guide](src/etl_verify/assets/etl-verify/references/custom-rules.md).
 
-```yaml
-inputs:
-  source:
-    query: |
-      SELECT invoice_id, SUM(line_amount) AS amount
-      FROM stage.InvoiceLine WHERE loaded_at >= ? GROUP BY invoice_id
-    query_params: [{param: since}]
-    where: 'amount <> ?'
-    params: [0]
-```
-
-## Validation catalog
-
-| Check | Evidence or condition |
-| --- | --- |
-| `connection`, `row_count`, `count_compare` | Connection identity context via current database name, minimum/maximum volume, source and target counts |
-| `row_compare` | Missing keys on either side, null and duplicate key evidence, per-column differences for uniquely matched keys |
-| `not_null`, `unique` | Null fields and repeated single or composite keys |
-| `allowed_values`, `range`, `pattern` | Domain membership, inclusive numeric or date boundaries, full-string Python regular expressions |
-| `freshness` | Latest non-null timestamp inside the configured age window. Empty, all-null and future-dated inputs fail |
-| `reference`, `sum_compare` | Distinct non-null source keys missing from the target, decimal sum, minimum, maximum or average with a tolerance |
-| `schema_validate`, `schema_compare` | Added or missing physical columns and changed metadata, against a contract, saved baseline or live table |
-| `catalog_validate`, `catalog_compare` | Named index definitions and members, key order, filters, foreign keys and mappings, check constraints and trigger definitions |
-| `constraint_health`, `index_health` | Disabled or untrusted foreign/check constraints and disabled indexes |
-| `scd0` | Frozen original values survive for existing business keys. New target keys are permitted |
-| `scd1` | One current target row per business key, equal to the source for the named overwrite columns |
-| `scd2` | Half-open effective periods, overlaps, one final current version, consistency of current flag and open end, optional gap detection |
-| `no_rows`, `custom_sql` | Every exception row from a table, view or custom SELECT |
-
-Column metadata includes type and type schema, byte length, precision, scale, nullability, ordinal, collation, identity seed/increment, defaults, computed and persisted definitions, primary key position, sparse and rowguid flags. Catalog comparison uses physical object names. Grant visibility of object definitions to the validation identity. Specialized metadata can be queried through `custom_sql`. [SQL Server column catalog](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-columns-transact-sql)
-
-For schema drift across releases, capture a known-good table before the change. These commands create new files and preserve previous baselines.
-
-```console
-etl-audit snapshot customer.yaml dimension before-columns.json
-etl-audit snapshot dbo.DimProduct product-columns.json
-etl-audit snapshot customer.yaml dimension before-objects.json --objects
-```
-
-Use `{kind: schema_validate, table: dimension, baseline: before-columns.json}` to identify added, removed or altered columns. Use `{kind: catalog_validate, table: dimension, baseline: before-objects.json}` for database objects. Inline `expected` can specify a subset of metadata fields, and `allow_extra: true` allows additional columns. Baseline and configured report paths resolve relative to the suite. An explicit `--output` resolves relative to the caller.
-
-By default, data comparisons use exact, case-sensitive text, typed keys and decimal numeric equality. Differences that come only from the SQL type are ignored: a `date` equals the same `datetime2` at midnight, trailing fraction zeros do not matter, and a `bit` equals integer 0 or 1. Null equals null for matched fields. Combine `not_null` with domain, range or regex rules when nulls must fail. Sums ignore nulls. SQL temporal table projections retain seven fractional digits. Freshness and SCD2 interpret naive timestamps as UTC. Set `utc_offset`, such as `'+08:00'`, on a freshness check when the column holds local time. For SCD2, omit `open_end` for SQL NULL or supply an ISO sentinel such as `'9999-12-31'`. To check the contents of the current SCD2 version, add a row comparison with `inputs.target.where: 'is_current = 1'`.
-
-### Relax matching for specific columns
-
-Add `match` to `row_compare`, `scd0` or `scd1`. Each entry names a column or a quoted pattern. A later matching entry overrides an earlier one, and a pattern other than `'*'` that selects no compared column is an error. The report still shows the original values.
-
-```yaml
-customer_detail:
-  kind: row_compare
-  source: incoming
-  target: dimension
-  key: [customer_code]
-  columns: [segment, balance, updated_at]
-  match:
-    '*': {trim: trailing}
-    segment: {ignore_case: true, blank_is_null: true}
-    balance: {tolerance: 0.01}
-    updated_at: {time_tolerance_ms: 4}
-```
-
-| Option | Effect |
-| --- | --- |
-| `trim` | `trailing` ignores `char` padding. `both` also ignores leading spaces |
-| `ignore_case` | Ignores letter case |
-| `blank_is_null` | Treats an empty string as NULL. Combine with `trim` for strings of spaces |
-| `tolerance` | Allowed absolute numeric difference. It also reads numbers stored as text, so `0` matches `'5.00'` with `5` |
-| `time_tolerance_ms` | Allowed difference for SQL date and time columns, such as `datetime` rounding |
-
-Key columns, and `reference` checks, accept only `trim` and `ignore_case`. If relaxed keys make two rows identical, they are reported as duplicates.
-
-### Empty inputs, incremental loads and SCD2 conventions
-
-Checks that read rows report `No rows checked` when they would otherwise pass without reading a row. Pair checks look at the source. Set `allow_empty: true` when an empty input or filter is expected. `no_rows` and `custom_sql` still pass on zero rows.
-
-For an incremental source, set `ignore_target_only: true` on `row_compare` or `scd1`. Target rows missing from the batch are then counted without failing the check.
-
-SCD2 flags default to 1 and 0. For other flags, set both `current_value` and `expired_value`, such as `Y` and `N`. Quote `'Yes'` and `'No'`, which YAML otherwise reads as booleans. End dates are exclusive by default. Set `inclusive_end` to `day`, `second` or `millisecond` when the end belongs to the version: `day` accepts January 31 followed by February 1, and `second` accepts 23:59:59.997 followed by midnight.
-
-### How row comparison handles large tables
-
-`row_compare` reads each side in batches of 1,000 rows, selecting the key and requested comparison columns. It writes projected rows to a private local SQLite file and builds a key order index. It then walks the ordered keys once. One uniquely matched key can produce several changed-value findings, one for each differing column. A key found on only one side produces a finding with the complete projected row. The HTML shows the configured number of sample findings per check, and `mismatches.csv` receives every finding as it is discovered. The report also counts matching rows, changed rows and cells, source-only and target-only rows, and ambiguous key groups.
-
-Define a stable, non-null key that uniquely identifies each row on both sides. When a key repeats or contains NULL, the report lists every affected source and target row under that key. It does not claim which duplicate row should match which. Tighten the business key or add the missing key columns to obtain a valid field-by-field comparison. An explicit `columns` list reduces transfer and disk use. Exclude audit timestamps or changing run IDs when they are outside the comparison contract. Filter both sides to the same completed batch or window when practical.
-
-This strategy uses bounded Python memory and local disk proportional to the selected data. It still scans and transfers both datasets, then creates an on-disk index. Plan sufficient disk and time for millions of records. The execution identity and SQL Server connection must remain available throughout the scan. Independent statements use the database's configured isolation. For a consistent cross-server comparison, pin both sides to a completed batch, immutable snapshot or versioned view. SQL Server pushdown would reduce network transfer for tables on the same instance and is a possible further optimization after benchmarking against representative data.
-
-## Run a SQL Agent job or SSIS package before validation
-
-`etl-audit jobs` and `etl-audit packages` list what exists, without starting anything. Put the ones to run under `jobs` in a checklist or suite, in order. An entry with `name` is a SQL Agent job, and an entry with `folder`, `project` and `package` runs a package from the SSIS catalog (SSISDB).
-
-```yaml
-jobs:
-  - {name: Load Staging, timeout: 900}
-  - folder: ETL
-    project: CustomerLoad
-    package: LoadCustomer.dtsx
-    environment: QA
-    parameters: {BatchId: {param: batch}}
-```
-
-A package run needs Windows sign-in, because the SSIS catalog refuses SQL logins. Packages stored as files or in `msdb` need a SQL Agent job. See the [job and package guide](src/etl_audit/assets/etl-audit/references/agent-jobs.md) for typed parameters and permissions.
-
-```console
-etl-audit init nightly.yaml --template agent-job
-etl-audit validate nightly.yaml
-etl-audit run nightly.yaml --start-jobs
-```
-
-Set `jobs[].connection`, `name`, `timeout` and `poll_interval`. Each entry names an existing SQL Agent job whose steps run the ETL or SSIS package. Jobs run in declaration order. The runner starts the job with `msdb.dbo.sp_start_job`, follows the current Agent session and new job history, and waits for a successful job-level outcome. A failure, ambiguous observed invocation, Agent restart or timeout skips dependent work. A timeout can leave the server job running. Check Agent history before another start. Configure the Agent step to wait for package completion and propagate its failure. The account needs permission to start the named job and read the queried `msdb` activity, session and history tables. [Starting a SQL Agent job](https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-start-job-transact-sql) · [SQL Agent activity columns](https://learn.microsoft.com/en-us/sql/relational-databases/system-tables/dbo-sysjobactivity-transact-sql)
-
-## Sample, modify, export and insert records
-
-```console
-etl-audit data init seed.yaml
-etl-audit data validate seed.yaml
-etl-audit data generate seed.yaml customers.csv --rows 50 --param segment=Retail
-etl-audit data insert seed.yaml customers.csv
-```
-
-For a combined export and import, use `etl-audit data generate seed.yaml fresh-customers.csv --insert`. To see all data-plan fields, use `etl-audit data schema`. A JSON plan works identically. Generation selects random eligible rows from the configured table; it resamples when the requested count exceeds the number of eligible rows. The output CSV preserves unspecified writable fields and replaces only the configured generation fields. Server-generated identity, computed, rowversion, hidden and generated-always columns are omitted. Use `exclude` patterns to omit additional nullable or defaulted columns.
-
-```yaml
-version: 1
-connection: {server: SQL-TEST, database: WarehouseQA}
-table: {schema: dbo, name: Customer}
-rows: 50
-unique_by: [[customer_code], [email]]
-parameters: {segment: Retail}
-sample: {where: 'segment = ?', params: [{param: segment}]}
-generate:
-  customer_code: {kind: string, prefix: 'QA-', length: 12}
-  email: {kind: string, length: 16, alphabet: abcdefghijklmnopqrstuvwxyz, suffix: '@example.test'}
-  balance: {kind: decimal, minimum: 10, maximum: 500, scale: 2}
-  billing_region: {kind: copy, column: home_region}
-```
-
-Each inner list in `unique_by` is one key. Use `[[company_id, account_code]]` for a composite key. The generator stages candidate values using destination column types and collation. It checks the declared keys and fully supplied, unfiltered unique indexes against the table and earlier generated rows. It retries collisions up to `attempts_per_row`. An exhausted value space or empty source leaves no partial CSV. Choose generated fields that can make each required key unique.
-
-| Generator | Configuration |
-| --- | --- |
-| `uuid` | Version 4 UUID |
-| `string` | Random character count, alphabet, prefix and suffix |
-| `integer`, `decimal` | Inclusive whole-number endpoints, decimal scale for fractional values |
-| `datetime` | Inclusive ISO start and end instants, UTC output with seven fractional digits |
-| `choice` | Random scalar from `values` |
-| `sequence` | Start, step and optional string prefix. Collisions advance to the next candidate |
-| `copy` | Copy another original column from the same sampled row |
-
-An optional `seed` controls generated choices. SQL Server independently randomizes source selection. The CSV uses UTF-8 with a BOM, standard quoting, `\N` for NULL and `0x` hexadecimal for binary. Leading literal backslashes and formula-like text are escaped reversibly. Empty strings stay distinct from NULL.
-
-Import validates the CSV header against the current writable layout, stages the file, checks key conflicts under transaction locks, inserts, and verifies the count and presence of the inserted keys. Import uses the actual CSV row count, so a reviewed subset can be ingested. Replaying an already inserted key fails. SQL Server enforces remaining constraints, including filtered unique indexes, foreign keys and triggers, at insert time. A rejected batch rolls back as a unit. If a connection drops during commit, verify the configured keys before retrying. Generate needs SELECT access and session-local temp tables. Import additionally needs INSERT on the destination. This workflow targets ordinary scalar columns in SQL Server 2016+ user tables. Test on a representative batch before planning large-volume generation; randomized sampling and per-candidate uniqueness checks incur database work.
-
-## Reports, automation and Python
-
-Each validation run creates its own directory containing a self-contained navy-and-teal HTML report, a complete `mismatches.csv`, and a machine-readable `summary.json`. The HTML opens the most urgent result, ranks checks by finding count and links each ranked check to its evidence. Search by check or table, filter by status, and expand a result for duration, configuration and expected versus actual values. The animation respects the viewer’s reduced-motion preference. `report.sample_limit` limits examples **per check**. The CSV always contains every finding emitted, including findings beyond the HTML sample. Errors and skipped checks are distinct from failed data assertions. A check that errors after emitting findings retains that partial evidence.
-
-| Exit | Meaning |
-| --- | --- |
-| 0 | All checks passed or the requested CLI operation succeeded |
-| 1 | Validation completed with data findings |
-| 2 | Configuration, connection, prerequisite, generation, import or execution error |
+**From Python:**
 
 ```python
 from pathlib import Path
-from etl_audit import load_suite, run_suite
-from etl_audit.dataset import generate_csv, insert_csv, load_plan
+from etl_verify import load_suite, run_suite
 
 path = Path("customer.yaml")
 run = run_suite(load_suite(path), base_dir=path.parent)
 print(run.exit_code, run.directory / "index.html")
-
-plan = load_plan("seed.yaml")
-generate_csv(plan, "customers.csv")
-# When ready to write the reviewed data:
-insert_csv(plan, "customers.csv")
 ```
 
-For skill-driven automation, inspect `etl-audit skill` or install the bundled [agent skill](src/etl_audit/assets/etl-audit/SKILL.md) into your agent's skills directory with `etl-audit skill --install DIRECTORY`. For Codex, a project-scoped destination is `.agents/skills`. The skill guides an existing coding agent to turn natural language into reviewable configurations and invoke the same CLI. The Python runtime requires no hosted AI service.
+## Command reference
 
-## Verification
+| Command | What it does |
+| --- | --- |
+| **Connect and explore** | |
+| `connect SERVER DATABASE` | Tests and saves a connection |
+| `access [TABLE ...]` | Shows the server, login and permissions |
+| `tables [SEARCH]` | Finds tables and views |
+| `describe TABLE` | Shows columns, types, keys and likely SCD2 columns |
+| `profile TABLE` | Counts rows, NULLs, blanks and distinct values |
+| `query "SELECT ..."` | Runs one read-only query, 20 rows by default |
+| `jobs`, `packages` | Lists SQL Agent jobs and SSIS packages |
+| **Check** | |
+| `check "NAME"` | Runs one validation |
+| `run FILE` or `run --inline TEXT` | Runs a file or inline checks |
+| `report` | Prints the totals of a combined report |
+| `ping FILE` | Tests every connection in a file |
+| **Write files** | |
+| `suggest SOURCE TARGET FILE` | Drafts checks for two tables |
+| `init FILE` | Writes a starter file. `templates` lists the kinds |
+| `validate FILE --list` | Checks a file without a database |
+| `snapshot TABLE FILE` | Saves the current table design |
+| `schema` | Prints the JSON Schema for editors |
+| **Other** | |
+| `data init`, `validate`, `generate`, `insert` | Creates and loads test data |
+| `skill --install FOLDER` | Installs the agent skill |
+| `demo` | Runs a sample without a database |
 
-Run `python -m unittest discover -s tests -v` after installation. Local tests exercise the CLI, both configuration formats, validation semantics, reports, job monitoring, generation collisions, CSV replay and transaction rollback. The live read-only SQL Server smoke test is enabled by `ETL_AUDIT_LIVE_SERVER` and optionally `ETL_AUDIT_LIVE_DATABASE`. An additional disposable-table generation and replay test requires `ETL_AUDIT_LIVE_WRITABLE_DATABASE` naming a scratch database on that server. It creates and drops a uniquely named test table. Validate job permissions and package completion against an identified test Agent job before scheduling production runs.
+Add `--help` to any command for all its options.
+
+## Troubleshooting
+
+| Message | What to do |
+| --- | --- |
+| `No saved connection` | Run `etl-verify connect SERVER DATABASE` in the same folder |
+| `server name ... was not found` | Check the spelling, the network and the VPN |
+| `port ... did not answer` | Usually a firewall. Ask the network administrator to open that TCP port |
+| `refused this login` | Ask the database administrator for access |
+| `does not trust its certificate` | Ask for a trusted certificate. On a test server only, add `--trust-certificate` to `connect` |
+| `unknown physical column` | Run `etl-verify describe TABLE` and correct the name |
+| `No rows checked` | The filter returned nothing. Correct it, or add `allow_empty: true` |
+
+<details>
+<summary><b>Common questions</b></summary>
+
+**Does it change my data?** Checks never do. See [Safety](#safety).
+
+**Does it need access to the internet?** Not to run checks. It talks only to the SQL Servers you name.
+
+**Does it need AI?** No. Everything works from the command line, and the skill is optional.
+
+**Does it support Oracle, PostgreSQL or Snowflake?** No. It is built for SQL Server.
+
+**Why does a check fail when the values look the same?** Text is compared exactly, including case and trailing spaces. Use `match` to relax that.
+
+**Can the source hold only new rows?** Yes. Add `ignore_target_only: true` to `Compare rows` or `Current values`, so older target rows are not reported.
+
+</details>
+
+## Project status
+
+Version 0.2.0, in active development.
+
+> [!NOTE]
+> The automated tests pass, but the tool has not yet been run against a live SQL Server or on Windows. Try it on a test database first. The remaining steps are in [CAPABILITIES.md](CAPABILITIES.md#phase-1-verification-still-pending).
+
+Next on the list are faster comparisons of large tables, runs that can resume, and an Excel report. The full plan is in [proposed work](CAPABILITIES.md#phase-2-proposed-work).
+
+## Documentation
+
+| Document | Use it to |
+| --- | --- |
+| [Usage guide](USAGE.md) | Learn each validation step by step |
+| [Templates](templates/README.md) | Copy a filled-in file for each validation |
+| [Detailed reference](docs/reference.md) | Look up every setting and behavior |
+| [Example library](src/etl_verify/assets/etl-verify/references) | Find many more examples of each check |
+| [Capabilities](CAPABILITIES.md) | See what is built, tested and planned |
+| [Contributing](CONTRIBUTING.md) | Set up the code, run the tests and add a validation |

@@ -11,10 +11,10 @@ from unittest.mock import patch
 
 import sqlglot
 
-from etl_audit import load_suite, run_suite
-from etl_audit import discover
-from etl_audit.cli import main
-from etl_audit.mssql import COLUMN_SQL, SQLServer
+from etl_verify import load_suite, run_suite
+from etl_verify import discover
+from etl_verify.cli import main
+from etl_verify.mssql import COLUMN_SQL, SQLServer
 
 
 def col(type, nullable=False, length=4, identity=False, pk=0, precision=0, scale=0):
@@ -108,7 +108,7 @@ class DiscoveryTests(unittest.TestCase):
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(temp.name)
         FakeServer.log = []
-        for module in ("etl_audit.discover", "etl_audit.engine"):
+        for module in ("etl_verify.discover", "etl_verify.engine"):
             patcher = patch(module + ".SQLServer", FakeServer)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -133,7 +133,7 @@ class DiscoveryTests(unittest.TestCase):
         with patch.object(FakeServer, "ping", side_effect=OSError("login failed")):
             self.assertIn("login failed", self.call("connect", "BAD", "x", "--name", "bad", code=2)["error"])
         self.assertNotIn("bad", discover.saved_connections())
-        self.assertIn("etl-audit connect", self.call("tables", "--connection", "nope", code=2)["error"])
+        self.assertIn("etl-verify connect", self.call("tables", "--connection", "nope", code=2)["error"])
         self.assertIn("both", self.call("tables", "--server", "x", code=2)["error"])
 
     def test_tables_search_and_limit(self):
@@ -261,7 +261,7 @@ class DiscoveryTests(unittest.TestCase):
         self.call("suggest", "stage.Customer", "dbo.Customer", "load.yaml")
         valid = self.call("validate", "load.yaml")
         self.assertEqual(valid["checks"][0], dict(name="01 Compare row counts", kind="count_compare", scope="stage.Customer -> dbo.Customer"))
-        with patch("etl_audit.cli.SQLServer", FakeServer):
+        with patch("etl_verify.cli.SQLServer", FakeServer):
             self.assertEqual(self.call("ping", "load.yaml"), {"connections": {"database": {"connected": True, "database": "Fake"}}})
         self.assertEqual(self.call("demo", code=1)["exit_code"], 1)
         Path("bad.yaml").write_text("name: x", encoding="utf-8")
@@ -285,11 +285,11 @@ class DiscoveryTests(unittest.TestCase):
             self.assertFalse(discover.AUDIT.fullmatch(name), name)
 
 
-@unittest.skipUnless(os.environ.get("ETL_AUDIT_LIVE_SERVER"), "Set ETL_AUDIT_LIVE_SERVER for live discovery")
+@unittest.skipUnless(os.environ.get("ETL_VERIFY_LIVE_SERVER"), "Set ETL_VERIFY_LIVE_SERVER for live discovery")
 class LiveDiscoveryTests(unittest.TestCase):
     def test_catalog_and_profile_queries(self):
-        spec = discover.resolve(server=os.environ["ETL_AUDIT_LIVE_SERVER"],
-                                database=os.environ.get("ETL_AUDIT_LIVE_DATABASE", "master"))
+        spec = discover.resolve(server=os.environ["ETL_VERIFY_LIVE_SERVER"],
+                                database=os.environ.get("ETL_VERIFY_LIVE_DATABASE", "master"))
         db = discover.open_database(spec)
         self.addCleanup(db.close)
         discover.list_tables(db)

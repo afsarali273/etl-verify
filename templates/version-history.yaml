@@ -2,8 +2,8 @@
 # For dimensions that keep a row per version.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate version-history.yaml --list
-#   etl-audit run version-history.yaml
+#   etl-verify validate version-history.yaml --list
+#   etl-verify run version-history.yaml
 name: Version history
 server: SQLHOST
 database: Warehouse

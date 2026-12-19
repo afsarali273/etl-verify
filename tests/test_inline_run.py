@@ -10,9 +10,9 @@ from unittest.mock import patch
 
 import yaml
 
-from etl_audit import cli, engine
-from etl_audit.config import SuiteLoader, load_suite
-from etl_audit.qa import ROLES
+from etl_verify import cli, engine
+from etl_verify.config import SuiteLoader, load_suite
+from etl_verify.qa import ROLES
 from test_examples_run import Permissive
 from test_references import REFERENCES, blocks, complete
 
@@ -61,7 +61,7 @@ class InlineRunTests(unittest.TestCase):
         def run_suite(suite, real=engine.run_suite, **options):
             self.runs.append(real(suite, **options))
             return self.runs[-1]
-        for target, new in (("etl_audit.engine.SQLServer", Server), ("etl_audit.engine.Context", watched), ("etl_audit.cli.run_suite", run_suite)):
+        for target, new in (("etl_verify.engine.SQLServer", Server), ("etl_verify.engine.Context", watched), ("etl_verify.cli.run_suite", run_suite)):
             patcher = patch(target, new)
             patcher.start()
             self.addCleanup(patcher.stop)

@@ -2,8 +2,8 @@
 # When the rule already exists as a view, reject table or error log.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate no-exception-rows.yaml --list
-#   etl-audit run no-exception-rows.yaml
+#   etl-verify validate no-exception-rows.yaml --list
+#   etl-verify run no-exception-rows.yaml
 name: No exception rows
 server: SQLHOST
 database: Warehouse

@@ -2,8 +2,8 @@
 # For status, type, currency and flag columns.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate allowed-values.yaml --list
-#   etl-audit run allowed-values.yaml
+#   etl-verify validate allowed-values.yaml --list
+#   etl-verify run allowed-values.yaml
 name: Allowed values
 server: SQLHOST
 database: Warehouse

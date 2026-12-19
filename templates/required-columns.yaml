@@ -2,8 +2,8 @@
 # For columns that must never be NULL.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate required-columns.yaml --list
-#   etl-audit run required-columns.yaml
+#   etl-verify validate required-columns.yaml --list
+#   etl-verify run required-columns.yaml
 name: Required columns
 server: SQLHOST
 database: Warehouse

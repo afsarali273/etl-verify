@@ -1,8 +1,8 @@
 # Creates test rows from existing rows. Use a TEST database only.
-#   etl-audit data validate test-data.yaml
-#   etl-audit data generate test-data.yaml customers.csv
+#   etl-verify data validate test-data.yaml
+#   etl-verify data generate test-data.yaml customers.csv
 # Review the CSV. The next command adds the rows to the table:
-#   etl-audit data insert test-data.yaml customers.csv
+#   etl-verify data insert test-data.yaml customers.csv
 version: 1
 connection: {server: SQL-TEST, database: WarehouseQA}
 table: {schema: dbo, name: Customer}

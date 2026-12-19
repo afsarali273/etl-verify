@@ -2,8 +2,8 @@
 # For amounts, percentages and dates.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate value-range.yaml --list
-#   etl-audit run value-range.yaml
+#   etl-verify validate value-range.yaml --list
+#   etl-verify run value-range.yaml
 name: Value range
 server: SQLHOST
 database: Warehouse

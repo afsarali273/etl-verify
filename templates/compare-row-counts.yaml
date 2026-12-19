@@ -2,8 +2,8 @@
 # As a quick first check after a full load. Equal counts do not prove equal rows.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate compare-row-counts.yaml --list
-#   etl-audit run compare-row-counts.yaml
+#   etl-verify validate compare-row-counts.yaml --list
+#   etl-verify run compare-row-counts.yaml
 name: Compare row counts
 server: SQLHOST
 database: Warehouse

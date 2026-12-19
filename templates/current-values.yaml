@@ -2,8 +2,8 @@
 # For dimensions without history.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate current-values.yaml --list
-#   etl-audit run current-values.yaml
+#   etl-verify validate current-values.yaml --list
+#   etl-verify run current-values.yaml
 name: Current values
 server: SQLHOST
 database: Warehouse

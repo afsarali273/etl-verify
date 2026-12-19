@@ -2,8 +2,8 @@
 # For columns that must keep their first value, such as the original region.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate original-values.yaml --list
-#   etl-audit run original-values.yaml
+#   etl-verify validate original-values.yaml --list
+#   etl-verify run original-values.yaml
 name: Original values
 server: SQLHOST
 database: Warehouse

@@ -5,9 +5,9 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
-from etl_audit import Suite, load_suite, run_suite
-from etl_audit.cli import main
-from etl_audit.mssql import SQLServer
+from etl_verify import Suite, load_suite, run_suite
+from etl_verify.cli import main
+from etl_verify.mssql import SQLServer
 
 
 class Memory:

@@ -5,9 +5,9 @@ from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 
-from etl_audit import load_suite, run_suite
-from etl_audit.cli import main
-from etl_audit.engine import preflight
+from etl_verify import load_suite, run_suite
+from etl_verify.cli import main
+from etl_verify.engine import preflight
 
 
 class ChecklistTests(unittest.TestCase):

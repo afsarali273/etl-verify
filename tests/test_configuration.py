@@ -11,13 +11,13 @@ from unittest.mock import patch
 import yaml
 from pydantic import ValidationError
 
-from etl_audit import load_suite, run_suite
-from etl_audit.cli import ASSETS, main
-from etl_audit.query import validate_select
-from etl_audit.config import Connection, SuiteLoader, read_document
-from etl_audit.mssql import login
-from etl_audit.qa import CHECKS, ROLES
-from etl_audit.config import Rule
+from etl_verify import load_suite, run_suite
+from etl_verify.cli import ASSETS, main
+from etl_verify.query import validate_select
+from etl_verify.config import Connection, SuiteLoader, read_document
+from etl_verify.mssql import login
+from etl_verify.qa import CHECKS, ROLES
+from etl_verify.config import Rule
 from test_discover import FakeServer
 from test_references import REFERENCES, blocks
 
@@ -225,7 +225,7 @@ class ConfigurationTests(unittest.TestCase):
                           settings={"fetch_size": 7, "work_directory": str(work)}, tests=[{"Compare rows": ["v"]}])
         self.assertEqual((suite.tables["source"].connection, suite.tables["source"].aliases), ("other", {"v": "V1"}))
         self.assertEqual((suite.jobs[0].connection, suite.settings.fetch_size), ("database", 7))
-        with patch("etl_audit.checks.TemporaryDirectory", wraps=tempfile.TemporaryDirectory) as temporary:
+        with patch("etl_verify.checks.TemporaryDirectory", wraps=tempfile.TemporaryDirectory) as temporary:
             self.run_tables({"stage.Customer": ("customer_id, v", [(1, 1)]), "dbo.DimCustomer": ("customer_id, v", [(1, 1)])},
                             settings={"work_directory": str(work)}, tests=[{"Compare rows": ["v"]}])
         self.assertEqual(temporary.call_args.kwargs["dir"], str(work))
@@ -235,7 +235,7 @@ class ConfigurationTests(unittest.TestCase):
         path = self.root / "mine.yaml"
         with redirect_stdout(StringIO()):
             self.assertEqual(main(["init", str(path), "--template", "rules"]), 0)
-        self.assertEqual(path.read_bytes(), (ASSETS / "etl-audit/references/rules.yaml").read_bytes())
+        self.assertEqual(path.read_bytes(), (ASSETS / "etl-verify/references/rules.yaml").read_bytes())
 
 
     def test_nothing_can_delete_or_change_data(self):

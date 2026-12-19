@@ -2,8 +2,8 @@
 # For business keys, surrogate keys and files loaded twice.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate unique-key.yaml --list
-#   etl-audit run unique-key.yaml
+#   etl-verify validate unique-key.yaml --list
+#   etl-verify run unique-key.yaml
 name: Unique key
 server: SQLHOST
 database: Warehouse

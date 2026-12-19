@@ -11,14 +11,14 @@ from pathlib import Path
 from unittest.mock import Mock
 from uuid import uuid4
 
-from etl_audit import Suite, run_suite
-from etl_audit.cli import ASSETS, main, template
-from etl_audit.config import read_document
-from etl_audit.dataset import (DataPlan, DataStore, decode, encode, generate_csv, insert_csv, layout,
+from etl_verify import Suite, run_suite
+from etl_verify.cli import ASSETS, main, template
+from etl_verify.config import read_document
+from etl_verify.dataset import (DataPlan, DataStore, decode, encode, generate_csv, insert_csv, layout,
                                load_plan, value_for)
-from etl_audit.demo import Demo
-from etl_audit.mssql import SQLServer
-from etl_audit.query import validate_select
+from etl_verify.demo import Demo
+from etl_verify.mssql import SQLServer
+from etl_verify.query import validate_select
 
 
 class FlexTests(unittest.TestCase):
@@ -176,7 +176,7 @@ class DataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unique key"):
             generate_csv(DataPlan.model_validate(data), self.csv, store=self.store)
         self.assertFalse(self.csv.exists())
-        self.assertFalse(list(self.root.glob(".etl-audit-*")))
+        self.assertFalse(list(self.root.glob(".etl-verify-*")))
 
     def test_generator_variants_and_csv_literals(self):
         config = self.plan.model_dump(by_alias=True)
@@ -216,14 +216,14 @@ class DataTests(unittest.TestCase):
                 self.assertEqual(load_plan(path).rows, 25)
 
 
-@unittest.skipUnless(os.environ.get("ETL_AUDIT_LIVE_SERVER") and os.environ.get("ETL_AUDIT_LIVE_WRITABLE_DATABASE"),
+@unittest.skipUnless(os.environ.get("ETL_VERIFY_LIVE_SERVER") and os.environ.get("ETL_VERIFY_LIVE_WRITABLE_DATABASE"),
                      "Set live server and an explicitly writable scratch database for SQL Server replay test")
 class LiveDataTests(unittest.TestCase):
     def test_real_generated_csv_and_replay(self):
-        name = "etl_audit_test_" + uuid4().hex
+        name = "etl_verify_test_" + uuid4().hex
         data = read_document(ASSETS / "sample-data.yaml")
         data.update(table={"schema": "dbo", "name": name}, rows=4, sample={})
-        data["connection"].update(server=os.environ["ETL_AUDIT_LIVE_SERVER"], database=os.environ["ETL_AUDIT_LIVE_WRITABLE_DATABASE"])
+        data["connection"].update(server=os.environ["ETL_VERIFY_LIVE_SERVER"], database=os.environ["ETL_VERIFY_LIVE_WRITABLE_DATABASE"])
         plan = DataPlan.model_validate(data)
         setup = DataStore(plan)
         with closing(setup.db), closing(setup.db.session("data").cursor()) as cur:
@@ -242,7 +242,7 @@ class LiveDataTests(unittest.TestCase):
 
 class LargeCompareTests(unittest.TestCase):
     def test_every_value_and_duplicate_row_is_reported(self):
-        from etl_audit import Suite, run_suite
+        from etl_verify import Suite, run_suite
         data = template("reconcile")
         data["report"]["sample_limit"] = 1
         data["checks"] = {"row_values": {"kind": "row_compare", "source": "incoming", "target": "dimension",

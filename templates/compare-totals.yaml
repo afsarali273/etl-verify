@@ -2,8 +2,8 @@
 # For amounts and quantities. Run it together with Compare rows, because opposite errors can cancel out.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate compare-totals.yaml --list
-#   etl-audit run compare-totals.yaml
+#   etl-verify validate compare-totals.yaml --list
+#   etl-verify run compare-totals.yaml
 name: Compare totals
 server: SQLHOST
 database: Warehouse

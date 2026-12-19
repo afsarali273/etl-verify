@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "etl-audit"
+name = "etl-verify"
 version = "0.2.0"
 description = "Declarative SQL Server ETL validation and run reporting"
 readme = "README.md"
@@ -11,7 +11,7 @@ requires-python = ">=3.9"
 dependencies = ["pydantic>=2.10,<3", "PyYAML>=6,<7", "Jinja2>=3.1,<4", "pyodbc>=5.1,<6", "sqlglot>=26,<29"]
 
 [project.scripts]
-etl-audit = "etl_audit.cli:main"
+etl-verify = "etl_verify.cli:main"
 
 [tool.setuptools.package-data]
-etl_audit = ["assets/*.html", "assets/*.json", "assets/*.yaml", "assets/etl-audit/*.md", "assets/etl-audit/references/*"]
+etl_verify = ["assets/*.html", "assets/*.json", "assets/*.yaml", "assets/etl-verify/*.md", "assets/etl-verify/references/*"]

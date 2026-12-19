@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" role="img" aria-label="A command, a YAML file or an AI agent starts etl-verify. It reads the source and target in SQL Server, compares them on your computer and writes an HTML, CSV and JSON report.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4e7f86"/></marker></defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-size:16px;fill:#132c37}.h{font-size:18px;font-weight:700}.m{font-size:15px;fill:#4e636b}.e{font-size:17px;font-weight:650;fill:#006d68}.w{fill:#fff}.b{fill:#fff;stroke:#c9d6d6;stroke-width:1.5}.p{fill:none;stroke:#4e7f86;stroke-width:2.5}</style>
+<rect width="1200" height="440" rx="14" fill="#f1f5f4"/>
+<text x="30" y="42" class="e">You ask</text><text x="430" y="42" class="e">etl-verify checks</text><text x="900" y="42" class="e">You get</text>
+<g><rect x="30" y="62" width="270" height="62" rx="10" class="b"/><text x="48" y="88" class="h">One command</text><text x="48" y="110" class="m">etl-verify check "Unique key" ...</text>
+<rect x="30" y="140" width="270" height="62" rx="10" class="b"/><text x="48" y="166" class="h">A YAML or JSON file</text><text x="48" y="188" class="m">etl-verify run customer.yaml</text>
+<rect x="30" y="218" width="270" height="62" rx="10" class="b"/><text x="48" y="244" class="h">An AI agent</text><text x="48" y="266" class="m">"Did the customer load work?"</text></g>
+<path d="M300 93H360V171M300 249H360V171" class="p"/><path d="M300 171H422" class="p" marker-end="url(#a)"/>
+<rect x="430" y="62" width="340" height="218" rx="12" fill="#123743"/>
+<text x="454" y="98" class="h w">1. Validate the checks</text><text x="454" y="134" class="h w">2. Test every connection</text><text x="454" y="170" class="h w">3. Read with SELECT</text><text x="454" y="206" class="h w">4. Compare on this computer</text><text x="454" y="242" class="h w">5. Record every difference</text>
+<path d="M770 171H892" class="p" marker-end="url(#a)"/>
+<g><rect x="900" y="62" width="270" height="62" rx="10" class="b"/><text x="918" y="88" class="h">HTML report</text><text x="918" y="110" class="m">For people: search and filter</text>
+<rect x="900" y="140" width="270" height="62" rx="10" class="b"/><text x="918" y="166" class="h">CSV</text><text x="918" y="188" class="m">Every finding, row by row</text>
+<rect x="900" y="218" width="270" height="62" rx="10" class="b"/><text x="918" y="244" class="h">JSON and exit code</text><text x="918" y="266" class="m">For schedulers and scripts</text></g>
+<path d="M520 345V288" class="p" marker-end="url(#a)"/><path d="M680 345V288" class="p" marker-end="url(#a)"/>
+<rect x="430" y="346" width="165" height="66" rx="10" fill="#d8ebe7" stroke="#73b5a9"/><text x="512" y="375" class="h" text-anchor="middle">Source</text><text x="512" y="397" class="m" text-anchor="middle">stage.Customer</text>
+<rect x="605" y="346" width="165" height="66" rx="10" fill="#d8ebe7" stroke="#73b5a9"/><text x="687" y="375" class="h" text-anchor="middle">Target</text><text x="687" y="397" class="m" text-anchor="middle">dbo.DimCustomer</text>
+<text x="412" y="385" class="m" text-anchor="end">SQL Server, one server or several</text>
+</svg>

@@ -1,5 +1,5 @@
 # Runs a SQL Agent job, waits for it, then checks the load.
-# STARTING A JOB CHANGES DATA. It starts only with: etl-audit run agent-job.yaml --start-jobs
+# STARTING A JOB CHANGES DATA. It starts only with: etl-verify run agent-job.yaml --start-jobs
 name: Nightly load and checks
 server: SQLHOST
 database: Warehouse

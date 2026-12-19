@@ -4,8 +4,8 @@ One complete file for each validation, filled in with example values. The server
 
 ```console
 copy templates\unique-key.yaml my-checks.yaml
-etl-audit validate my-checks.yaml --list
-etl-audit run my-checks.yaml
+etl-verify validate my-checks.yaml --list
+etl-verify run my-checks.yaml
 ```
 
 `validate` works without a server. To combine validations, copy the entries under `tests` from several files into one. The [usage guide](../USAGE.md) explains every setting.

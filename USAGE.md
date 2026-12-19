@@ -16,7 +16,7 @@ You need Python 3.9 or later, pipx, and Microsoft ODBC Driver 18 for SQL Server.
 
 ```console
 pipx install .
-etl-audit demo
+etl-verify demo
 ```
 
 `demo` needs no server. It writes a sample report with intentional errors, so it ends with exit code 1.
@@ -24,46 +24,46 @@ etl-audit demo
 Next, go to the folder for your checks and save a connection. Windows sign-in is the default.
 
 ```console
-etl-audit connect SQLHOST Warehouse
-etl-audit access stage.Customer dbo.DimCustomer
+etl-verify connect SQLHOST Warehouse
+etl-verify access stage.Customer dbo.DimCustomer
 ```
 
-`connect` signs in before it saves anything. `access` shows the server, the login and what it may do with each table. Use a login that can only read. The [connection guide](src/etl_audit/assets/etl-audit/references/connection.md) has a script for your database administrator.
+`connect` signs in before it saves anything. `access` shows the server, the login and what it may do with each table. Use a login that can only read. The [connection guide](src/etl_verify/assets/etl-verify/references/connection.md) has a script for your database administrator.
 
 Look around before you write checks. Spaces and underscores do not matter in a table search.
 
 ```console
-etl-audit tables "dim customer"
-etl-audit describe dbo.DimCustomer
-etl-audit query "SELECT segment, COUNT(*) AS row_total FROM dbo.DimCustomer GROUP BY segment"
+etl-verify tables "dim customer"
+etl-verify describe dbo.DimCustomer
+etl-verify query "SELECT segment, COUNT(*) AS row_total FROM dbo.DimCustomer GROUP BY segment"
 ```
 
 ## 2. Choose how to run
 
 | You want to | Use |
 | --- | --- |
-| Run one check now | `etl-audit check` |
-| Run a few checks now, without a file | `etl-audit run --inline` |
-| Keep, share or repeat checks | A YAML or JSON file with `etl-audit run` |
+| Run one check now | `etl-verify check` |
+| Run a few checks now, without a file | `etl-verify run --inline` |
+| Keep, share or repeat checks | A YAML or JSON file with `etl-verify run` |
 
 **One check:**
 
 ```console
-etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
 ```
 
 **A few checks without a file.** Use no double quotes inside the text:
 
 ```console
-etl-audit run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
+etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
 ```
 
 **A file.** Copy one from the [templates folder](templates/README.md), or let the tool draft one from two tables:
 
 ```console
-etl-audit suggest stage.Customer dbo.DimCustomer customer.yaml
-etl-audit validate customer.yaml --list
-etl-audit run customer.yaml
+etl-verify suggest stage.Customer dbo.DimCustomer customer.yaml
+etl-verify validate customer.yaml --list
+etl-verify run customer.yaml
 ```
 
 Every file has the same shape. The top names the tables once, and `tests` lists the checks:
@@ -122,7 +122,7 @@ tests:
 It needs no settings of its own.
 
 ```console
-etl-audit check "Check connection"
+etl-verify check "Check connection"
 ```
 
 ```yaml
@@ -136,7 +136,7 @@ tests:
 
 This check never reports findings. It either passes or stops the run with exit code 2.
 
-Template: [check-connection.yaml](templates/check-connection.yaml). More examples: [connection](src/etl_audit/assets/etl-audit/references/connection.md).
+Template: [check-connection.yaml](templates/check-connection.yaml). More examples: [connection](src/etl_verify/assets/etl-verify/references/connection.md).
 
 #### Minimum rows
 
@@ -148,7 +148,7 @@ Template: [check-connection.yaml](templates/check-connection.yaml). More example
 | `maximum` | No | Most rows allowed | `5000` |
 
 ```console
-etl-audit check "Minimum rows" --target dbo.DimCustomer --set minimum=1000 --set maximum=5000
+etl-verify check "Minimum rows" --target dbo.DimCustomer --set minimum=1000 --set maximum=5000
 ```
 
 ```yaml
@@ -163,7 +163,7 @@ tests:
 | --- | --- |
 | `Row count outside bounds` | Expected shows the limits, actual shows the count |
 
-Template: [minimum-rows.yaml](templates/minimum-rows.yaml). More examples: [row_count](src/etl_audit/assets/etl-audit/references/row-count.md).
+Template: [minimum-rows.yaml](templates/minimum-rows.yaml). More examples: [row_count](src/etl_verify/assets/etl-verify/references/row-count.md).
 
 #### Freshness
 
@@ -176,7 +176,7 @@ Template: [minimum-rows.yaml](templates/minimum-rows.yaml). More examples: [row_
 | `utc_offset` | No | Time zone of the column. Default is UTC | `"+05:30"` |
 
 ```console
-etl-audit check "Freshness" --target dbo.DimCustomer --set column=loaded_at --set max_age_hours=24 --set utc_offset=+05:30
+etl-verify check "Freshness" --target dbo.DimCustomer --set column=loaded_at --set max_age_hours=24 --set utc_offset=+05:30
 ```
 
 ```yaml
@@ -191,7 +191,7 @@ tests:
 
 Columns filled by `GETDATE()` usually hold local time, so set `utc_offset`. Without it, local time in Asia looks like the future and fails.
 
-Template: [freshness.yaml](templates/freshness.yaml). More examples: [freshness](src/etl_audit/assets/etl-audit/references/freshness.md).
+Template: [freshness.yaml](templates/freshness.yaml). More examples: [freshness](src/etl_verify/assets/etl-verify/references/freshness.md).
 
 ### Source against target
 
@@ -205,7 +205,7 @@ Template: [freshness.yaml](templates/freshness.yaml). More examples: [freshness]
 | `tolerance_percent` | No | Difference allowed, as a percentage of the source | `1` |
 
 ```console
-etl-audit check "Compare row counts" --source stage.Customer --target dbo.DimCustomer
+etl-verify check "Compare row counts" --source stage.Customer --target dbo.DimCustomer
 ```
 
 ```yaml
@@ -223,7 +223,7 @@ tests:
 | --- | --- |
 | `Row count differs` | Expected is the source count, actual is the target count |
 
-Template: [compare-row-counts.yaml](templates/compare-row-counts.yaml). More examples: [count_compare](src/etl_audit/assets/etl-audit/references/count-compare.md).
+Template: [compare-row-counts.yaml](templates/compare-row-counts.yaml). More examples: [count_compare](src/etl_verify/assets/etl-verify/references/count-compare.md).
 
 #### Compare rows
 
@@ -238,7 +238,7 @@ Template: [compare-row-counts.yaml](templates/compare-row-counts.yaml). More exa
 | `match` | No | Ignore padding, case, blanks or rounding for a column | `{balance: {tolerance: 0.01}}` |
 
 ```console
-etl-audit check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance --set match.balance.tolerance=0.01
+etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance --set match.balance.tolerance=0.01
 ```
 
 ```yaml
@@ -263,7 +263,7 @@ tests:
 | `Null comparison key` | The key is empty |
 | `Projection differs` | A column exists on one side only |
 
-Template: [compare-rows.yaml](templates/compare-rows.yaml). More examples: [row_compare](src/etl_audit/assets/etl-audit/references/row-compare.md).
+Template: [compare-rows.yaml](templates/compare-rows.yaml). More examples: [row_compare](src/etl_verify/assets/etl-verify/references/row-compare.md).
 
 #### Compare totals
 
@@ -277,7 +277,7 @@ Template: [compare-rows.yaml](templates/compare-rows.yaml). More examples: [row_
 | `tolerance_percent` | No | Difference allowed, as a percentage | `0.1` |
 
 ```console
-etl-audit check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set tolerance=0.05
+etl-verify check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set tolerance=0.05
 ```
 
 ```yaml
@@ -292,7 +292,7 @@ tests:
 | --- | --- |
 | `Control total differs` | Expected is the source total, actual is the target total |
 
-Template: [compare-totals.yaml](templates/compare-totals.yaml). More examples: [sum_compare](src/etl_audit/assets/etl-audit/references/sum-compare.md).
+Template: [compare-totals.yaml](templates/compare-totals.yaml). More examples: [sum_compare](src/etl_verify/assets/etl-verify/references/sum-compare.md).
 
 #### Check references
 
@@ -304,7 +304,7 @@ Template: [compare-totals.yaml](templates/compare-totals.yaml). More examples: [
 | `match` | No | `trim` and `ignore_case` for the key | `{customer_code: {trim: trailing}}` |
 
 ```console
-etl-audit check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
+etl-verify check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
 ```
 
 ```yaml
@@ -323,7 +323,7 @@ tests:
 
 Empty keys are ignored, which is why the template adds `Required columns`.
 
-Template: [check-references.yaml](templates/check-references.yaml). More examples: [reference](src/etl_audit/assets/etl-audit/references/reference.md).
+Template: [check-references.yaml](templates/check-references.yaml). More examples: [reference](src/etl_verify/assets/etl-verify/references/reference.md).
 
 ### Data quality of one table
 
@@ -337,7 +337,7 @@ Template: [check-references.yaml](templates/check-references.yaml). More example
 | `exclude` | No | Columns to leave out | `[middle_name]` |
 
 ```console
-etl-audit check "Required columns" --target dbo.DimCustomer --key customer_id --columns customer_id segment
+etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns customer_id segment
 ```
 
 ```yaml
@@ -354,7 +354,7 @@ tests:
 
 An empty string is not NULL. Use the `no_blank_text` rule in [custom-rule.yaml](templates/custom-rule.yaml) for blanks.
 
-Template: [required-columns.yaml](templates/required-columns.yaml). More examples: [not_null](src/etl_audit/assets/etl-audit/references/not-null.md).
+Template: [required-columns.yaml](templates/required-columns.yaml). More examples: [not_null](src/etl_verify/assets/etl-verify/references/not-null.md).
 
 #### Unique key
 
@@ -365,7 +365,7 @@ Template: [required-columns.yaml](templates/required-columns.yaml). More example
 | `columns` | No | Columns that must be unique together. Default is the file's `key` | `[company_id, invoice_no]` |
 
 ```console
-etl-audit check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
 ```
 
 ```yaml
@@ -380,7 +380,7 @@ tests:
 | --- | --- |
 | `Duplicate key` | Actual shows how many rows share the key |
 
-Template: [unique-key.yaml](templates/unique-key.yaml). More examples: [unique](src/etl_audit/assets/etl-audit/references/unique.md).
+Template: [unique-key.yaml](templates/unique-key.yaml). More examples: [unique](src/etl_verify/assets/etl-verify/references/unique.md).
 
 #### Allowed values
 
@@ -392,7 +392,7 @@ Template: [unique-key.yaml](templates/unique-key.yaml). More examples: [unique](
 | `values` | Yes | Complete list of valid values | `[Active, Closed]` |
 
 ```console
-etl-audit check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
+etl-verify check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
 ```
 
 ```yaml
@@ -409,7 +409,7 @@ tests:
 
 Comparison is exact, including case and spaces. NULL is ignored. Quote `'Yes'`, `'No'` and codes with leading zeros in YAML.
 
-Template: [allowed-values.yaml](templates/allowed-values.yaml). More examples: [allowed_values](src/etl_audit/assets/etl-audit/references/allowed-values.md).
+Template: [allowed-values.yaml](templates/allowed-values.yaml). More examples: [allowed_values](src/etl_verify/assets/etl-verify/references/allowed-values.md).
 
 #### Value range
 
@@ -422,7 +422,7 @@ Template: [allowed-values.yaml](templates/allowed-values.yaml). More examples: [
 | `maximum` | One of the two | Highest value allowed | `100` |
 
 ```console
-etl-audit check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
+etl-verify check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
 ```
 
 ```yaml
@@ -439,7 +439,7 @@ tests:
 
 The limits themselves are allowed. NULL is ignored. Quote dates in YAML.
 
-Template: [value-range.yaml](templates/value-range.yaml). More examples: [range](src/etl_audit/assets/etl-audit/references/range.md).
+Template: [value-range.yaml](templates/value-range.yaml). More examples: [range](src/etl_verify/assets/etl-verify/references/range.md).
 
 #### Column pattern
 
@@ -451,7 +451,7 @@ Template: [value-range.yaml](templates/value-range.yaml). More examples: [range]
 | `regex` | Yes | Regular expression that must match the whole value | `'[A-Z]{2}'` |
 
 ```console
-etl-audit check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=country_code --set "regex=[A-Z]{2}"
+etl-verify check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=country_code --set "regex=[A-Z]{2}"
 ```
 
 ```yaml
@@ -468,7 +468,7 @@ tests:
 
 NULL is ignored. Put the expression in single quotes in YAML.
 
-Template: [column-pattern.yaml](templates/column-pattern.yaml). More examples: [pattern](src/etl_audit/assets/etl-audit/references/pattern.md).
+Template: [column-pattern.yaml](templates/column-pattern.yaml). More examples: [pattern](src/etl_verify/assets/etl-verify/references/pattern.md).
 
 ### Slowly changing dimensions
 
@@ -483,7 +483,7 @@ Template: [column-pattern.yaml](templates/column-pattern.yaml). More examples: [
 | `match` | No | Same options as `Compare rows` |  |
 
 ```console
-etl-audit check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
+etl-verify check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
 ```
 
 ```yaml
@@ -503,7 +503,7 @@ tests:
 
 The source must be a frozen copy of the original values, not today's staging data. New customers in the target are fine.
 
-Template: [original-values.yaml](templates/original-values.yaml). More examples: [scd0](src/etl_audit/assets/etl-audit/references/scd0.md).
+Template: [original-values.yaml](templates/original-values.yaml). More examples: [scd0](src/etl_verify/assets/etl-verify/references/scd0.md).
 
 #### Current values
 
@@ -517,7 +517,7 @@ Template: [original-values.yaml](templates/original-values.yaml). More examples:
 | `match` | No | Same options as `Compare rows` |  |
 
 ```console
-etl-audit check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email --set ignore_target_only=true
+etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email --set ignore_target_only=true
 ```
 
 ```yaml
@@ -534,7 +534,7 @@ tests:
 | `Missing target row` | A new row was not inserted |
 | `Duplicate comparison key` | More than one target row for a customer |
 
-Template: [current-values.yaml](templates/current-values.yaml). More examples: [scd1](src/etl_audit/assets/etl-audit/references/scd1.md).
+Template: [current-values.yaml](templates/current-values.yaml). More examples: [scd1](src/etl_verify/assets/etl-verify/references/scd1.md).
 
 #### Version history
 
@@ -552,7 +552,7 @@ Template: [current-values.yaml](templates/current-values.yaml). More examples: [
 | `contiguous` | No | Also report gaps between versions | `true` |
 
 ```console
-etl-audit check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
+etl-verify check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
 ```
 
 ```yaml
@@ -580,7 +580,7 @@ tests:
 
 If nearly every row fails, the flag values, `open_end` or `inclusive_end` in the check are probably wrong, not the data.
 
-Template: [version-history.yaml](templates/version-history.yaml). More examples: [scd2](src/etl_audit/assets/etl-audit/references/scd2.md).
+Template: [version-history.yaml](templates/version-history.yaml). More examples: [scd2](src/etl_verify/assets/etl-verify/references/scd2.md).
 
 ### Table design
 
@@ -595,7 +595,7 @@ Template: [version-history.yaml](templates/version-history.yaml). More examples:
 | `exclude` | No | Columns to leave out | `[loaded_at]` |
 
 ```console
-etl-audit check "Compare schemas" --source stage.Customer --target dbo.DimCustomer --set "fields=type,max_length,precision,scale"
+etl-verify check "Compare schemas" --source stage.Customer --target dbo.DimCustomer --set "fields=type,max_length,precision,scale"
 ```
 
 ```yaml
@@ -613,7 +613,7 @@ tests:
 
 `max_length` is in bytes, so `nvarchar(20)` is 40.
 
-Template: [compare-schemas.yaml](templates/compare-schemas.yaml). More examples: [schema_compare](src/etl_audit/assets/etl-audit/references/schema-compare.md).
+Template: [compare-schemas.yaml](templates/compare-schemas.yaml). More examples: [schema_compare](src/etl_verify/assets/etl-verify/references/schema-compare.md).
 
 #### Validate schema
 
@@ -622,12 +622,12 @@ Template: [compare-schemas.yaml](templates/compare-schemas.yaml). More examples:
 | Setting | Required | Meaning | Example |
 | --- | --- | --- | --- |
 | `expected` | One of the two | Columns and their properties | `{customer_id: {type: int}}` |
-| `baseline` | One of the two | Snapshot file made with `etl-audit snapshot` | `before-columns.json` |
+| `baseline` | One of the two | Snapshot file made with `etl-verify snapshot` | `before-columns.json` |
 | `allow_extra` | No | Accept columns that are not listed | `true` |
 | `exclude` | No | Columns to leave out | `["tmp_*"]` |
 
 ```console
-etl-audit check "Validate schema" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int --set expected.customer_id.nullable=false
+etl-verify check "Validate schema" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int --set expected.customer_id.nullable=false
 ```
 
 ```yaml
@@ -640,7 +640,7 @@ tests:
         segment: {type: nvarchar, max_length: 40}
         balance: {type: decimal, precision: 18, scale: 2}
   # To compare with an earlier snapshot, first run:
-  #   etl-audit snapshot dbo.DimCustomer before-columns.json
+  #   etl-verify snapshot dbo.DimCustomer before-columns.json
   # - Validate schema: before-columns.json
 ```
 
@@ -652,7 +652,7 @@ tests:
 
 Take `expected` from a design document, not from the table itself, because that check would always pass.
 
-Template: [validate-schema.yaml](templates/validate-schema.yaml). More examples: [schema_validate](src/etl_audit/assets/etl-audit/references/schema-validate.md).
+Template: [validate-schema.yaml](templates/validate-schema.yaml). More examples: [schema_validate](src/etl_verify/assets/etl-verify/references/schema-validate.md).
 
 #### Compare database objects
 
@@ -661,7 +661,7 @@ Template: [validate-schema.yaml](templates/validate-schema.yaml). More examples:
 It needs no settings of its own.
 
 ```console
-etl-audit check "Compare database objects" --source dbo.FactOrder --target dbo.FactOrder_New
+etl-verify check "Compare database objects" --source dbo.FactOrder --target dbo.FactOrder_New
 ```
 
 ```yaml
@@ -676,7 +676,7 @@ tests:
 
 Objects are matched by name.
 
-Template: [compare-database-objects.yaml](templates/compare-database-objects.yaml). More examples: [catalog_compare](src/etl_audit/assets/etl-audit/references/catalog-compare.md).
+Template: [compare-database-objects.yaml](templates/compare-database-objects.yaml). More examples: [catalog_compare](src/etl_verify/assets/etl-verify/references/catalog-compare.md).
 
 #### Validate database objects
 
@@ -684,16 +684,16 @@ Template: [compare-database-objects.yaml](templates/compare-database-objects.yam
 
 | Setting | Required | Meaning | Example |
 | --- | --- | --- | --- |
-| `baseline` | Yes | Snapshot file made with `etl-audit snapshot ... --objects` | `before-objects.json` |
+| `baseline` | Yes | Snapshot file made with `etl-verify snapshot ... --objects` | `before-objects.json` |
 
 ```console
-etl-audit check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
+etl-verify check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
 ```
 
 ```yaml
 tests:
   # Replace the sample file first:
-  #   etl-audit snapshot dbo.DimCustomer before-objects.json --objects
+  #   etl-verify snapshot dbo.DimCustomer before-objects.json --objects
   - Validate database objects: before-objects.json
 ```
 
@@ -703,7 +703,7 @@ tests:
 
 The template comes with a sample `before-objects.json`. Replace it with your own snapshot.
 
-Template: [validate-database-objects.yaml](templates/validate-database-objects.yaml). More examples: [catalog_validate](src/etl_audit/assets/etl-audit/references/catalog-validate.md).
+Template: [validate-database-objects.yaml](templates/validate-database-objects.yaml). More examples: [catalog_validate](src/etl_verify/assets/etl-verify/references/catalog-validate.md).
 
 #### Check constraints
 
@@ -712,7 +712,7 @@ Template: [validate-database-objects.yaml](templates/validate-database-objects.y
 It needs no settings of its own.
 
 ```console
-etl-audit check "Check constraints" --target dbo.FactOrder
+etl-verify check "Check constraints" --target dbo.FactOrder
 ```
 
 ```yaml
@@ -727,7 +727,7 @@ tests:
 
 A table without constraints passes.
 
-Template: [check-constraints.yaml](templates/check-constraints.yaml). More examples: [constraint_health](src/etl_audit/assets/etl-audit/references/constraint-health.md).
+Template: [check-constraints.yaml](templates/check-constraints.yaml). More examples: [constraint_health](src/etl_verify/assets/etl-verify/references/constraint-health.md).
 
 #### Check indexes
 
@@ -736,7 +736,7 @@ Template: [check-constraints.yaml](templates/check-constraints.yaml). More examp
 It needs no settings of its own.
 
 ```console
-etl-audit check "Check indexes" --target dbo.FactOrder
+etl-verify check "Check indexes" --target dbo.FactOrder
 ```
 
 ```yaml
@@ -750,7 +750,7 @@ tests:
 
 It does not measure fragmentation or speed.
 
-Template: [check-indexes.yaml](templates/check-indexes.yaml). More examples: [index_health](src/etl_audit/assets/etl-audit/references/index-health.md).
+Template: [check-indexes.yaml](templates/check-indexes.yaml). More examples: [index_health](src/etl_verify/assets/etl-verify/references/index-health.md).
 
 ### Your own rules
 
@@ -763,7 +763,7 @@ Template: [check-indexes.yaml](templates/check-indexes.yaml). More examples: [in
 | `columns` | Yes | Columns to show in the report | `[customer_id, reason]` |
 
 ```console
-etl-audit check "No exception rows" --target audit.CustomerExceptions --columns customer_id reason
+etl-verify check "No exception rows" --target audit.CustomerExceptions --columns customer_id reason
 ```
 
 ```yaml
@@ -781,7 +781,7 @@ tests:
 
 `locator` in the template names the columns that identify a row in the report.
 
-Template: [no-exception-rows.yaml](templates/no-exception-rows.yaml). More examples: [no_rows](src/etl_audit/assets/etl-audit/references/no-rows.md).
+Template: [no-exception-rows.yaml](templates/no-exception-rows.yaml). More examples: [no_rows](src/etl_verify/assets/etl-verify/references/no-rows.md).
 
 #### Custom SQL
 
@@ -794,7 +794,7 @@ Template: [no-exception-rows.yaml](templates/no-exception-rows.yaml). More examp
 | `key` | No | Output columns that identify a row | `[order_id]` |
 
 ```console
-etl-audit check "Custom SQL" --set "query=SELECT order_id FROM dbo.FactOrder WHERE ship_date < order_date" --set key=order_id
+etl-verify check "Custom SQL" --set "query=SELECT order_id FROM dbo.FactOrder WHERE ship_date < order_date" --set key=order_id
 ```
 
 ```yaml
@@ -817,7 +817,7 @@ tests:
 | --- | --- |
 | `SQL exception row` | Each returned row is one finding. No rows means the check passes |
 
-Template: [custom-sql.yaml](templates/custom-sql.yaml). More examples: [custom_sql](src/etl_audit/assets/etl-audit/references/custom-sql.md).
+Template: [custom-sql.yaml](templates/custom-sql.yaml). More examples: [custom_sql](src/etl_verify/assets/etl-verify/references/custom-sql.md).
 
 ## 4. Settings that work everywhere
 
@@ -843,10 +843,10 @@ tests:
 ```
 
 ```console
-etl-audit run customer.yaml --param batch=42
+etl-verify run customer.yaml --param batch=42
 ```
 
-More: [filters](src/etl_audit/assets/etl-audit/references/filters.md), [padding, case and rounding](src/etl_audit/assets/etl-audit/references/matching.md), [all settings](src/etl_audit/assets/etl-audit/references/configuration.md).
+More: [filters](src/etl_verify/assets/etl-verify/references/filters.md), [padding, case and rounding](src/etl_verify/assets/etl-verify/references/matching.md), [all settings](src/etl_verify/assets/etl-verify/references/configuration.md).
 
 ## 5. Read the results
 
@@ -876,7 +876,7 @@ Open `index.html` in a browser. It has search, a status filter, and expected and
 
 Where reports go:
 
-- **Quick checks** of one day share one report. Add `--session release-5` for a separate one, or `--no-report` for none. `etl-audit report --session release-5` prints the totals.
+- **Quick checks** of one day share one report. Add `--session release-5` for a separate one, or `--no-report` for none. `etl-verify report --session release-5` prints the totals.
 - **Files** get a new report folder for every run.
 
 `No rows checked` means that the table or filter returned nothing. Check the filter, or set `allow_empty: true` when that is expected.
@@ -886,10 +886,10 @@ Where reports go:
 | Task | Command |
 | --- | --- |
 | Save a check you ran | Add `--save customer.yaml` to `check` or `run --inline` |
-| Take a snapshot of the columns | `etl-audit snapshot dbo.DimCustomer before-columns.json` |
-| Take a snapshot of indexes, keys and triggers | `etl-audit snapshot dbo.DimCustomer before-objects.json --objects` |
+| Take a snapshot of the columns | `etl-verify snapshot dbo.DimCustomer before-columns.json` |
+| Take a snapshot of indexes, keys and triggers | `etl-verify snapshot dbo.DimCustomer before-objects.json --objects` |
 | Check many tables | Edit [quick-tables.txt](examples/quick-tables.txt), then run [quick-checks.cmd](examples/quick-checks.cmd) |
-| List jobs and SSIS packages | `etl-audit jobs` and `etl-audit packages` |
+| List jobs and SSIS packages | `etl-verify jobs` and `etl-verify packages` |
 | Run a job, then check the load | [agent-job.yaml](templates/agent-job.yaml) with `--start-jobs` |
 | Run an SSIS package, then check the load | [ssis-package.yaml](templates/ssis-package.yaml) with `--start-jobs` |
 | Create test rows | [test-data.yaml](templates/test-data.yaml) |
@@ -902,14 +902,14 @@ Where reports go:
 
 | Message | What to do |
 | --- | --- |
-| `No saved connection` | Run `etl-audit connect SERVER DATABASE` in this folder |
+| `No saved connection` | Run `etl-verify connect SERVER DATABASE` in this folder |
 | `port ... did not answer` | Usually a firewall. Ask the network administrator to open that TCP port, or connect to the VPN |
 | `server name ... was not found` | Check the spelling, the network and the VPN |
 | `refused this login` or `could not be opened` | Ask the database administrator for access |
 | `does not trust its certificate` | Ask for a trusted certificate. On a test server only, add `--trust-certificate` to `connect` |
-| `unknown physical column` | Run `etl-audit describe TABLE` and correct the name |
+| `unknown physical column` | Run `etl-verify describe TABLE` and correct the name |
 | `SQL placeholder count differs` | Give one value in `params` for each `?` |
 | `Expected one SELECT query` | Only a single `SELECT` is allowed |
 | Query timeout | Add a filter, or raise `query_timeout` under `connection` in the file |
 
-More: [results and errors](src/etl_audit/assets/etl-audit/references/results.md), [capabilities and limits](CAPABILITIES.md).
+More: [results and errors](src/etl_verify/assets/etl-verify/references/results.md), [capabilities and limits](CAPABILITIES.md).

@@ -1,5 +1,5 @@
 # Your own rule: write the query once, then use it by name for any column.
-# For a library of ready rules run: etl-audit init rules.yaml --template rules
+# For a library of ready rules run: etl-verify init rules.yaml --template rules
 name: Custom rules
 server: SQLHOST
 database: Warehouse

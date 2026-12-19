@@ -2,8 +2,8 @@
 # For emails, postal codes, phone numbers and codes.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate column-pattern.yaml --list
-#   etl-audit run column-pattern.yaml
+#   etl-verify validate column-pattern.yaml --list
+#   etl-verify run column-pattern.yaml
 name: Column pattern
 server: SQLHOST
 database: Warehouse

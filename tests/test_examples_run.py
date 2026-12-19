@@ -6,8 +6,8 @@ from pathlib import Path
 import sqlglot
 import yaml
 
-from etl_audit import load_suite, run_suite
-from etl_audit.config import Metadata, SuiteLoader
+from etl_verify import load_suite, run_suite
+from etl_verify.config import Metadata, SuiteLoader
 from test_references import REFERENCES, blocks, complete
 
 

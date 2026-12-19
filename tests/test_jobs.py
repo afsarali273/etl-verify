@@ -11,13 +11,13 @@ from unittest.mock import Mock, patch
 
 import pyodbc
 
-from etl_audit import Suite, run_suite
-from etl_audit.cli import main
-from etl_audit.config import Package
-from etl_audit.demo import Demo
-from etl_audit.discover import list_jobs, list_packages
-from etl_audit.mssql import SQLServer, offset_datetime
-from etl_audit.reach import ConnectionFailed
+from etl_verify import Suite, run_suite
+from etl_verify.cli import main
+from etl_verify.config import Package
+from etl_verify.demo import Demo
+from etl_verify.discover import list_jobs, list_packages
+from etl_verify.mssql import SQLServer, offset_datetime
+from etl_verify.reach import ConnectionFailed
 
 
 def suite(job, **extra):
@@ -159,7 +159,7 @@ class AgentJobTests(unittest.TestCase):
         db = Mock()
         db.query.return_value = []
         out = io.StringIO()
-        with patch("etl_audit.cli.open_database", return_value=db), redirect_stdout(out), redirect_stderr(io.StringIO()):
+        with patch("etl_verify.cli.open_database", return_value=db), redirect_stdout(out), redirect_stderr(io.StringIO()):
             self.assertEqual(main(["jobs", "--server", "s", "--database", "d", "--json"]), 0)
             self.assertEqual(json.loads(out.getvalue()), {"jobs": []})
             self.assertEqual(main(["packages", "--server", "s", "--database", "d"]), 0)

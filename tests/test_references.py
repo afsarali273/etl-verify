@@ -4,16 +4,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from etl_audit.cli import ASSETS, parser
-from etl_audit.config import SuiteLoader, load_suite, read_document
-from etl_audit.dataset import load_plan
-from etl_audit.qa import ROLES
+from etl_verify.cli import ASSETS, parser
+from etl_verify.config import SuiteLoader, load_suite, read_document
+from etl_verify.dataset import load_plan
+from etl_verify.qa import ROLES
 
 import yaml
 
-SKILL = ASSETS / "etl-audit"
+SKILL = ASSETS / "etl-verify"
 REFERENCES = SKILL / "references"
-PROJECT_COPY = Path(__file__).resolve().parents[1] / ".claude/skills/etl-audit"
+PROJECT_COPY = Path(__file__).resolve().parents[1] / ".claude/skills/etl-verify"
 
 
 def blocks(path, language):
@@ -85,7 +85,7 @@ class ReferenceTests(unittest.TestCase):
         for path in SKILL.rglob("*.*"):
             copy = PROJECT_COPY / path.relative_to(SKILL)
             self.assertTrue(copy.exists() and copy.read_bytes() == path.read_bytes(),
-                            f"{copy} is out of date. Run: etl-audit skill --install .claude/skills --force")
+                            f"{copy} is out of date. Run: etl-verify skill --install .claude/skills --force")
 
 
 if __name__ == "__main__":

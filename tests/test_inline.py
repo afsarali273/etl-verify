@@ -11,12 +11,12 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from etl_audit import session
-from etl_audit.cli import configure, main, settings
-from etl_audit.config import build_suite
-from etl_audit.demo import Demo
-from etl_audit.engine import run_suite
-from etl_audit.qa import ROLES
+from etl_verify import session
+from etl_verify.cli import configure, main, settings
+from etl_verify.config import build_suite
+from etl_verify.demo import Demo
+from etl_verify.engine import run_suite
+from etl_verify.qa import ROLES
 from test_discover import TABLES, FakeServer
 from test_references import REFERENCES, blocks
 
@@ -30,7 +30,7 @@ class InlineTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(temp.name)
-        for module in ("etl_audit.discover", "etl_audit.engine"):
+        for module in ("etl_verify.discover", "etl_verify.engine"):
             patcher = patch(module + ".SQLServer", FakeServer)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -151,7 +151,7 @@ class InlineTests(unittest.TestCase):
             def keep(suite, args, name=path.stem):
                 built.setdefault(name, []).extend(rule.kind for rule in suite.checks.values())
                 return 0
-            with patch("etl_audit.cli.run_inline", side_effect=keep):
+            with patch("etl_verify.cli.run_inline", side_effect=keep):
                 for _, text in blocks(path, "console"):
                     for line in text.splitlines():
                         words = shlex.split(line)[1:]
@@ -169,7 +169,7 @@ class InlineTests(unittest.TestCase):
                 if not line.startswith("#")]
         for table, key in rows:
             text = template.replace("%%A", table).replace("%%B", key)
-            with self.subTest(table=table), patch("etl_audit.cli.run_inline", return_value=0) as run:
+            with self.subTest(table=table), patch("etl_verify.cli.run_inline", return_value=0) as run:
                 self.call("run", "--inline", text)
                 self.assertEqual(len(run.call_args[0][0].checks), 4)
 

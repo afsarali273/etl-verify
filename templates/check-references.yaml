@@ -2,8 +2,8 @@
 # To find orphan rows, such as orders without a customer. source is the child table and target is the parent.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate check-references.yaml --list
-#   etl-audit run check-references.yaml
+#   etl-verify validate check-references.yaml --list
+#   etl-verify run check-references.yaml
 name: Check references
 server: SQLHOST
 database: Warehouse

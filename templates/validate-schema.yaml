@@ -2,8 +2,8 @@
 # After a release, or to check a table against a design document.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate validate-schema.yaml --list
-#   etl-audit run validate-schema.yaml
+#   etl-verify validate validate-schema.yaml --list
+#   etl-verify run validate-schema.yaml
 name: Validate schema
 server: SQLHOST
 database: Warehouse
@@ -18,5 +18,5 @@ tests:
         segment: {type: nvarchar, max_length: 40}
         balance: {type: decimal, precision: 18, scale: 2}
   # To compare with an earlier snapshot, first run:
-  #   etl-audit snapshot dbo.DimCustomer before-columns.json
+  #   etl-verify snapshot dbo.DimCustomer before-columns.json
   # - Validate schema: before-columns.json

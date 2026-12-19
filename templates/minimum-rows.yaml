@@ -2,8 +2,8 @@
 # After a load, or to check that a file reached staging.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate minimum-rows.yaml --list
-#   etl-audit run minimum-rows.yaml
+#   etl-verify validate minimum-rows.yaml --list
+#   etl-verify run minimum-rows.yaml
 name: Minimum rows
 server: SQLHOST
 database: Warehouse

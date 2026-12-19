@@ -2,8 +2,8 @@
 # To prove that values were loaded correctly.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate compare-rows.yaml --list
-#   etl-audit run compare-rows.yaml
+#   etl-verify validate compare-rows.yaml --list
+#   etl-verify run compare-rows.yaml
 name: Compare rows
 server: SQLHOST
 database: Warehouse

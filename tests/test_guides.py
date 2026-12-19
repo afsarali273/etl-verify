@@ -1,15 +1,17 @@
 """The usage guide and the templates folder stay complete, valid and in step with each other."""
 import re
+import shlex
 import tempfile
 import unittest
 from pathlib import Path
 
 import yaml
 
-from etl_audit import load_suite, run_suite
-from etl_audit.config import SuiteLoader, read_document
-from etl_audit.dataset import load_plan
-from etl_audit.qa import CHECKS
+from etl_verify import load_suite, run_suite
+from etl_verify.cli import parser
+from etl_verify.config import SuiteLoader, read_document
+from etl_verify.dataset import load_plan
+from etl_verify.qa import CHECKS
 from test_examples_run import Permissive
 from test_references import blocks, complete
 
@@ -39,19 +41,34 @@ class GuideTests(unittest.TestCase):
                 self.assertIn(kind, {rule.kind for rule in load_suite(path).checks.values()})
                 section = guide.split(f"\n#### {label}\n")[1].split("\n#### ")[0]
                 self.assertIn(path.read_text(encoding="utf-8").split("\ntests:\n")[1], section)
-                self.assertIn(f'etl-audit check "{label}"', section)
+                self.assertIn(f'etl-verify check "{label}"', section)
 
     def test_guide_examples_load(self):
         with tempfile.TemporaryDirectory() as tmp:
             example = Path(tmp) / "example.yaml"
-            for heading, text in blocks(GUIDE, "yaml"):
-                with self.subTest(heading=heading):
-                    example.write_text(yaml.safe_dump(complete(yaml.load(text, Loader=SuiteLoader)), sort_keys=False), encoding="utf-8")
-                    load_suite(example)
+            for path in (GUIDE, ROOT / "README.md"):
+                for heading, text in blocks(path, "yaml"):
+                    with self.subTest(file=path.name, heading=heading):
+                        document = complete(yaml.load(text, Loader=SuiteLoader))
+                        example.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
+                        load_plan(example) if "generate" in document else load_suite(example)
+
+    def test_readme_commands_parse_and_name_every_validation(self):
+        shown = set()
+        for path in (ROOT / "README.md", ROOT / "CONTRIBUTING.md"):
+            for _, text in blocks(path, "console"):
+                for line in text.splitlines():
+                    if line.startswith("etl-verify ") and not line.endswith("--help"):
+                        with self.subTest(file=path.name, line=line):
+                            args = parser().parse_args(shlex.split(line)[1:])
+                            shown.add(getattr(args, "test", None))
+        self.assertLessEqual(set(CHECKS), shown)
 
     def test_links(self):
-        for path in (GUIDE, ROOT / "README.md", ROOT / "CAPABILITIES.md", TEMPLATES / "README.md"):
-            for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
+        for path in (GUIDE, TEMPLATES / "README.md", ROOT / "docs/reference.md",
+                     *(ROOT / name for name in ("README.md", "CAPABILITIES.md", "CONTRIBUTING.md"))):
+            for link in re.findall(r"""\]\(([^)]+)\)|(?:src|href)="([^"]+)\"""", path.read_text(encoding="utf-8")):
+                link = "".join(link)
                 if link.startswith("http"):
                     continue
                 name, _, anchor = link.partition("#")

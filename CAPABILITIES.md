@@ -1,6 +1,6 @@
-# ETL Audit capabilities and delivery phases
+# ETL Verify capabilities and delivery phases
 
-This document describes the features present in the Python project today, how a QA author uses them, and the work proposed for the next phase. The exact configuration contracts are enforced by the Python models. Run `etl-audit schema` and `etl-audit data schema` to inspect their JSON Schemas. The [usage guide](USAGE.md) explains each validation step by step, the [templates folder](templates/README.md) has a sample file for each one, and the [README](README.md) covers the details.
+This document describes the features present in the Python project today, how a QA author uses them, and the work proposed for the next phase. The exact configuration contracts are enforced by the Python models. Run `etl-verify schema` and `etl-verify data schema` to inspect their JSON Schemas. The [usage guide](USAGE.md) explains each validation step by step, the [templates folder](templates/README.md) has a sample file for each one, and the [detailed reference](docs/reference.md) covers every setting.
 
 ## Delivery status
 
@@ -28,7 +28,7 @@ This document describes the features present in the Python project today, how a 
 
 ### Manual QA checklist
 
-The default `etl-audit init checks.yaml` command creates a short file. A tester enters the server, database, table names, and business key once. The `tests` list uses readable names.
+The default `etl-verify init checks.yaml` command creates a short file. A tester enters the server, database, table names, and business key once. The `tests` list uses readable names.
 
 ```yaml
 name: Customer load review
@@ -49,15 +49,15 @@ tests:
 
 `source` and `target` accept `table` or `schema.table`. A single table check uses the target when one is configured, otherwise it uses the source. A test can select the other table explicitly, as in `Required columns: {table: source, columns: [customer_id]}`. `key` accepts one column or a list for a composite key. A test can set `title` to change its label in the report.
 
-The [QA starter](src/etl_audit/assets/qa-checklist.yaml) shows the default syntax. `etl-audit validate checks.yaml --list` checks the file offline and prints each check with its physical table names. It catches missing references and invalid settings before a run.
+The [QA starter](src/etl_verify/assets/qa-checklist.yaml) shows the default syntax. `etl-verify validate checks.yaml --list` checks the file offline and prints each check with its physical table names. It catches missing references and invalid settings before a run.
 
-A navigation file shares the connection and table settings across several ordered checklist files. Run `etl-audit init navigation.yaml --template navigation`, then edit the generated `navigation` list. Each referenced YAML or JSON file contains a `tests` list. The [navigation example](examples/qa/navigation.yaml) links [reconciliation](examples/qa/reconciliation.yaml) and [quality checks](examples/qa/customer-quality.yaml). One `run` produces one combined report.
+A navigation file shares the connection and table settings across several ordered checklist files. Run `etl-verify init navigation.yaml --template navigation`, then edit the generated `navigation` list. Each referenced YAML or JSON file contains a `tests` list. The [navigation example](examples/qa/navigation.yaml) links [reconciliation](examples/qa/reconciliation.yaml) and [quality checks](examples/qa/customer-quality.yaml). One `run` produces one combined report.
 
 The checklist supports `Compare row counts`, `Compare rows`, `Compare schemas`, `Compare totals`, `Required columns`, `Unique key`, `Minimum rows`, `Allowed values`, `Value range`, `Check connection`, `Check references`, `Validate schema`, `Original values`, `Current values`, `Version history`, `Freshness`, `Column pattern`, `Check constraints`, `Check indexes`, `Compare database objects`, `Validate database objects`, `No exception rows`, and `Custom SQL`, plus any custom rule defined under `templates`. These names map to the core rules described below. A test's `where` and `params` apply one predicate to its table or to both sides of a comparison. Both formats handle separate source and target scopes, multiple connections, SQL Agent jobs, and reusable templates.
 
 ### Full validation suite
 
-`etl-audit init checks.yaml --template reconcile` creates the advanced format. It declares a `version: 1`, name, named `connections`, named `tables`, and a nonempty mapping of `checks`. Other starter profiles cover source only, target only, schema comparison, schema validation, SCD checks, filtered row comparison, custom SQL, SQL Agent jobs, and the complete sample. `etl-audit templates` lists the available names. The same format works in JSON by choosing a `.json` filename.
+`etl-verify init checks.yaml --template reconcile` creates the advanced format. It declares a `version: 1`, name, named `connections`, named `tables`, and a nonempty mapping of `checks`. Other starter profiles cover source only, target only, schema comparison, schema validation, SCD checks, filtered row comparison, custom SQL, SQL Agent jobs, and the complete sample. `etl-verify templates` lists the available names. The same format works in JSON by choosing a `.json` filename.
 
 Each table points to a connection, schema, and physical table or view. Its `aliases` map logical data check columns to physical columns, such as `amount: posted_amount`. Its `locator` supplies keys for single table findings. A suite can declare values under `parameters` and override them at runtime with `--param name=value`. Reusable rules belong under `templates`; a check can select one with `use` and replace fields through `with`.
 
@@ -160,7 +160,7 @@ The table names the exact `kind` values in the full suite. Source only and targe
 | `current_value`, `expired_value` | `scd2` | Flag values such as `Y` and `N`. The defaults are 1 and 0. |
 | `inclusive_end` | `scd2` | `day`, `second` or `millisecond` when the end belongs to the version. |
 
-The [README](README.md#relax-matching-for-specific-columns) has examples.
+The [detailed reference](docs/reference.md#relax-matching-for-specific-columns) has examples.
 
 ### Row comparison at scale
 
@@ -172,23 +172,23 @@ A synthetic local run compared 500,000 source rows with 500,000 target rows and 
 
 ### SQL Server metadata coverage
 
-Column metadata is read from SQL Server catalog views and includes ordinal position, type name and type schema, byte length, precision, scale, nullability, collation, identity flag and seed/increment, computed flag and definition, persisted flag, default definition, primary key position, sparse flag, and rowguid flag. Schema checks compare those physical values. Use `etl-audit snapshot suite.yaml table_alias before-columns.json`, or `etl-audit snapshot dbo.Table before-columns.json` with a saved connection, to save a column baseline before a release.
+Column metadata is read from SQL Server catalog views and includes ordinal position, type name and type schema, byte length, precision, scale, nullability, collation, identity flag and seed/increment, computed flag and definition, persisted flag, default definition, primary key position, sparse flag, and rowguid flag. Schema checks compare those physical values. Use `etl-verify snapshot suite.yaml table_alias before-columns.json`, or `etl-verify snapshot dbo.Table before-columns.json` with a saved connection, to save a column baseline before a release.
 
-Object catalog checks cover index type, uniqueness, primary or unique constraint status, enabled state, filter condition, indexed and included columns, key order and direction, and partition ordinal. They also cover foreign key target, column mapping, referential actions, trust and disabled state, check constraint definitions and status, and trigger definitions and enabled status. Save a baseline with `etl-audit snapshot suite.yaml table_alias before-objects.json --objects`. Catalog visibility depends on the SQL Server permissions granted to the execution identity.
+Object catalog checks cover index type, uniqueness, primary or unique constraint status, enabled state, filter condition, indexed and included columns, key order and direction, and partition ordinal. They also cover foreign key target, column mapping, referential actions, trust and disabled state, check constraint definitions and status, and trigger definitions and enabled status. Save a baseline with `etl-verify snapshot suite.yaml table_alias before-objects.json --objects`. Catalog visibility depends on the SQL Server permissions granted to the execution identity.
 
 Metadata drift checks identify columns or objects added, removed, or changed in a source or target table. An inline `expected` schema can specify only the fields the QA contract cares about. Baselines can be reused across runs. SQL Server catalog rules beyond the built in set can be written as `custom_sql` exception queries.
 
 ### SQL Agent and ETL package flow
 
-A suite can list `jobs` with a connection, existing SQL Agent job name, timeout, and poll interval. `etl-audit run suite.yaml --start-jobs` starts them in order through `msdb.dbo.sp_start_job` and waits for the current Agent session's new job history. An unsuccessful, ambiguous, or timed out job marks dependent checks as skipped. The job must already contain the package execution step and propagate package failure. A timeout may leave the server job running, so inspect Agent history before retrying.
+A suite can list `jobs` with a connection, existing SQL Agent job name, timeout, and poll interval. `etl-verify run suite.yaml --start-jobs` starts them in order through `msdb.dbo.sp_start_job` and waits for the current Agent session's new job history. An unsuccessful, ambiguous, or timed out job marks dependent checks as skipped. The job must already contain the package execution step and propagate package failure. A timeout may leave the server job running, so inspect Agent history before retrying.
 
 An entry with `folder`, `project` and `package` starts a package from the SSIS catalog, waits for its final status and reports its first error messages. The runner does not create SSIS packages or SQL Agent jobs. It requires permission to start the configured job and read the required `msdb` activity and history tables.
 
 ## Phase 1 data generation and CSV replay
 
-A separate YAML or JSON data plan chooses one SQL Server user table, a positive row count, one or more unique keys, an optional sampling predicate, and generation rules. `etl-audit data init seed.yaml` creates a starter. `etl-audit data validate seed.yaml` validates its structure.
+A separate YAML or JSON data plan chooses one SQL Server user table, a positive row count, one or more unique keys, an optional sampling predicate, and generation rules. `etl-verify data init seed.yaml` creates a starter. `etl-verify data validate seed.yaml` validates its structure.
 
-`etl-audit data generate seed.yaml output.csv --rows 50` samples eligible existing rows using SQL Server `ORDER BY NEWID()`. It preserves unspecified writable values and replaces configured fields. It can resample to reach the requested count. Identity, computed, rowversion, hidden, and generated always columns are omitted. `exclude` can omit additional nullable or defaulted writable columns.
+`etl-verify data generate seed.yaml output.csv --rows 50` samples eligible existing rows using SQL Server `ORDER BY NEWID()`. It preserves unspecified writable values and replaces configured fields. It can resample to reach the requested count. Identity, computed, rowversion, hidden, and generated always columns are omitted. `exclude` can omit additional nullable or defaulted writable columns.
 
 | Generator `kind` | Supported settings |
 | --- | --- |
@@ -203,7 +203,7 @@ A separate YAML or JSON data plan chooses one SQL Server user table, a positive 
 
 The generator tests configured keys and fully represented unfiltered unique indexes against the destination and earlier generated rows, using SQL Server column types and collation. It retries collisions up to `attempts_per_row`. It writes a complete UTF-8 CSV with a BOM and never publishes a partial generated file. `\N` represents NULL and `0x` represents binary data.
 
-`etl-audit data insert seed.yaml output.csv` validates the current writable header, stages the CSV, checks key collisions, inserts in one transaction, and verifies the inserted count and configured keys before commit. `data generate ... --insert` combines generation and import. A failed import rolls back the batch. The CSV remains available when a combined import fails. SQL Server enforces remaining table constraints and triggers at insertion time. Random sampling and per candidate collision checks require database work for each requested row, so large generation batches need a representative performance test.
+`etl-verify data insert seed.yaml output.csv` validates the current writable header, stages the CSV, checks key collisions, inserts in one transaction, and verifies the inserted count and configured keys before commit. `data generate ... --insert` combines generation and import. A failed import rolls back the batch. The CSV remains available when a combined import fails. SQL Server enforces remaining table constraints and triggers at insertion time. Random sampling and per candidate collision checks require database work for each requested row, so large generation batches need a representative performance test.
 
 ## Phase 1 reports, CLI, and agent workflow
 
@@ -215,13 +215,13 @@ Each validation run creates a unique directory with three files.
 | `mismatches.csv` | Every finding with check name, issue, key, field, expected/source value, and actual/target value. Its size is independent of the HTML sample limit. |
 | `summary.json` | Run status, timings, totals, per check metrics, issue counts, notes, configuration, and the limited HTML samples for automation. |
 
-Quick checks write a session folder instead: one combined `index.html` and `summary.json`, a result file per command under `results`, and a CSV under `evidence` for each command with findings. See the [quick check guide](src/etl_audit/assets/etl-audit/references/quick-checks.md) and the [batch example](examples/quick-checks.cmd).
+Quick checks write a session folder instead: one combined `index.html` and `summary.json`, a result file per command under `results`, and a CSV under `evidence` for each command with findings. See the [quick check guide](src/etl_verify/assets/etl-verify/references/quick-checks.md) and the [batch example](examples/quick-checks.cmd).
 
 `report.sample_limit` sets the sample count **per check**, including zero. Statuses are passed, warning, failed, error, skipped, or disabled. Exit code 0 means no check failed, 1 means completed with findings, and 2 means an execution, configuration, job, generation, or import error. A check that errors after emitting findings retains that partial evidence.
 
-The package exposes `etl-audit` globally after `pipx install .` and `python -m etl_audit` for Python environments. Commands include `check`, `report`, `connect`, `access`, `query`, `tables`, `describe`, `profile`, `suggest`, `init`, `templates`, `schema`, `validate`, `ping`, `snapshot`, `run`, `demo`, `data`, and `skill`. The Python API exposes `load_suite`, `run_suite`, `load_plan`, `generate_csv`, and `insert_csv`.
+The package exposes `etl-verify` globally after `pipx install .` and `python -m etl_verify` for Python environments. Commands include `check`, `report`, `connect`, `access`, `query`, `tables`, `describe`, `profile`, `suggest`, `init`, `templates`, `schema`, `validate`, `ping`, `snapshot`, `run`, `demo`, `data`, and `skill`. The Python API exposes `load_suite`, `run_suite`, `load_plan`, `generate_csv`, and `insert_csv`.
 
-The [bundled agent skill](src/etl_audit/assets/etl-audit/SKILL.md) tells an existing coding agent how to choose a starter, write a suite, validate it, run it, and interpret the outputs. Its `references` folder holds examples for every check and complete scenarios. `etl-audit skill --install DIRECTORY` copies the skill to an agent skills folder. The project does not yet contain its own language model or autonomous natural language parser.
+The [bundled agent skill](src/etl_verify/assets/etl-verify/SKILL.md) tells an existing coding agent how to choose a starter, write a suite, validate it, run it, and interpret the outputs. Its `references` folder holds examples for every check and complete scenarios. `etl-verify skill --install DIRECTORY` copies the skill to an agent skills folder. The project does not yet contain its own language model or autonomous natural language parser.
 
 ## Phase 1 verification still pending
 
@@ -231,8 +231,8 @@ Before a production rollout, exercise the following against the actual SQL Serve
 
 1. Confirm Microsoft ODBC Driver 18, trusted certificate validation, and Windows or Kerberos integrated authentication under the identity that will run the CLI.
 2. Validate permissions and catalog visibility for each source, target, `msdb` job, and writable QA table.
-3. Run the read only SQL Server smoke test with `ETL_AUDIT_LIVE_SERVER` and optionally `ETL_AUDIT_LIVE_DATABASE`.
-4. Run CSV generation and replay in an explicitly writable scratch database with `ETL_AUDIT_LIVE_WRITABLE_DATABASE`.
+3. Run the read only SQL Server smoke test with `ETL_VERIFY_LIVE_SERVER` and optionally `ETL_VERIFY_LIVE_DATABASE`.
+4. Run CSV generation and replay in an explicitly writable scratch database with `ETL_VERIFY_LIVE_WRITABLE_DATABASE`.
 5. Benchmark representative table sizes, key cardinalities, column widths, filters, and mismatch volumes. Size local temporary storage and report retention from those results.
 6. Confirm the SQL Agent job signals the final ETL package result and that a timeout or Agent restart is handled operationally.
 

@@ -2,8 +2,8 @@
 # Put it first, so that a login or network problem is obvious.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate check-connection.yaml --list
-#   etl-audit run check-connection.yaml
+#   etl-verify validate check-connection.yaml --list
+#   etl-verify run check-connection.yaml
 name: Check connection
 server: SQLHOST
 database: Warehouse

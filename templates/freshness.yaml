@@ -2,8 +2,8 @@
 # To catch a load that silently stopped.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-audit validate freshness.yaml --list
-#   etl-audit run freshness.yaml
+#   etl-verify validate freshness.yaml --list
+#   etl-verify run freshness.yaml
 name: Freshness
 server: SQLHOST
 database: Warehouse
