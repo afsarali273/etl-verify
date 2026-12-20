@@ -102,6 +102,7 @@ Name the checks you plan to run in the same message and recommend one option. Us
 | A few related checks, used once | One `etl-verify run --inline "{target: dbo.T, key: id, tests: [No duplicates, Indexes enabled]}"` |
 | A question no check covers, or a quick look before choosing a check | One `etl-verify query "SELECT ..."` |
 | Regression, scheduled or shared tests, jobs or packages | A saved YAML file, following the steps below |
+| What a load added, changed or left alone, such as an incremental load | A snapshot before the load, then checks against it. See "Incremental loads" below |
 
 ```console
 etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
@@ -127,6 +128,40 @@ To keep output small:
 - Do not read the HTML, CSV or `summary.json` unless the user asks about specific rows.
 
 After the review card is approved, run a clear single check without asking first. It only reads. Ask when the key, the filter or the meaning of a column is uncertain.
+
+## Incremental loads
+
+Most loads are incremental: a delta of new and changed rows is merged into a full target. To prove the rows outside the delta did not change, you need the target as it was **before** the load. Never ask for a copy table. Take a snapshot file, which needs only read access.
+
+1. Ask how rows are identified, how the delta is marked, whether it updates or only inserts, how deletes arrive, and the SCD type. The questions are in [incremental](references/incremental.md).
+2. Before the job runs, take a snapshot of the target. Put it on the review card.
+3. Run the load (`--start-jobs` after approval), or wait for the user to say it finished.
+4. Check the delta against staging, and everything else against the snapshot.
+5. Give the results, then delete the snapshots you took with `etl-verify snapshots delete`.
+
+```console
+etl-verify snapshot --data dbo.FactOrder before.snap --key order_id
+etl-verify check "Compare rows" --source snapshot:before.snap --target dbo.FactOrder --key order_id --columns "*" --set exclude=loaded_at --set ignore_target_only=true
+etl-verify check "Compare rows" --source stage.Orders --target dbo.FactOrder --key order_id --columns amount status --set ignore_target_only=true --set "inputs.source.where=batch_id = 42"
+etl-verify snapshots delete before.snap
+```
+
+```yaml
+name: Order incremental load
+server: SQLHOST
+database: Warehouse
+source: stage.Orders
+target: dbo.FactOrder
+key: order_id
+tables:
+  before: snapshot:before.snap
+tests:
+  - Compare rows: {title: Batch arrived, columns: [amount, status], ignore_target_only: true, inputs: {source: {where: 'batch_id = 42'}}}
+  - Compare rows: {title: Old orders unchanged, source: before, columns: ['*'], exclude: [loaded_at], ignore_target_only: true}
+  - No duplicates
+```
+
+A snapshot cannot be filtered inside a check, so filter it when you take it (`--where`) and filter only the live side with `inputs.source.where` or `inputs.target.where`. Complete files for insert-only, SCD1 upsert, SCD2, deletes, reruns and empty days are in [incremental](references/incremental.md). Managing snapshot files is in [snapshots](references/snapshots.md).
 
 ## Create a saved file
 
@@ -157,8 +192,9 @@ Read only the files the request needs. Each has examples to copy. Fragments that
 | Add a check type that does not exist | [custom-rules](references/custom-rules.md) and its library [rules.yaml](references/rules.yaml) |
 | Filter rows, use parameters, reuse a rule or split files | [filters](references/filters.md) |
 | Ignore padding, case, blanks or rounding | [matching](references/matching.md) |
-| Prove what a load inserted, updated or deleted | [load-verification](references/load-verification.md) |
-| Keep a table's rows before a load, compare after it, or list, export and delete snapshot files | [snapshots](references/snapshots.md) |
+| Test an incremental load: delta applied, everything else unchanged, deletes, SCD2, reruns | [incremental](references/incremental.md) |
+| Take, use, list, export or delete snapshot files | [snapshots](references/snapshots.md) |
+| Prove what a load inserted, updated or deleted with `Custom SQL` and a copy table | [load-verification](references/load-verification.md) |
 | Start a SQL Agent job or SSIS package, then check the load. `etl-verify jobs` and `etl-verify packages` list the names | [agent-jobs](references/agent-jobs.md) |
 | Generate or insert test rows | [test-data](references/test-data.md) |
 

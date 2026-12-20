@@ -19,41 +19,14 @@ etl-verify snapshot --data checks.yaml target before.snap
 
 Without a file name, the snapshot goes to `snapshots/SCHEMA.TABLE-TIME.snap`. An existing file is never overwritten. The last form takes the connection, table and key from the alias `target` in a file. For a busy table, set `isolation: snapshot` on the connection so the copy is consistent ([configuration](configuration.md)).
 
-Then start the load, for example with `run --start-jobs` ([agent-jobs](agent-jobs.md)), and check it.
+Then run the load, and check it. Which checks prove what is in [incremental](incremental.md).
 
-## Rerun of the same batch changes nothing
+## Use it in a check
 
-Take a snapshot after the first run, run the same batch again, then compare:
-
-```yaml
-name: Rerun changes nothing
-server: SQLHOST
-database: Warehouse
-source: snapshot:after-first-run.snap
-target: dbo.DimCustomer
-key: customer_sk
-tests:
-  - Compare row counts
-  - Compare rows: {columns: ['*'], exclude: [loaded_at]}
-```
-
-## Append-only table: no old row changed or disappeared
+Write `snapshot:FILE` wherever a table name goes. The path is relative to the file, or to the current folder for a command:
 
 ```yaml
-name: Append only
-server: SQLHOST
-database: Warehouse
-source: snapshot:before.snap
-target: dbo.FactOrder
-key: order_id
-tests:
-  - Compare rows: {columns: ['*'], ignore_target_only: true}
-```
-
-## No key disappeared
-
-```yaml
-name: Nothing lost
+name: Nothing lost or changed
 server: SQLHOST
 database: Warehouse
 source: snapshot:before.snap
@@ -61,28 +34,25 @@ target: dbo.DimCustomer
 key: customer_id
 tests:
   - Source keys in target
+  - Compare rows: {columns: ['*'], exclude: [loaded_at], ignore_target_only: true}
 ```
-
-As one command:
 
 ```console
 etl-verify check "Source keys in target" --source snapshot:before.snap --target dbo.DimCustomer --key customer_id
 ```
 
-## Closed periods are unchanged
+Next to staging and the target, name it under `tables` and pick it with `source:`:
 
-Take the snapshot with only the rows the load must not touch, such as last year's orders, then compare every column after the load:
-
-```console
-etl-verify snapshot --data dbo.FactOrder closed.snap --key order_id --where "order_date < ?" --params 2026-01-01
-etl-verify check "Compare rows" --source snapshot:closed.snap --target dbo.FactOrder --key order_id --columns "*" --set "inputs.target.where=order_date < '2026-01-01'"
+```yaml
+tables:
+  before: snapshot:before.snap
+tests:
+  - Compare rows: {source: before, columns: ['*'], ignore_target_only: true}
 ```
-
-`inputs.target.where` filters only the live table, so both sides hold the same period. A shared `--where` or `where` would also apply to the snapshot, which is refused.
 
 ## In a full suite
 
-A table entry names the file instead of a connection. The path is relative to the suite file:
+A table entry names the file instead of a connection:
 
 ```yaml
 version: 1

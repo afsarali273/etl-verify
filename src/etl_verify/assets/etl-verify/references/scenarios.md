@@ -54,6 +54,8 @@ tests:
 
 ## Incremental load into an SCD1 table
 
+This checks the delta against staging. To also prove that other rows did not change, add a snapshot as in [incremental](incremental.md).
+
 ```yaml
 name: Customer incremental load
 server: SQLHOST

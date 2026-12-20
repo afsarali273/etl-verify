@@ -1,5 +1,7 @@
 # Did the load insert, update and delete correctly
 
+For an incremental load, start with [incremental](incremental.md). This file adds `Custom SQL` recipes for questions the snapshot checks do not answer.
+
 The tool compares data as it is now. To prove what a load **changed**, keep the target as it was before the load. Take a snapshot file before the job runs, with `etl-verify snapshot --data` ([snapshots](snapshots.md)). It needs only read access.
 
 The `Custom SQL` recipes below join the before-copy inside SQL Server, which cannot read a local file. They need a copy table, here called `audit.DimCustomer_Before`. Ask the user to create it, because this tool does not create or change tables except through `etl-verify data`.
