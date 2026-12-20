@@ -1,25 +1,33 @@
 # Did the load insert, update and delete correctly
 
-The tool compares data as it is now. To prove what a load **changed**, someone must copy the target before the load. These examples call the copy `audit.DimCustomer_Before`. Ask the user to create it, because this tool does not create or change tables except through `etl-verify data`.
+The tool compares data as it is now. To prove what a load **changed**, keep the target as it was before the load. Take a snapshot file before the job runs, with `etl-verify snapshot --data` ([snapshots](snapshots.md)). It needs only read access.
+
+The `Custom SQL` recipes below join the before-copy inside SQL Server, which cannot read a local file. They need a copy table, here called `audit.DimCustomer_Before`. Ask the user to create it, because this tool does not create or change tables except through `etl-verify data`.
 
 ## Without a file
+
+Before the load:
+
+```console
+etl-verify snapshot --data dbo.FactOrder before.snap --key order_id
+```
 
 No old row was changed or lost in an append-only table:
 
 ```console
-etl-verify check "Compare rows" --source audit.FactOrder_Before --target dbo.FactOrder --key order_id --columns "*" --set ignore_target_only=true
+etl-verify check "Compare rows" --source snapshot:before.snap --target dbo.FactOrder --key order_id --columns "*" --set ignore_target_only=true
 ```
 
-Running the load twice changed nothing:
+Running the load twice changed nothing. Take `after-first-run.snap` after the first run:
 
 ```console
-etl-verify check "Compare rows" --source audit.DimCustomer_AfterFirstRun --target dbo.DimCustomer --key customer_sk --columns "*" --set exclude=loaded_at
+etl-verify check "Compare rows" --source snapshot:after-first-run.snap --target dbo.DimCustomer --key customer_sk --columns "*" --set exclude=loaded_at
 ```
 
 No key disappeared:
 
 ```console
-etl-verify check "Source keys in target" --source audit.DimCustomer_Before --target dbo.DimCustomer --key customer_id
+etl-verify check "Source keys in target" --source snapshot:before.snap --target dbo.DimCustomer --key customer_id
 ```
 
 New source rows were inserted:
@@ -76,13 +84,13 @@ tests:
 
 ## Running the load twice changes nothing
 
-Copy the target after the first run, run the same batch again, then compare.
+Take a snapshot after the first run, run the same batch again, then compare.
 
 ```yaml
 name: Rerun changes nothing
 server: SQLHOST
 database: Warehouse
-source: audit.DimCustomer_AfterFirstRun
+source: snapshot:after-first-run.snap
 target: dbo.DimCustomer
 key: customer_sk
 tests:
@@ -96,7 +104,7 @@ tests:
 name: Append only
 server: SQLHOST
 database: Warehouse
-source: audit.FactOrder_Before
+source: snapshot:before.snap
 target: dbo.FactOrder
 key: order_id
 tests:

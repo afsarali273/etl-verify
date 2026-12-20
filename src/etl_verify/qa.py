@@ -65,6 +65,8 @@ def friendly_error(exc):
 
 
 def split_table(value):
+    if value.startswith("snapshot:"):
+        return {"snapshot": value[len("snapshot:"):].strip(), "connection": "database"}
     parts = value.split(".")
     if len(parts) > 2 or any(not p.strip() for p in parts):
         raise ValueError(f"Use table or schema.table for {value!r}")

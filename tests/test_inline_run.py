@@ -13,7 +13,7 @@ import yaml
 from etl_verify import cli, engine
 from etl_verify.config import SuiteLoader, load_suite
 from etl_verify.qa import ROLES
-from test_examples_run import Permissive
+from test_examples_run import Permissive, rule_columns, write_snapshot
 from test_references import REFERENCES, blocks, complete
 
 PARTS = 4
@@ -32,6 +32,7 @@ class Server(Permissive):
 
 def watched(db, suite, baselines, metrics, rule, make=engine.Context):
     db.rule = rule
+    getattr(db, "adapter", db).rule = rule  # A snapshot wrapper passes reads to this adapter.
     return make(db, suite, baselines, metrics, rule)
 
 
@@ -76,6 +77,9 @@ class InlineRunTests(unittest.TestCase):
         return out.getvalue()
 
     def baselines(self, suite):
+        for table in suite.tables.values():
+            if table.snapshot:
+                write_snapshot(table.snapshot, rule_columns(*suite.checks.values()))
         for rule in suite.checks.values():
             if getattr(rule, "baseline", None):
                 Path(rule.baseline).parent.mkdir(exist_ok=True)
@@ -133,6 +137,13 @@ class InlineRunTests(unittest.TestCase):
                     words = shlex.split(line)[1:]
                     if words[0] == "check" or "--inline" in words:
                         with self.subTest(file=path.name, line=line):
+                            named = []
+                            for flag in ("--key", "--columns"):
+                                if flag in words:
+                                    named += [w for w in words[words.index(flag) + 1:] if not w.startswith("-")][:6]
+                            for word in words:
+                                if word.startswith("snapshot:"):
+                                    write_snapshot(word[len("snapshot:"):], [n for n in named if n != "*"] + ["segment", "balance", "amount"])
                             self.call(*words)
                             self.assertEqual([r.note for r in self.runs[-1].results if r.status == "error"], [])
                             if words[0] == "check":

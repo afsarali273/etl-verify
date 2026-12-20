@@ -22,15 +22,16 @@ def physical_scope(suite, rule):
     tables = [suite.tables[getattr(rule, role)] for role in ("source", "target", "table") if hasattr(rule, role)]
     if not tables:
         return suite.connections[rule.connection].database
-    databases = list(dict.fromkeys(suite.connections[t.connection].database for t in tables))
-    return " → ".join(f"{t.schema_name}.{t.name}" for t in tables) + " · " + " → ".join(databases)
+    databases = list(dict.fromkeys(suite.connections[t.connection].database for t in tables if not t.snapshot))
+    return " → ".join(t.label for t in tables) + (" · " + " → ".join(databases) if databases else "")
 
 
 def identify(result, suite, rule):
     """Name the real tables of a result and recognize the same check in another run."""
     result.location = physical_scope(suite, rule)
-    names = [suite.tables[getattr(rule, role)].connection for role in ("source", "target", "table") if hasattr(rule, role)]
-    servers = [suite.connections[name].server for name in names or [rule.connection]]
+    tables = [suite.tables[getattr(rule, role)] for role in ("source", "target", "table") if hasattr(rule, role)]
+    names = [t.connection for t in tables if not t.snapshot]
+    servers = [suite.connections[name].server for name in names or ([rule.connection] if hasattr(rule, "connection") else [])]
     result.identity = fingerprint(servers, result.location, result.kind, result.definition)
 
 

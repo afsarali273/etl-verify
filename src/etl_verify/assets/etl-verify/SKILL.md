@@ -20,7 +20,9 @@ When a request needs a deletion, **you may write the query in the chat, but only
 
 Continue with any part of the request that deletes nothing.
 
-`etl-verify` itself only reads, inserts reviewed test rows and starts jobs. It has no update, alter or delete command.
+`etl-verify` itself only reads, inserts reviewed test rows and starts jobs. It has no update, alter or delete command for the database.
+
+**Snapshot files are the one exception.** A `.snap` file is a local copy that `etl-verify snapshot --data` made, not data in the database. Delete the snapshots you took for a task when the task is finished and the user has the results, unless the user wants to keep them. Use only `etl-verify snapshots delete FILE`, which refuses any file that is not a snapshot. Never delete files with `rm`, `del` or any other tool, and do not delete a snapshot you did not take unless the user asks. Tell the user which files you deleted. See [snapshots](references/snapshots.md).
 
 **Read the database only through `etl-verify`.** Do not use `sqlcmd`, PowerShell, Python, ODBC or any other client to read, or to get around a command that `etl-verify` refused. If it refuses something, tell the user. Stored procedures (`EXEC`) are not supported, because a procedure can change or delete data without showing it. If one is needed, the user runs it.
 
@@ -28,8 +30,8 @@ Continue with any part of the request that deletes nothing.
 
 | Operation | Approval |
 | --- | --- |
-| Finding and describing tables, all checks, and a `SELECT` that returns only counts, totals or metadata | One review card per conversation, described below. Then not needed |
-| A `SELECT` that returns real row values | Show the query and ask first, because the values go to the AI provider |
+| Finding and describing tables, all checks, a `SELECT` that returns only counts, totals or metadata, `snapshot --data`, `snapshots list` and `snapshots delete` of your own snapshots | One review card per conversation, described below. Then not needed |
+| A `SELECT` that returns real row values, and `snapshots show` | Show the query or file and ask first, because the values go to the AI provider |
 | `INSERT`, `UPDATE`, `ALTER TABLE` that adds or changes a column, `data insert`, and `run --start-jobs` | **Always needed, every time** |
 
 Before any operation that needs approval, put all of this in the chat message itself, not only a file path or a summary:
@@ -63,6 +65,7 @@ When every connection works, collect the details and let the user review them on
 > - **Key and filters:** customer_id, no filter
 > - **Checks:** Compare row counts; Compare rows on segment and balance; No duplicates
 > - **Changes to data:** none, read-only
+> - **Snapshots:** dbo.DimCustomer before the load, to snapshots/, deleted when we finish (only when the request compares before and after)
 > - **Report:** reports/session-customer-load
 > - **How to run:** inline now (recommended), YAML file for review, or inline and save
 >
@@ -155,6 +158,7 @@ Read only the files the request needs. Each has examples to copy. Fragments that
 | Filter rows, use parameters, reuse a rule or split files | [filters](references/filters.md) |
 | Ignore padding, case, blanks or rounding | [matching](references/matching.md) |
 | Prove what a load inserted, updated or deleted | [load-verification](references/load-verification.md) |
+| Keep a table's rows before a load, compare after it, or list, export and delete snapshot files | [snapshots](references/snapshots.md) |
 | Start a SQL Agent job or SSIS package, then check the load. `etl-verify jobs` and `etl-verify packages` list the names | [agent-jobs](references/agent-jobs.md) |
 | Generate or insert test rows | [test-data](references/test-data.md) |
 
@@ -186,7 +190,8 @@ Read only the files the request needs. Each has examples to copy. Fragments that
 
 ## Rules to follow
 
-- Never delete or drop anything. See "Never delete anything" above.
+- Never delete or drop anything. See "Never delete anything" above. Your own snapshot files are the only exception, and only through `etl-verify snapshots delete`.
+- To prove what a load changed, take a snapshot of the target before the job or package runs. No copy table or write access is needed.
 - Everything is configured in YAML or JSON. Do not write or edit Python for a new check. Use a custom rule, and say so plainly if a request cannot be configured.
 - Prefer a checklist (`tests:`). `etl-verify init checks.yaml` writes a starter, and the file extension selects YAML or JSON.
 - Use only table and column names seen in `tables` or `describe`. Example names in the reference files are placeholders.

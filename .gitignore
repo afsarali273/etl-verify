@@ -6,3 +6,5 @@ build/
 reports/
 etl-verify.connections.yaml
 .DS_Store
+snapshots/
+*.snap

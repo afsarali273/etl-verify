@@ -85,12 +85,29 @@ class Connection(Model):
 
 
 class Table(Model):
-    connection: Name
+    connection: Optional[Name] = None
     schema_name: Name = Field("dbo", alias="schema")
-    name: Name
+    name: Optional[Name] = None
+    # A snapshot file taken with `etl-verify snapshot --data` stands in for the table, relative to the suite.
+    snapshot: Optional[Name] = None
     # Data checks use logical names, schema checks always use physical names.
     aliases: Dict[Name, Name] = Field(default_factory=dict)
     locator: List[Name] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def located(self):
+        if self.snapshot:
+            if not self.snapshot.endswith(".snap"):
+                raise ValueError(f"snapshot: {self.snapshot!r} is not a snapshot file. Its name ends in .snap")
+            if self.name is None:
+                self.name = self.snapshot.replace("\\", "/").rsplit("/", 1)[-1]
+        elif self.connection is None or self.name is None:
+            raise ValueError("A table needs a connection and a name, or a snapshot file")
+        return self
+
+    @property
+    def label(self):
+        return f"snapshot {self.snapshot}" if self.snapshot else f"{self.schema_name}.{self.name}"
 
 
 class Job(Model):
@@ -430,7 +447,7 @@ class Suite(Model):
                 except ValueError as exc:
                     raise ValueError(f"{label}: {exc}") from exc
                 self.checks[label] = TypeAdapter(Rule).validate_python(expanded)
-        connected = list(self.tables.items())
+        connected = [(alias, table) for alias, table in self.tables.items() if not table.snapshot]
         connected.extend((job.name, job) for job in self.jobs)
         connected.extend((label, rule) for label, rule in self.checks.items() if hasattr(rule, "connection"))
         for label, entry in connected:

@@ -17,6 +17,7 @@ This document describes the features present in the Python project today, how a 
 | Configuration without code | Implemented through custom rule templates, shared include files, environment values, severity, limits and connection settings | Extend the rule library from real QA examples |
 | Report exports | Implemented as HTML, complete mismatch CSV, and JSON summary | Add an Excel workbook if QA needs one |
 | Discovery and drafting | Implemented as `connect`, `access`, `query`, `tables`, `describe`, `profile` and `suggest` | Verify catalog queries and profiling cost on real servers, then refine the name based guesses |
+| Before and after a load | Implemented as `snapshot --data`, which copies a table's typed rows to a local SQLite `.snap` file with one read-only query, `snapshot:FILE` as a table in data checks, and `snapshots list`, `show`, `export` and `delete` | Add one check that classifies every key as inserted, updated, unchanged or deleted against a snapshot, and read system-versioned tables without a snapshot |
 | Quick checks | Implemented as `check`, `run --inline` and `run -`, with one shared report per session |
 | Final report | Implemented as `combine`, which merges finished runs and sessions into one HTML, CSV and JSON report, and `--session` for file runs | Consider a comparison of two runs | Tune defaults after real use |
 | Agent workflow | Bundled skill takes a coding agent from a plain language request through a connection test, a review card, execution and explanation. It forbids deletions and requires approval of the exact content before any data change | Refine the skill from real QA requests |
@@ -108,6 +109,8 @@ Every run opens all the connections it needs before any job or check starts. If 
 | Checks, `query`, `access` and discovery | Read only. SQL that is not one `SELECT` is refused, as are `EXEC`, `OPENQUERY`, `OPENROWSET`, `OPENDATASOURCE` and `NEXT VALUE FOR` |
 | `data insert` and `data generate --insert` | Insert generated rows into the table named in the plan |
 | `run --start-jobs` | Starts the jobs and packages in the file, which can change anything their own login may change |
+| `snapshot --data` and `snapshots export` | Read the table, then write a new local file. An existing file is never replaced |
+| `snapshots delete` | Deletes local snapshot files only. A file that is not an etl-verify snapshot is refused and kept |
 | Update, alter, delete, truncate or drop | No command exists |
 
 These limits apply to this tool only. Use a read-only database login to protect the data from every program.

@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 import yaml
 
-from .config import Connection, Suite, build_suite, load_suite, parse_text, read_document
+from .config import Connection, Scope, Suite, build_suite, load_suite, parse_text, read_document
 from .dataset import DataPlan, generate_csv, insert_csv, load_plan
 from .demo import Demo
 from .discover import (SAVED, SavedConnections, access, attach, describe, list_jobs, list_packages, list_tables, open_database, profile, read_query, resolve,
@@ -20,6 +20,7 @@ from .engine import preflight, run_suite
 from .mssql import SQLServer
 from .qa import CHECKS
 from .report import serialize
+from . import snapshot as snapshots
 
 ASSETS = Path(__file__).parent / "assets"
 SAMPLE = ASSETS / "customer-load.yaml"
@@ -527,6 +528,110 @@ def run_discovery(args):
     return code
 
 
+def snapshot_commands(cmds):
+    group = cmds.add_parser("snapshots", help="List, show, export or delete data snapshot files")
+    subs = group.add_subparsers(dest="action", required=True)
+    listing = subs.add_parser("list", help="List the snapshots in a folder")
+    show = subs.add_parser("show", help="Show where a snapshot came from, its columns and first rows")
+    show.add_argument("file", type=Path)
+    show.add_argument("--limit", type=row_limit, default=20, help="Rows to print (default 20, at most 1000)")
+    export = subs.add_parser("export", help="Write a snapshot as CSV, to read in Excel. The snapshot stays the baseline")
+    export.add_argument("file", type=Path)
+    export.add_argument("csv", type=Path)
+    remove = subs.add_parser("delete", help="Delete snapshot files. Any other file is refused and kept")
+    remove.add_argument("files", nargs="*", type=Path, metavar="FILE")
+    remove.add_argument("--all", action="store_true", help="Every snapshot in the folder")
+    remove.add_argument("--older-than", type=positive, metavar="DAYS", help="Snapshots in the folder taken more than DAYS days ago")
+    remove.add_argument("--dry-run", action="store_true", help="Only list what would be deleted")
+    for sub in (listing, remove):
+        sub.add_argument("--folder", type=Path, default=snapshots.FOLDER, help="Snapshot folder (default snapshots)")
+    for sub in (listing, show, export, remove):
+        sub.add_argument("--json", action="store_true")
+
+
+def size_text(size):
+    for unit in ("bytes", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{size:.0f} {unit}" if unit == "bytes" else f"{size:.1f} {unit}"
+        size /= 1024
+
+
+def take_snapshot(args):
+    if args.objects:
+        raise ValueError("Choose --data or --objects")
+    if len(args.names) not in (1, 2, 3):
+        raise ValueError("snapshot --data needs TABLE [DESTINATION], or FILE TABLE_ALIAS DESTINATION")
+    scope = Scope(where=args.where, params=[scalar(v) for v in args.params]) if args.where or args.params else None
+    if len(args.names) == 3:
+        suite = load_suite(Path(args.names[0]))
+        alias, destination = args.names[1], Path(args.names[2])
+        if alias not in suite.tables or suite.tables[alias].snapshot:
+            raise ValueError(f"Unknown table alias {alias!r}")
+        key = args.key or suite.tables[alias].locator or None
+        db = SQLServer(suite)
+    else:
+        db = open_database(resolve(args.connection, args.server, args.database))
+        alias = args.names[0]
+        key = args.key
+    with closing(db):
+        table = suite.tables[alias] if len(args.names) == 3 else attach(db, alias)
+        if len(args.names) == 1:
+            destination = snapshots.default_path(table, args.folder)
+        elif len(args.names) == 2:
+            destination = Path(args.names[1])
+        info = snapshots.take(db, alias, destination, key=key, columns=args.columns, exclude=args.exclude,
+                              scope=scope, parameters=getattr(db.suite, "parameters", {}))
+    if args.json:
+        emit(info)
+    else:
+        print(f"{info['rows']} rows · {info['table']} · key {', '.join(info['key'])} · {len(info['columns'])} columns · "
+              f"{size_text(info['size'])}")
+        if info["computed"]:
+            print(f"Computed columns copied as they were: {', '.join(info['computed'])}")
+        print(info["file"])
+    return 0
+
+
+def run_snapshots(args):
+    if args.action == "list":
+        found, other = snapshots.find(args.folder)
+        result = dict(folder=str(args.folder), snapshots=[snapshots.describe(p) for p in found],
+                      other_files=[str(p) for p in other])
+        rows = [dict(file=Path(s["file"]).name, table=s["table"], rows=s["rows"], taken=s["taken_at"].replace("T", " ")[:16],
+                     size=size_text(s["size"])) for s in result["snapshots"]]
+        text = columns_text(rows, ["file", "table", "rows", "taken", "size"]) if rows else f"No snapshots in {args.folder}"
+        for path in other:
+            text += f"\n{path.name} is not an etl-verify snapshot"
+    elif args.action == "show":
+        result = snapshots.describe(args.file)
+        result["first_rows"] = snapshots.preview(args.file, args.limit)
+        lines = [f"{result['table']} on {result['server']} · {result['database']}",
+                 f"Taken {result['taken_at'][:19].replace('T', ' ')} UTC · {result['rows']} rows · {size_text(result['size'])}",
+                 f"Key: {', '.join(result['key'])}" + (f" · Filter: {result['where']}" if result["where"] else ""),
+                 "Columns: " + ", ".join(f"{c['name']} ({c['type']})" for c in result["columns"])]
+        names = [c["name"] for c in result["columns"]]
+        if result["first_rows"]:
+            lines.append(columns_text([{n: cell(row[n]) for n in names} for row in result["first_rows"]], names))
+        text = "\n".join(lines)
+    elif args.action == "export":
+        count = snapshots.export_csv(args.file, args.csv)
+        result = dict(file=str(args.file), csv=str(args.csv), rows=count)
+        text = f"{count} rows · {args.csv}\nNULL is written as an empty cell. Keep the snapshot file as the baseline"
+    else:
+        result = snapshots.delete(args.files, folder=args.folder, every=args.all, older_than=args.older_than, dry_run=args.dry_run)
+        verb = "Would delete" if args.dry_run else "Deleted"
+        lines = [f"{verb} {d['file']} ({size_text(d['size'])})" for d in result["deleted"]]
+        lines += [f"Kept {r['file']}: {r['reason']}" for r in result["refused"]]
+        text = "\n".join(lines) or "No snapshots to delete"
+        if args.json:
+            emit(result)
+        else:
+            print(text)
+        return 1 if result["refused"] else 0
+    emit(result) if args.json else print(text)
+    return 0
+
+
 def parser():
     p = argparse.ArgumentParser(prog="etl-verify", description="Validate SQL Server ETL loads and export reviewable evidence.")
     cmds = p.add_subparsers(dest="cmd", required=True)
@@ -569,6 +674,18 @@ def parser():
                              help="TABLE DESTINATION with a saved connection, or FILE TABLE_ALIAS DESTINATION for a table named in a file")
             sub.add_argument("--connection", metavar="NAME", default="default", help="Saved connection for TABLE DESTINATION")
             sub.add_argument("--objects", action="store_true", help="Capture index, constraint and trigger metadata")
+            sub.add_argument("--data", action="store_true",
+                             help="Copy the rows to a local .snap file, for before-and-after checks. DESTINATION is optional")
+            sub.add_argument("--key", nargs="+", metavar="COLUMN", help="Columns that identify a row. Default: the primary key")
+            sub.add_argument("--columns", nargs="+", metavar="COLUMN", default=["*"], help="Columns or patterns to keep. Default: all")
+            sub.add_argument("--exclude", nargs="+", metavar="COLUMN", default=[], help="Columns or patterns to leave out")
+            sub.add_argument("--where", metavar="SQL", help="Copy only the rows that match")
+            sub.add_argument("--params", nargs="+", default=[], metavar="VALUE", help="Values for the ? marks in --where")
+            sub.add_argument("--folder", type=Path, default=snapshots.FOLDER, help="Folder for a snapshot without DESTINATION (default snapshots)")
+            sub.add_argument("--server")
+            sub.add_argument("--database")
+            sub.add_argument("--json", action="store_true")
+    snapshot_commands(cmds)
     return p
 
 
@@ -602,6 +719,12 @@ def main(argv=None):
                 return run_inline(suite, args)
             if args.no_report or args.show or args.save:
                 raise ValueError("--no-report, --show and --save apply to inline input")
+        if args.cmd == "snapshots":
+            return run_snapshots(args)
+        if args.cmd == "snapshot" and args.data:
+            return take_snapshot(args)
+        if args.cmd == "snapshot" and (args.key or args.where or args.params or args.exclude or args.columns != ["*"]):
+            raise ValueError("--key, --columns, --exclude, --where and --params apply to snapshot --data")
         if args.cmd == "snapshot" and len(args.names) == 2:
             table, destination = args.names
             with closing(open_database(resolve(args.connection))) as db:
@@ -649,16 +772,20 @@ def main(argv=None):
             if args.cmd == "run":
                 return announce(run_suite(suite, base_dir=args.file.parent, output=args.output, allow_jobs=args.start_jobs), args.json)
             if args.cmd == "validate":
-                preflight(suite, args.file.parent)
+                preflight(suite, args.file.parent, require_snapshots=False)
+                waiting = [table.snapshot for table in suite.tables.values()
+                           if table.snapshot and not (args.file.parent / table.snapshot).exists()]
                 checks = []
                 for label, rule in suite.checks.items():
                     roles = [getattr(rule, attr) for attr in ("source", "target", "table") if hasattr(rule, attr)]
-                    names = [f"{suite.tables[role].schema_name}.{suite.tables[role].name}" for role in roles]
+                    names = [suite.tables[role].label for role in roles]
                     checks.append(dict(name=label, kind=rule.kind, scope=" -> ".join(names) or getattr(rule, "connection", "")))
                 if args.json:
-                    emit(dict(valid=True, checks=checks, jobs=[job.name for job in suite.jobs]))
+                    emit(dict(valid=True, checks=checks, jobs=[job.name for job in suite.jobs], snapshots_not_taken=waiting))
                     return 0
                 print(f"Valid · {len(suite.checks)} checks · {len(suite.jobs)} jobs")
+                for name in waiting:
+                    print(f"  Snapshot {name} does not exist yet. Take it with snapshot --data before the run")
                 if args.list:
                     for check in checks:
                         print(f"  {check['name']}  ·  {check['scope']}")

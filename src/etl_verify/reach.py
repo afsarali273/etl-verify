@@ -67,7 +67,8 @@ def used_connections(suite):
     names = [job.connection for job in suite.jobs]
     for rule in suite.checks.values():
         if rule.enabled:
-            names += [suite.tables[getattr(rule, role)].connection for role in ("source", "target", "table") if hasattr(rule, role)]
+            names += [suite.tables[getattr(rule, role)].connection for role in ("source", "target", "table")
+                      if hasattr(rule, role) and not suite.tables[getattr(rule, role)].snapshot]
             names += [rule.connection] if hasattr(rule, "connection") else []
     return list(dict.fromkeys(names))
 

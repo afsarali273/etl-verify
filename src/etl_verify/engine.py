@@ -12,6 +12,7 @@ from .report import Result, Run
 from .reach import require_connections
 from .query import selected
 from .session import fingerprint, identify
+from .snapshot import Snapshot, SnapshotTables
 
 
 @dataclass
@@ -56,8 +57,14 @@ def judge(result, rule):
         result.status = "warning" if rule.severity == "warning" else "failed"
 
 
-def preflight(suite, base_dir):
+def preflight(suite, base_dir, require_snapshots=True):
     baselines = {}
+    for alias, table in suite.tables.items():
+        if table.snapshot and (require_snapshots or (Path(base_dir) / table.snapshot).exists()):
+            try:
+                Snapshot(Path(base_dir) / table.snapshot)
+            except ValueError as exc:
+                raise ValueError(f"{alias}: {exc}") from exc
     for rule in suite.checks.values():
         if rule.kind == "scd2" and rule.open_end:
             ticks(rule.open_end)
@@ -81,6 +88,8 @@ def run_suite(suite, *, base_dir=".", output=None, allow_jobs=False, adapter=Non
         with closing(SQLServer(suite)) as db:
             require_connections(db, suite)
             return run_suite(suite, base_dir=base_dir, output=output, allow_jobs=allow_jobs, adapter=db)
+    if any(table.snapshot for table in suite.tables.values()):
+        adapter = SnapshotTables(adapter, suite, base_dir)
     run = Run.create(suite.name, output or Path(base_dir) / suite.report.directory, suite.report.sample_limit)
     start = monotonic()
     with nullcontext(adapter) as db, run.findings() as record:

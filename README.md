@@ -463,6 +463,23 @@ etl-verify run customer.yaml --param batch=42
 </details>
 
 <details>
+<summary><b>Prove what an incremental load changed</b></summary>
+
+Take a snapshot of the target before the job runs. It copies the rows to a local `.snap` file with one read-only query, so you need no copy table and no write access.
+
+```console
+etl-verify snapshot --data dbo.FactOrder before.snap --key order_id
+etl-verify run nightly-load.yaml --start-jobs
+etl-verify check "Compare rows" --source snapshot:before.snap --target dbo.FactOrder --key order_id --columns "*" --set ignore_target_only=true
+etl-verify check "Source keys in target" --source snapshot:before.snap --target dbo.FactOrder --key order_id
+etl-verify snapshots delete before.snap
+```
+
+The first check proves that no old order changed, the second that none disappeared. In a file, write `source: snapshot:before.snap`. `etl-verify snapshots list`, `show` and `export` let you look inside. `delete` removes only snapshot files. The [snapshot guide](USAGE.md#compare-before-and-after-a-load) has more.
+
+</details>
+
+<details>
 <summary><b>Check an SCD2 dimension</b></summary>
 
 ```yaml
@@ -856,6 +873,8 @@ Table names, column names, and any values you let the agent read go to its AI pr
 | Command | Changes the database? |
 | --- | --- |
 | `check`, `run`, `query`, `tables`, `describe`, `profile`, `access`, `snapshot`, `suggest` | No. They only read |
+| `snapshot --data`, `snapshots export` | No. They read, then write a file on this computer |
+| `snapshots delete` | No. It deletes only snapshot files on this computer, and refuses any other file |
 | `run --start-jobs` | Yes. It starts the jobs and packages in the file, which do whatever they were built to do |
 | `data insert`, `data generate --insert` | Yes. They add rows |
 
@@ -1017,6 +1036,8 @@ print(run.exit_code, run.directory / "index.html")
 | `init FILE` | Writes a starter file. `templates` lists the kinds |
 | `validate FILE --list` | Checks a file without a database |
 | `snapshot TABLE FILE` | Saves the current table design |
+| `snapshot --data TABLE [FILE]` | Copies a table's rows to a local `.snap` file, to compare before and after a load |
+| `snapshots list`, `show`, `export`, `delete` | Lists, shows, exports to CSV or deletes snapshot files |
 | `schema` | Prints the JSON Schema for editors |
 | **Other** | |
 | `data init`, `validate`, `generate`, `insert` | Creates and loads test data |

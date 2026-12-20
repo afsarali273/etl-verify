@@ -279,6 +279,14 @@ For an incremental source, set `ignore_target_only: true` on `row_compare` or `s
 
 SCD2 flags default to 1 and 0. For other flags, set both `current_value` and `expired_value`, such as `Y` and `N`. Quote `'Yes'` and `'No'`, which YAML otherwise reads as booleans. End dates are exclusive by default. Set `inclusive_end` to `day`, `second` or `millisecond` when the end belongs to the version: `day` accepts January 31 followed by February 1, and `second` accepts 23:59:59.997 followed by midnight.
 
+### Snapshots of table data
+
+`etl-verify snapshot --data TABLE [FILE]` copies the rows of one table to a local SQLite file ending in `.snap`, with one read-only `SELECT`. `--key` names the columns that identify a row and defaults to the primary key. `--columns`, `--exclude`, `--where` and `--params` limit what is copied. The file keeps each value with its SQL Server type, decimals as exact text, and a header with the server, database, table, key, filter, isolation and time. It is written under a temporary name and published only when complete, and an existing file is never replaced. For a consistent copy of a busy table, set `isolation: snapshot` on the connection.
+
+A table entry with `snapshot: FILE`, or `snapshot:FILE` in a checklist or command, reads the file instead of SQL Server. The path is relative to the suite. Data checks accept it on either side, and table `aliases` apply. Filters cannot apply to it, so filter it when it is taken and use `inputs.source` or `inputs.target` for the live side. Schema, catalog, constraint and index checks refuse it. `run` stops before any job starts when a named snapshot is missing or is not a snapshot, and `validate` notes one that does not exist yet.
+
+`etl-verify snapshots list`, `show`, `export FILE CSV` and `delete` manage the files. `delete` accepts file names, `--all` or `--older-than DAYS` in `--folder` (default `snapshots`), and `--dry-run`. It deletes a file only after confirming it is an etl-verify snapshot, and returns exit code 1 when it refused a file.
+
 ### How row comparison handles large tables
 
 `row_compare` reads each side in batches of 1,000 rows, selecting the key and requested comparison columns. It writes projected rows to a private local SQLite file and builds a key order index. It then walks the ordered keys once. One uniquely matched key can produce several changed-value findings, one for each differing column. A key found on only one side produces a finding with the complete projected row. The HTML shows the configured number of sample findings per check, and `mismatches.csv` receives every finding as it is discovered. The report also counts matching rows, changed rows and cells, source-only and target-only rows, and ambiguous key groups.

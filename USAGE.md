@@ -908,6 +908,7 @@ This takes today's runs, from files and from quick checks. Use `--last 3` for th
 | Save a check you ran | Add `--save customer.yaml` to `check` or `run --inline` |
 | Take a snapshot of the columns | `etl-verify snapshot dbo.DimCustomer before-columns.json` |
 | Take a snapshot of indexes, keys and triggers | `etl-verify snapshot dbo.DimCustomer before-objects.json --objects` |
+| Keep a table's rows before a load | `etl-verify snapshot --data dbo.DimCustomer before.snap`. See [Compare before and after a load](#compare-before-and-after-a-load) |
 | Merge several runs into one report | `etl-verify combine --name release-5` |
 | Check many tables | Edit [quick-tables.txt](examples/quick-tables.txt), then run [quick-checks.cmd](examples/quick-checks.cmd) |
 | List jobs and SSIS packages | `etl-verify jobs` and `etl-verify packages` |
@@ -917,7 +918,57 @@ This takes today's runs, from files and from quick checks. Use `--last 3` for th
 | Compare two servers | [two-servers.yaml](templates/two-servers.yaml) |
 | Write your own rule | [custom-rule.yaml](templates/custom-rule.yaml) |
 
-**These change data:** `run --start-jobs`, `data insert` and `data generate --insert`. Review the file first, and insert test rows only into a test database. Everything else only reads. The tool has no command to update or delete.
+**These change data:** `run --start-jobs`, `data insert` and `data generate --insert`. Review the file first, and insert test rows only into a test database. Everything else only reads. The tool has no command to update or delete data. `snapshots delete` removes only snapshot files on your computer.
+
+### Compare before and after a load
+
+Most incremental tests ask what a load **changed**: which rows it added, changed or must not have touched. To answer, keep the table as it was before the load. A snapshot copies the rows to one file on your computer with a single read-only query. You need no copy table in the database and no write access.
+
+**1. Take the snapshot before the job runs.** The key is the primary key unless you name one.
+
+```console
+etl-verify snapshot --data dbo.FactOrder before.snap --key order_id
+```
+
+Add `--columns` or `--exclude` to keep fewer columns, and `--where` to keep only some rows. Without a file name, it goes to the `snapshots` folder.
+
+**2. Run the load.** For example `etl-verify run nightly-load.yaml --start-jobs`.
+
+**3. Compare.** Use `snapshot:FILE` wherever a table name goes:
+
+```yaml
+name: Nightly order load
+server: SQLHOST
+database: Warehouse
+source: snapshot:before.snap
+target: dbo.FactOrder
+key: order_id
+tests:
+  - Source keys in target
+  - Compare rows: {title: No old order changed, columns: ['*'], exclude: [loaded_at], ignore_target_only: true}
+```
+
+| Question | Check against the snapshot |
+| --- | --- |
+| Did any row disappear? | `Source keys in target` |
+| Did old rows stay the same? | `Compare rows` with `ignore_target_only: true` |
+| Did running the same batch twice change nothing? | Snapshot after the first run, then `Compare row counts` and `Compare rows` |
+| Is a closed period untouched? | Snapshot with `--where "order_date < ?"`, then `Compare rows` with `inputs.target.where` on the live side |
+
+A snapshot cannot be filtered inside a check, and schema or index checks need the live table.
+
+**4. Look inside or clean up.**
+
+```console
+etl-verify snapshots list
+etl-verify snapshots show before.snap
+etl-verify snapshots export before.snap before.csv
+etl-verify snapshots delete before.snap
+```
+
+`show` prints the first rows, so it shows real data. `export` writes CSV for Excel. Keep the `.snap` file as the baseline, because CSV loses NULL and exact types. `delete` removes only snapshot files and keeps anything else you name. `delete --all` empties the `snapshots` folder, and `delete --older-than 7` removes snapshots older than a week.
+
+The file holds real data, so store it like any data extract. Git ignores `.snap` files.
 
 ## 7. Solve problems
 

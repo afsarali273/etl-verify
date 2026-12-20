@@ -6,7 +6,9 @@ from pathlib import Path
 import sqlglot
 import yaml
 
-from etl_verify import load_suite, run_suite
+from types import SimpleNamespace
+
+from etl_verify import load_suite, run_suite, snapshot
 from etl_verify.config import Metadata, SuiteLoader
 from test_references import REFERENCES, blocks, complete
 
@@ -72,6 +74,25 @@ class Permissive:
         return "Job succeeded"
 
 
+def rule_columns(*rules):
+    names = [c for rule in rules for c in [*getattr(rule, "key", []), *getattr(rule, "columns", [])]]
+    return [c for c in names if not any(w in c for w in "*?[")]
+
+
+def write_snapshot(path, names):
+    """A one-row snapshot that holds the named columns, plus the columns Permissive offers."""
+    names = list(dict.fromkeys(list(names) + ["customer_id", "name", "amount_net"]))
+    table = SimpleNamespace(schema_name="dbo", name="T", connection="c")
+    adapter = SimpleNamespace(
+        suite=SimpleNamespace(tables={"t": table}, connections={"c": SimpleNamespace(server="S", database="D", isolation=None)}),
+        schema=lambda name: {n: {"type": "int"} for n in names},
+        rows=lambda name, columns: [{c: 1 for c in columns}])
+    path = Path(path)
+    path.unlink(missing_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    snapshot.take(adapter, "t", path, key=names[:1])
+
+
 class ExampleRunTests(unittest.TestCase):
     def test_every_example_runs(self):
         count = 0
@@ -95,6 +116,9 @@ class ExampleRunTests(unittest.TestCase):
                             if baseline:
                                 (root / baseline).parent.mkdir(exist_ok=True)
                                 (root / baseline).write_text('{"id": {"type": "int"}}', encoding="utf-8")
+                            for table in suite.tables.values():
+                                if table.snapshot:
+                                    write_snapshot(root / table.snapshot, rule_columns(rule))
                             run = run_suite(single, base_dir=root, output=root / "out", adapter=Permissive(suite, rule))
                             self.assertNotEqual(run.results[0].status, "error", run.results[0].note)
                             count += 1
