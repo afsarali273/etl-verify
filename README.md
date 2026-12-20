@@ -309,6 +309,7 @@ Each name links to its settings, examples and the meaning of its results. Each h
 | [Compare rows](USAGE.md#compare-rows) | Are the values equal, row by row? |
 | [Compare totals](USAGE.md#compare-totals) | Do sums, minimums, maximums or averages agree? |
 | [Source keys in target](USAGE.md#source-keys-in-target) | Does every key exist in the other table? |
+| [Change counts](USAGE.md#change-counts) | How many rows did the load insert, update and delete? |
 
 **Data quality**
 
@@ -361,6 +362,7 @@ etl-verify check "Compare row counts" --source stage.Customer --target dbo.DimCu
 etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance
 etl-verify check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set tolerance=0.05
 etl-verify check "Source keys in target" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
+etl-verify check "Change counts" --source snapshot:before.snap --target dbo.FactOrder --key order_id --set inserted=120 --set deleted=0
 etl-verify check "No null values" --target dbo.DimCustomer --key customer_id --columns customer_id segment
 etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
 etl-verify check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
@@ -470,12 +472,11 @@ Take a snapshot of the target before the job runs. It copies the rows to a local
 ```console
 etl-verify snapshot --data dbo.FactOrder before.snap --key order_id
 etl-verify run nightly-load.yaml --start-jobs
-etl-verify check "Compare rows" --source snapshot:before.snap --target dbo.FactOrder --key order_id --columns "*" --set ignore_target_only=true
-etl-verify check "Source keys in target" --source snapshot:before.snap --target dbo.FactOrder --key order_id
+etl-verify check "Change counts" --source snapshot:before.snap --target dbo.FactOrder --key order_id --set exclude=loaded_at --set "inserted.query=SELECT COUNT(*) AS n FROM stage.Orders" --set updated=0 --set deleted=0
 etl-verify snapshots delete before.snap
 ```
 
-The first check proves that no old order changed, the second that none disappeared. In a file, write `source: snapshot:before.snap`. `etl-verify snapshots list`, `show` and `export` let you look inside. `delete` removes only snapshot files. The [snapshot guide](USAGE.md#compare-before-and-after-a-load) has more.
+The check counts every order as inserted, updated, deleted or unchanged. It passes when the load inserted exactly the staged orders and changed or removed no old one. When it fails, it shows example keys. In a file, write `source: snapshot:before.snap`. `etl-verify snapshots list`, `show` and `export` let you look inside. `delete` removes only snapshot files. The [snapshot guide](USAGE.md#compare-before-and-after-a-load) has more.
 
 </details>
 

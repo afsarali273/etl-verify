@@ -21,6 +21,7 @@ etl-verify run my-checks.yaml
 | [compare-rows.yaml](compare-rows.yaml) | Are the values equal, row by row? |
 | [compare-totals.yaml](compare-totals.yaml) | Do the totals agree? |
 | [source-keys-in-target.yaml](source-keys-in-target.yaml) | Does every key exist in the other table? |
+| [change-counts.yaml](change-counts.yaml) | How many rows did the load insert, update and delete? |
 | [no-null-values.yaml](no-null-values.yaml) | Are the required columns filled? |
 | [no-duplicates.yaml](no-duplicates.yaml) | Are there duplicates? |
 | [allowed-values.yaml](allowed-values.yaml) | Is a code from the agreed list? |

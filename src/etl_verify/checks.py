@@ -229,6 +229,83 @@ def compare(ctx, rule):
                 ctx.increment("Changed rows" if changed else "Matching rows")
 
 
+EXAMPLES = 10
+CHANGE_METRICS = {"inserted": "Inserted rows", "updated": "Updated rows", "deleted": "Deleted rows", "unchanged": "Unchanged rows"}
+
+
+def expected_count(ctx, rule, name, expected):
+    """The (minimum, maximum) range a change count must fall in, and how to describe it."""
+    if isinstance(expected, int):
+        return expected, expected, expected
+    if hasattr(expected, "param"):
+        value = ctx.suite.parameters.get(expected.param)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"{name}: parameter {expected.param!r} must be a whole number of rows, not {value!r}")
+        return value, value, value
+    if expected.query is None:
+        return expected.minimum or 0, expected.maximum, [expected.minimum or 0, expected.maximum]
+    tables = ctx.suite.tables
+    connection = expected.connection or next(
+        (tables[alias].connection for alias in (rule.target, rule.source)
+         if not tables[alias].snapshot and tables[alias].connection), None) or tables[rule.target].connection
+    if not connection:
+        raise ValueError(f"{name}: both tables are snapshots, so name the connection for the query")
+    rows = list(ctx.db.query(connection, expected.query, *bind(expected.params, ctx.suite.parameters)))
+    values = list(rows[0].values()) if len(rows) == 1 else []
+    if len(values) != 1 or isinstance(values[0], bool) or not isinstance(values[0], (int, Decimal)) or values[0] != int(values[0]):
+        raise ValueError(f"{name}: the query must return one row with one whole number, such as SELECT COUNT(*) AS rows_expected")
+    value = int(values[0])
+    ctx.metrics[f"Expected {name}"] = value
+    return value, value, value
+
+
+def change_counts(ctx, rule):
+    """Count what changed between a table before a load (source) and after it (target), and check each count."""
+    source_cols, target_cols = (ctx.columns(role) for role in ("source", "target"))
+    for col in sorted(set(source_cols) ^ set(target_cols)):
+        yield Finding("Projection differs", None, col, col in source_cols, col in target_cols)
+    compared = [col for col in source_cols if col in target_cols and col not in rule.key]
+    columns = list(dict.fromkeys(rule.key + compared))
+    expected = {name: expected_count(ctx, rule, name, value) for name, value in rule.expectations().items()}
+    inputs = [ctx.read("rows", role, columns) for role in ("source", "target")]
+    temporal = ctx.temporal("source", columns) | ctx.temporal("target", columns)
+    matcher = Matcher(rule.match, rule.key, compared, temporal)
+    counts = dict.fromkeys(CHANGE_METRICS, 0)
+    examples = {name: [] for name in CHANGE_METRICS}
+    ctx.metrics.update({"Source rows": 0, "Target rows": 0, **{CHANGE_METRICS[name]: 0 for name in CHANGE_METRICS}})
+    with groups(inputs, rule.key, token=matcher.token, directory=ctx.suite.settings.work_directory) as stream:
+        for token, records in stream:
+            first, sides = [None, None], [0, 0]
+            for _, side, payload in records:
+                sides[side] += 1
+                if first[side] is None:
+                    first[side] = pickle.loads(payload)
+            ctx.increment("Source rows", sides[0])
+            ctx.increment("Target rows", sides[1])
+            before, after = first
+            key = subset(before or after, rule.key)
+            if None in key.values() or max(sides) > 1:
+                issue = "Null comparison key" if None in key.values() else "Duplicate comparison key"
+                ctx.increment("Null key groups" if None in key.values() else "Ambiguous key groups")
+                yield Finding(issue, key, "key", "one row per key on each side", {"before": sides[0], "after": sides[1]})
+                continue
+            if before is None:
+                name, example = "inserted", key
+            elif after is None:
+                name, example = "deleted", key
+            else:
+                changed = [col for col in compared if not matcher.same(col, before[col], after[col])]
+                name = "updated" if changed else "unchanged"
+                example = {**key, "changed": changed} if changed else key
+            counts[name] += 1
+            ctx.increment(CHANGE_METRICS[name])
+            if len(examples[name]) < EXAMPLES:
+                examples[name].append(example)
+    for name, (low, high, shown) in expected.items():
+        if counts[name] < low or (high is not None and counts[name] > high):
+            yield Finding("Change count differs", name, "rows", shown, {"rows": counts[name], "examples": examples[name]})
+
+
 def duplicate_evidence(db, token, key, null_key=False):
     """Show every ambiguous row without pairing arbitrary duplicate records."""
     cursor = db.execute("SELECT side, payload FROM items WHERE k=? ORDER BY side, position", (token,))
@@ -342,6 +419,8 @@ def evaluate(ctx, rule):
             ctx.metrics.update({"Source rows": left, "Target rows": right})
             if abs(left - right) > allowance(rule, left):
                 yield Finding("Row count differs", None, "rows", left, right)
+    elif kind == "change_counts":
+        yield from change_counts(ctx, rule)
     elif kind in {"row_compare", "reference", "scd0", "scd1"}:
         ctx.metrics.update({"Source rows": 0, "Target rows": 0})
         yield from compare(ctx, rule)

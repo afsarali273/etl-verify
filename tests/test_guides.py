@@ -12,7 +12,7 @@ from etl_verify.cli import parser
 from etl_verify.config import SuiteLoader, read_document
 from etl_verify.dataset import load_plan
 from etl_verify.qa import CHECKS
-from test_examples_run import Permissive
+from test_examples_run import Permissive, rule_columns, write_snapshot
 from test_references import blocks, complete
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,7 +29,12 @@ class GuideTests(unittest.TestCase):
             suite = load_suite(path)
             for label, rule in suite.checks.items():
                 with self.subTest(template=path.name, check=label), tempfile.TemporaryDirectory() as tmp:
-                    single = suite.model_copy(update={"checks": {label: rule}, "jobs": []})
+                    tables = {alias: table.model_copy(update={"snapshot": str(Path(tmp) / table.snapshot)}) if table.snapshot else table
+                              for alias, table in suite.tables.items()}
+                    for table in tables.values():
+                        if table.snapshot:
+                            write_snapshot(table.snapshot, rule_columns(rule))
+                    single = suite.model_copy(update={"checks": {label: rule}, "jobs": [], "tables": tables})
                     run = run_suite(single, base_dir=TEMPLATES, output=tmp, adapter=Permissive(suite, rule))
                     self.assertNotEqual(run.results[0].status, "error", run.results[0].note)
 

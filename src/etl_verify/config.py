@@ -238,6 +238,47 @@ class Compare(Pair, ReadsRows):
         return self
 
 
+class Expected(Model):
+    """An expected number of rows: a range, or the count that a read-only query returns."""
+    minimum: Optional[Annotated[int, Field(ge=0)]] = None
+    maximum: Optional[Annotated[int, Field(ge=0)]] = None
+    query: Optional[Name] = None
+    params: Arguments = Field(default_factory=list)
+    connection: Optional[Name] = None
+
+    @model_validator(mode="after")
+    def one_form(self):
+        ranged = self.minimum is not None or self.maximum is not None
+        if ranged == (self.query is not None):
+            raise ValueError("give minimum and maximum, or a query that returns the expected count")
+        if self.query is None and (self.params or self.connection):
+            raise ValueError("params and connection need a query")
+        if self.query is not None:
+            validate_select(self.query, self.params)
+        if ranged and None not in (self.minimum, self.maximum) and self.minimum > self.maximum:
+            raise ValueError("minimum exceeds maximum")
+        return self
+
+
+ChangeCount = Union[Annotated[int, Field(ge=0)], Parameter, Expected]
+CHANGES = ("inserted", "updated", "deleted", "unchanged")
+
+
+class ChangeCounts(Pair, ReadsRows):
+    kind: Literal["change_counts"]
+    key: Names
+    columns: Names = Field(default_factory=lambda: ["*"])
+    exclude: List[Name] = Field(default_factory=list)
+    match: Dict[Name, Match] = Field(default_factory=dict)
+    inserted: Optional[ChangeCount] = None
+    updated: Optional[ChangeCount] = None
+    deleted: Optional[ChangeCount] = None
+    unchanged: Optional[ChangeCount] = None
+
+    def expectations(self):
+        return {name: getattr(self, name) for name in CHANGES if getattr(self, name) is not None}
+
+
 class ColumnSet(OnTable, ReadsRows):
     kind: Literal["not_null", "unique", "no_rows"]
     columns: Names
@@ -380,7 +421,7 @@ class SCD2(OnTable, ReadsRows):
         return self
 
 
-Rule = Annotated[Union[ConnectionCheck, RowCount, CountCompare, Compare, ColumnSet, Allowed,
+Rule = Annotated[Union[ConnectionCheck, RowCount, CountCompare, Compare, ChangeCounts, ColumnSet, Allowed,
                        Range, Pattern, Freshness, Reference, Aggregate, SchemaCompare, SchemaCheck,
                        Integrity, SCD2, CatalogCompare, CatalogCheck, CustomSQL], Field(discriminator="kind")]
 
@@ -468,6 +509,14 @@ class Suite(Model):
                                                             "constraint_health", "catalog_compare", "catalog_validate"}:
                     raise ValueError(f"{label}: input filter not applicable to {role!r} for {rule.kind}")
             bindings = list(getattr(rule, "params", []))
+            if rule.kind == "change_counts":
+                for name, expected in rule.expectations().items():
+                    if isinstance(expected, Parameter):
+                        bindings.append(expected)
+                    elif isinstance(expected, Expected):
+                        bindings.extend(expected.params)
+                        if expected.connection and expected.connection not in self.connections:
+                            raise ValueError(f"{label}: {name}: unknown connection {expected.connection!r}")
             for scope in rule.inputs.values():
                 bindings.extend(scope.params + scope.query_params)
             for arg in bindings:

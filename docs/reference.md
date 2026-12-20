@@ -220,6 +220,7 @@ inputs:
 | `not_null`, `unique` | Null fields and repeated single or composite keys |
 | `allowed_values`, `range`, `pattern` | Domain membership, inclusive numeric or date boundaries, full-string Python regular expressions |
 | `freshness` | Latest non-null timestamp inside the configured age window. Empty, all-null and future-dated inputs fail |
+| `change_counts` | Each key counted once as inserted, updated, deleted or unchanged between a snapshot before the load and the table after it. Each expected count is a number, a parameter, a range or a read-only `COUNT` query. Null and duplicate keys are reported, not counted |
 | `reference`, `sum_compare` | Distinct non-null source keys missing from the target, decimal sum, minimum, maximum or average with a tolerance |
 | `schema_validate`, `schema_compare` | Added or missing physical columns and changed metadata, against a contract, saved baseline or live table |
 | `catalog_validate`, `catalog_compare` | Named index definitions and members, key order, filters, foreign keys and mappings, check constraints and trigger definitions |

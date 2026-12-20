@@ -1,0 +1,22 @@
+# Change counts: How many rows did the load insert, update and delete?
+# Compares the table before the load (a snapshot) with the table after it, key by key.
+# Take the snapshot before the job runs:
+#   etl-verify snapshot --data dbo.FactOrder before.snap --key order_id
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-verify validate change-counts.yaml --list
+#   etl-verify run change-counts.yaml
+name: Change counts
+server: SQLHOST
+database: Warehouse
+source: snapshot:before.snap
+target: dbo.FactOrder
+key: order_id
+exclude: [loaded_at]
+tests:
+  - Change counts:
+      title: Batch inserted, nothing else touched
+      inserted: {query: 'SELECT COUNT(*) AS batch_rows FROM stage.Orders WHERE batch_id = 42'}
+      updated: 0
+      deleted: 0
+  - Change counts: {title: Plausible number of changes, inserted: {minimum: 1, maximum: 50000}, updated: {maximum: 1000}}

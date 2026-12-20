@@ -20,6 +20,7 @@ CHECKS = {
     "Value range": ("range", "table", None),
     "Check connection": ("connection", "connection", None),
     "Source keys in target": ("reference", "pair", None),
+    "Change counts": ("change_counts", "pair", None),
     "Schema matches baseline": ("schema_validate", "table", "baseline"),
     "Values never change": ("scd0", "pair", "columns"),
     "Latest values overwritten": ("scd1", "pair", "columns"),
@@ -122,12 +123,12 @@ def test_rule(entry, setup, tables):
     for field in ("source", "target", "table"):
         if field in options and options[field] not in tables:
             raise ValueError(f"{field} must name a configured table: {', '.join(tables) or 'none'}")
-    if kind in {"row_compare", "unique", "reference", "scd0", "scd1", "scd2"}:
+    if kind in {"row_compare", "unique", "reference", "scd0", "scd1", "scd2", "change_counts"}:
         field = "columns" if kind == "unique" else "key"
         if field not in options and not setup.key:
             raise ValueError(f"{label} needs a key. Add 'key: customer_id' or your own business key")
         options.setdefault(field, setup.key)
-    if kind in {"row_compare", "schema_compare", "schema_validate", "scd0", "scd1"}:
+    if kind in {"row_compare", "schema_compare", "schema_validate", "scd0", "scd1", "change_counts"}:
         options.setdefault("exclude", setup.exclude)
     for field in ("key", "columns", "exclude"):
         if isinstance(options.get(field), str):

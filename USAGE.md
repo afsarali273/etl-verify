@@ -94,6 +94,7 @@ tests:
 | Are the values equal, row by row? | [Compare rows](#compare-rows) |
 | Do the totals agree? | [Compare totals](#compare-totals) |
 | Does every key exist in the other table? | [Source keys in target](#source-keys-in-target) |
+| How many rows did the load insert, update and delete? | [Change counts](#change-counts) |
 | Are the required columns filled? | [No null values](#no-null-values) |
 | Are there duplicates? | [No duplicates](#no-duplicates) |
 | Is a code from the agreed list? | [Allowed values](#allowed-values) |
@@ -324,6 +325,40 @@ tests:
 Empty keys are ignored, which is why the template adds `No null values`.
 
 Template: [source-keys-in-target.yaml](templates/source-keys-in-target.yaml). More examples: [reference](src/etl_verify/assets/etl-verify/references/reference.md).
+
+#### Change counts
+
+**How many rows did the load insert, update and delete?** `source` is a [snapshot](#compare-before-and-after-a-load) of the table taken before the load, and `target` is the same table after it. Each key is counted once as inserted (only after), deleted (only before), updated (a compared column changed) or unchanged. Each count you give is checked.
+
+| Setting | Required | Meaning | Example |
+| --- | --- | --- | --- |
+| `key` | Yes | Columns that identify a row | `order_id` |
+| `inserted`, `updated`, `deleted`, `unchanged` | No | Expected count: a number, a parameter, a range, or a query that returns the count | `0`, `{param: rows}`, `{minimum: 1, maximum: 500}`, `{query: 'SELECT COUNT(*) AS n FROM stage.Orders'}` |
+| `columns`, `exclude` | No | Columns that decide whether a row was updated. Exclude columns every load sets | `exclude: [loaded_at]` |
+| `match` | No | Same as for `Compare rows` | `{amount: {tolerance: 0.01}}` |
+
+```console
+etl-verify check "Change counts" --source snapshot:before.snap --target dbo.FactOrder --key order_id --set inserted=120 --set updated=0 --set deleted=0
+```
+
+```yaml
+tests:
+  - Change counts:
+      title: Batch inserted, nothing else touched
+      inserted: {query: 'SELECT COUNT(*) AS batch_rows FROM stage.Orders WHERE batch_id = 42'}
+      updated: 0
+      deleted: 0
+  - Change counts: {title: Plausible number of changes, inserted: {minimum: 1, maximum: 50000}, updated: {maximum: 1000}}
+```
+
+A query runs on the target's connection and must return one row with one whole number. Without any expected count, the check only reports the four counts.
+
+| Result | Meaning |
+| --- | --- |
+| `Change count differs` | A count is outside what you expected. Actual shows the count and up to 10 example keys. Updated examples name the changed columns |
+| `Duplicate comparison key` | A key is on more than one row, so its change cannot be counted |
+
+Template: [change-counts.yaml](templates/change-counts.yaml). More examples: [change_counts](src/etl_verify/assets/etl-verify/references/change-counts.md).
 
 ### Data quality of one table
 
@@ -950,6 +985,7 @@ tests:
 
 | Question | Check against the snapshot |
 | --- | --- |
+| How many rows were inserted, updated and deleted? | `Change counts` |
 | Did any row disappear? | `Source keys in target` |
 | Did old rows stay the same? | `Compare rows` with `ignore_target_only: true` |
 | Did running the same batch twice change nothing? | Snapshot after the first run, then `Compare row counts` and `Compare rows` |

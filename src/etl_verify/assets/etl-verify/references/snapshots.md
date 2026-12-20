@@ -33,9 +33,11 @@ source: snapshot:before.snap
 target: dbo.DimCustomer
 key: customer_id
 tests:
-  - Source keys in target
+  - Change counts: {exclude: [loaded_at], deleted: 0}
   - Compare rows: {columns: ['*'], exclude: [loaded_at], ignore_target_only: true}
 ```
+
+`Change counts` counts inserted, updated, deleted and unchanged rows ([change-counts](change-counts.md)).
 
 ```console
 etl-verify check "Source keys in target" --source snapshot:before.snap --target dbo.DimCustomer --key customer_id

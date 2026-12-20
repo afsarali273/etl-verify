@@ -126,7 +126,7 @@ class CoreTests(unittest.TestCase):
     def test_every_finding_has_the_intended_color(self):
         source = (Path(__file__).parents[1] / "src/etl_verify/checks.py").read_text(encoding="utf-8")
         issues = set(re.findall(r'Finding\("([^"]+)"', source)) | {"Source row with null key", "Ambiguous target row"}
-        wrong = {"Catalog definition differs", "Changed metadata", "Changed value", "Control total differs", "Exception row",
+        wrong = {"Catalog definition differs", "Change count differs", "Changed metadata", "Changed value", "Control total differs", "Exception row",
                  "Freshness outside window", "Outside allowed values", "Outside range", "Pattern mismatch", "Projection differs",
                  "Row count differs", "Row count outside bounds", "SQL exception row", "Unhealthy database object"}
         self.assertEqual({issue for issue in issues if tone(issue) == "wrong"}, wrong)

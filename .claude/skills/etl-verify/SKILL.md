@@ -133,14 +133,15 @@ After the review card is approved, run a clear single check without asking first
 
 Most loads are incremental: a delta of new and changed rows is merged into a full target. To prove the rows outside the delta did not change, you need the target as it was **before** the load. Never ask for a copy table. Take a snapshot file, which needs only read access.
 
-1. Ask how rows are identified, how the delta is marked, whether it updates or only inserts, how deletes arrive, and the SCD type. The questions are in [incremental](references/incremental.md).
+1. Ask how rows are identified, how the delta is marked, whether it updates or only inserts, how deletes arrive, the SCD type, and where the expected counts come from (staging, a batch log, or the user). The questions are in [incremental](references/incremental.md).
 2. Before the job runs, take a snapshot of the target. Put it on the review card.
 3. Run the load (`--start-jobs` after approval), or wait for the user to say it finished.
-4. Check the delta against staging, and everything else against the snapshot.
+4. Check the counts and everything outside the delta against the snapshot, and the delta's values against staging.
 5. Give the results, then delete the snapshots you took with `etl-verify snapshots delete`.
 
 ```console
 etl-verify snapshot --data dbo.FactOrder before.snap --key order_id
+etl-verify check "Change counts" --source snapshot:before.snap --target dbo.FactOrder --key order_id --set exclude=loaded_at --set "inserted.query=SELECT COUNT(*) AS n FROM stage.Orders WHERE batch_id = 42" --set updated=0 --set deleted=0
 etl-verify check "Compare rows" --source snapshot:before.snap --target dbo.FactOrder --key order_id --columns "*" --set exclude=loaded_at --set ignore_target_only=true
 etl-verify check "Compare rows" --source stage.Orders --target dbo.FactOrder --key order_id --columns amount status --set ignore_target_only=true --set "inputs.source.where=batch_id = 42"
 etl-verify snapshots delete before.snap
@@ -157,7 +158,7 @@ tables:
   before: snapshot:before.snap
 tests:
   - Compare rows: {title: Batch arrived, columns: [amount, status], ignore_target_only: true, inputs: {source: {where: 'batch_id = 42'}}}
-  - Compare rows: {title: Old orders unchanged, source: before, columns: ['*'], exclude: [loaded_at], ignore_target_only: true}
+  - Change counts: {title: Batch inserted, nothing else touched, source: before, exclude: [loaded_at], inserted: {query: 'SELECT COUNT(*) AS n FROM stage.Orders WHERE batch_id = 42'}, updated: 0, deleted: 0}
   - No duplicates
 ```
 
@@ -206,6 +207,7 @@ Read only the files the request needs. Each has examples to copy. Fragments that
 | [row_compare](references/row-compare.md) | `Compare rows` | Are the values equal, row by row |
 | [sum_compare](references/sum-compare.md) | `Compare totals` | Do totals, minimums, maximums or averages agree |
 | [reference](references/reference.md) | `Source keys in target` | Does every key exist in the other table |
+| [change_counts](references/change-counts.md) | `Change counts` | How many rows did the load insert, update and delete |
 | [not_null](references/not-null.md) | `No null values` | Are required columns filled |
 | [unique](references/unique.md) | `No duplicates` | Are there duplicates |
 | [allowed_values](references/allowed-values.md) | `Allowed values` | Is a code from the agreed list |
