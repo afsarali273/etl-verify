@@ -275,7 +275,7 @@ etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer
 etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [No duplicates, Indexes enabled]}"
 ```
 
-**A file.** Best for checks you repeat, share or schedule. Copy one from [templates](templates/README.md) and change the names.
+**A file.** Best for checks you repeat, share or schedule. Copy one from [templates](templates/README.md) and change the names, or build it in a form with the [builder page](builder/README.md).
 
 ```yaml
 name: Customer load
@@ -1091,6 +1091,7 @@ Next on the list are faster comparisons of large tables, runs that can resume, a
 | --- | --- |
 | [Usage guide](USAGE.md) | Learn each validation step by step |
 | [Templates](templates/README.md) | Copy a filled-in file for each validation |
+| [Builder page](builder/README.md) | Build, check and download a file in your browser, with every template and example |
 | [Detailed reference](docs/reference.md) | Look up every setting and behavior |
 | [Example library](src/etl_verify/assets/etl-verify/references) | Find many more examples of each check |
 | [Capabilities](CAPABILITIES.md) | See what is built, tested and planned |

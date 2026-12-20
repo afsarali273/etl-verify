@@ -101,7 +101,7 @@ class ExampleRunTests(unittest.TestCase):
             (root / "rules.yaml").write_text((REFERENCES / "rules.yaml").read_text(encoding="utf-8"), encoding="utf-8")
             for name in ("reconciliation.yaml", "quality.yaml"):
                 (root / name).write_text("tests: [Compare row counts]", encoding="utf-8")
-            for path in sorted(REFERENCES.glob("*.md")):
+            for path in [REFERENCES.parent / "SKILL.md", *sorted(REFERENCES.glob("*.md"))]:
                 for heading, text in blocks(path, "yaml"):
                     document = complete(yaml.load(text, Loader=SuiteLoader))
                     if "generate" in document:

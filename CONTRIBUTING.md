@@ -47,6 +47,7 @@ The tests also load the examples in the documents, so a renamed setting or a bro
 | The report page | `src/etl_verify/assets/report.html` |
 | The agent skill | `src/etl_verify/assets/etl-verify/` |
 | Diagrams in the README | `docs/images/*.svg`, which are plain text, or the `mermaid` blocks |
+| The builder page | `builder/src/`, then run `python builder/build.py` |
 
 After you edit the skill, refresh the copy that this project uses:
 
@@ -93,6 +94,7 @@ It now works in `check`, `run --inline` and files.
 - A `#### Text length` section in `USAGE.md` with the same example
 - `src/etl_verify/assets/etl-verify/references/text-length.md`, linked from `SKILL.md`
 - The refreshed skill copy, with the command above
+- The check's label in `GROUPS` in `builder/build.py`, then a fresh page from `python builder/build.py`
 
 **5. Test the logic.** Add a test with rows that pass and rows that fail. `tests/test_core.py` has examples that need no server.
 

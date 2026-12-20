@@ -158,7 +158,7 @@ tables:
   before: snapshot:before.snap
 tests:
   - Compare rows: {title: Batch arrived, columns: [amount, status], ignore_target_only: true, inputs: {source: {where: 'batch_id = 42'}}}
-  - Change counts: {title: Batch inserted, nothing else touched, source: before, exclude: [loaded_at], inserted: {query: 'SELECT COUNT(*) AS n FROM stage.Orders WHERE batch_id = 42'}, updated: 0, deleted: 0}
+  - Change counts: {title: 'Batch inserted, nothing else touched', source: before, exclude: [loaded_at], inserted: {query: 'SELECT COUNT(*) AS n FROM stage.Orders WHERE batch_id = 42'}, updated: 0, deleted: 0}
   - No duplicates
 ```
 

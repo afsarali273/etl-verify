@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Build, check and download etl-verify test files in the browser.">
+<title>ETL Verify Builder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span><div class="grid"></div></div>
+<header class="topbar glass">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true">
+      <defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#0b5c8e"/></linearGradient></defs>
+      <rect x="1" y="1" width="32" height="32" rx="9" fill="url(#bm)"/>
+      <path d="M9 11h16M9 17h9M9 23h6" stroke="#fff" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M19 22.5l3 3 5.5-6.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div><strong>ETL Verify</strong><span>Test file builder</span></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <span class="tab-ink" aria-hidden="true"></span>
+    <button class="tab" role="tab" data-view="builder" aria-selected="true">Builder</button>
+    <button class="tab" role="tab" data-view="templates" aria-selected="false">Templates</button>
+    <button class="tab" role="tab" data-view="checks" aria-selected="false">Checks</button>
+    <button class="tab" role="tab" data-view="examples" aria-selected="false">Examples</button>
+  </nav>
+  <div class="top-actions">
+    <span class="privacy" title="This page has no server. Your file is saved only in this browser.">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>
+      Stays in your browser
+    </span>
+    <span class="pill">etl-verify {{VERSION}}</span>
+    <button class="btn sm" id="help-btn" type="button">How it works</button>
+  </div>
+</header>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>/*YAML*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
