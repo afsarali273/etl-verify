@@ -106,7 +106,7 @@ etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer
 etl-verify check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
 ```
 
-Every check file listed below starts with several quick commands. Other forms, including many tables in one command, are in [quick-checks](references/quick-checks.md). All quick checks go into one report per day. Give each separate request its own `--session NAME`, and finish with `etl-verify report --session NAME`.
+Every check file listed below starts with several quick commands. Other forms, including many tables in one command, are in [quick-checks](references/quick-checks.md). All quick checks go into one report per day. Give each separate request its own `--session NAME`, and finish with `etl-verify report --session NAME`. When the user wants one final report from several runs or files, use `etl-verify combine --name NAME` and tell them which runs it lists.
 
 `query` runs one read-only `SELECT`, prints 20 rows by default and stops after 30 seconds. It is for exploring and is not added to a report. Prefer a check when one fits, and prefer counts and groups to raw rows:
 

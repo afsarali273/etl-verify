@@ -15,7 +15,7 @@ from .dataset import DataPlan, generate_csv, insert_csv, load_plan
 from .demo import Demo
 from .discover import (SAVED, SavedConnections, access, attach, describe, list_jobs, list_packages, list_tables, open_database, profile, read_query, resolve,
                        saved_connections, suggest)
-from . import session
+from . import combine, session
 from .engine import preflight, run_suite
 from .mssql import SQLServer
 from .qa import CHECKS
@@ -224,7 +224,7 @@ def run_inline(suite, args):
         report = None
         if not args.no_report:
             directory = session.session_path(args.output or suite.report.directory, args.session)
-            session.add(directory, suite, run)
+            session.add(directory, run)
             report = (directory / "index.html").as_posix()
     results = []
     for result, rule in zip(run.results, suite.checks.values()):
@@ -281,8 +281,44 @@ def run_report(args):
     return 0
 
 
+def run_into_session(suite, args):
+    """Run a saved file and add its results to a shared report in the current folder."""
+    with TemporaryDirectory(prefix="etl-verify-") as temp:
+        run = run_suite(suite, base_dir=args.file.parent, output=Path(temp), allow_jobs=args.start_jobs)
+        directory = session.session_path(args.output or suite.report.directory, args.session)
+        session.add(directory, run)
+    return announce(run, args.json, directory)
+
+
+def run_combine(args):
+    root = args.output or Path("reports")
+    if args.runs and (args.last or args.all):
+        raise ValueError("Name the runs, or use --last or --all")
+    runs, unfinished = combine.find(root, args.runs, args.last, args.all)
+    run = combine.combine(root, runs, args.name, args.keep_all)
+    statuses = Counter(r.status for r in run.results)
+    if args.json:
+        files = {name: str((run.directory / file).resolve()) for name, file in
+                 (("report", "index.html"), ("mismatches", "mismatches.csv"), ("summary", "summary.json"))}
+        emit(dict(exit_code=run.exit_code, runs=run.runs, checks=len(run.results), statuses=statuses, files=files,
+                  unfinished=[p.as_posix() for p in unfinished]))
+        return run.exit_code
+    print(f"Combined {len(runs)} run{'s' if len(runs) != 1 else ''} | {len(run.results)} checks | "
+          + ", ".join(f"{n} {status}" for status, n in statuses.items()) + f" | {sum(r.count for r in run.results)} findings")
+    for item in run.runs:
+        print(f"  {item['started'][:16].replace('T', ' ')} UTC  {item['name']}  ({item['folder']}): "
+              + ", ".join(f"{n} {status}" for status, n in item["statuses"].items()))
+    replaced = sum(item["checks"] - item["included"] for item in run.runs)
+    if replaced:
+        print(f"  Left out {replaced} earlier result{'s' if replaced != 1 else ''} of checks that ran again. Use --keep-all to show them")
+    for folder in unfinished:
+        print(f"  Left out {folder.as_posix()}, because that run did not finish")
+    print(f"report: {(run.directory / 'index.html').as_posix()}")
+    return run.exit_code
+
+
 def inline_options(sub):
-    sub.add_argument("--session", metavar="NAME", help="Report to add the results to. Defaults to today's date")
+    sub.add_argument("--session", metavar="NAME", help="Report to add the results to. Defaults to today's date for checks without a file")
     sub.add_argument("--save", type=Path, metavar="FILE", help="Also save the checks as a YAML or JSON file that run can repeat")
     sub.add_argument("--no-report", action="store_true", help="Keep no report or evidence on disk")
     sub.add_argument("--show", type=positive, metavar="N", default=0, help="Also print up to N findings per check. These contain row data")
@@ -304,7 +340,14 @@ def check_commands(cmds):
     check.add_argument("--database")
     report = cmds.add_parser("report", help="Summarize a session report")
     report.add_argument("--session", metavar="NAME")
-    for sub in (check, report):
+    merge = cmds.add_parser("combine", help="Merge finished runs into one final report. Takes today's runs when none are named")
+    merge.add_argument("runs", nargs="*", metavar="RUN", help="Run folder, session name, or a folder that holds runs")
+    merge.add_argument("--name", metavar="NAME", help="Name of the final report. Defaults to today's date")
+    which = merge.add_mutually_exclusive_group()
+    which.add_argument("--last", type=positive, metavar="N", help="Take the N newest runs")
+    which.add_argument("--all", action="store_true", help="Take every run in the reports folder")
+    merge.add_argument("--keep-all", action="store_true", help="Show every run of a check, not only the newest")
+    for sub in (check, report, merge):
         sub.add_argument("--output", type=Path, help="Reports folder (default reports)")
         sub.add_argument("--json", action="store_true")
 
@@ -543,6 +586,8 @@ def main(argv=None):
             return run_check_command(args)
         if args.cmd == "report":
             return run_report(args)
+        if args.cmd == "combine":
+            return run_combine(args)
         if args.cmd == "run":
             if (args.file is None) == (args.inline is None):
                 raise ValueError("Give a file, - for standard input, or --inline TEXT")
@@ -555,8 +600,8 @@ def main(argv=None):
                 if args.save:
                     write_document(args.save, document)
                 return run_inline(suite, args)
-            if args.session or args.no_report or args.show or args.save:
-                raise ValueError("--session, --no-report, --show and --save apply to inline input. A file writes its own report")
+            if args.no_report or args.show or args.save:
+                raise ValueError("--no-report, --show and --save apply to inline input")
         if args.cmd == "snapshot" and len(args.names) == 2:
             table, destination = args.names
             with closing(open_database(resolve(args.connection))) as db:
@@ -599,6 +644,8 @@ def main(argv=None):
             return announce(result, args.json)
         else:
             suite = configure(load_suite(args.file), args)
+            if args.cmd == "run" and args.session:
+                return run_into_session(suite, args)
             if args.cmd == "run":
                 return announce(run_suite(suite, base_dir=args.file.parent, output=args.output, allow_jobs=args.start_jobs), args.json)
             if args.cmd == "validate":
@@ -646,16 +693,18 @@ def main(argv=None):
         return 2
 
 
-def announce(run, as_json=False):
+def announce(run, as_json=False, shared=None):
+    """Print the totals of a run. A shared folder is a session report, which keeps its findings in several CSV files."""
+    folder = shared or run.directory
     statuses = Counter(r.status for r in run.results)
     if as_json:
-        files = {name: str((run.directory / file).resolve()) for name, file in
-                 (("report", "index.html"), ("mismatches", "mismatches.csv"), ("summary", "summary.json"))}
+        files = {name: str((folder / file).resolve()) for name, file in
+                 (("report", "index.html"), ("mismatches", "evidence" if shared else "mismatches.csv"), ("summary", "summary.json"))}
         emit(dict(suite=run.name, exit_code=run.exit_code, statuses=statuses, files=files,
                   results=[dict(name=r.name, title=r.title, kind=r.kind, scope=r.scope, status=r.status,
                                 findings=r.count, issues=r.issues, note=r.note) for r in run.results]))
         return run.exit_code
     totals = ", ".join(f"{n} {status}" for status, n in statuses.items())
     print(f"{run.name} · {totals} · {sum(r.count for r in run.results)} mismatches")
-    print((run.directory / "index.html").resolve())
+    print((folder / "index.html").resolve())
     return run.exit_code

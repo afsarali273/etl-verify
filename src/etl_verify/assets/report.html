@@ -26,9 +26,9 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
 .filter{border:0;background:none;padding:2px 5px;margin:-2px -5px;border-radius:2px}button.filter:hover{background:#e6ecee}button.filter[aria-pressed=true]{background:#d6e3e7}.worst{max-width:620px;margin-top:12px}.worst h3{font-size:13px;font-weight:600;margin-bottom:3px}.worst .line{grid-template-columns:minmax(0,1fr) 80px 40%;min-height:23px}.more{align-items:center;gap:8px;margin-top:8px;color:var(--muted)}.more button{height:28px;border:1px solid #aab5b9;border-radius:2px;background:#fff;color:var(--ink);padding:0 10px}
 .scroll{overflow:auto;max-height:620px;margin-top:9px;border:1px solid #bcc6c9;background:#fff}table{border-collapse:collapse;width:100%;min-width:820px}th,td{text-align:left;vertical-align:top;padding:6px 10px;border:solid var(--line);border-width:0 1px 1px 0}tr>:last-child{border-right:0}tbody tr:last-child td{border-bottom:0}th{background:var(--head);font-weight:600;white-space:nowrap;position:sticky;top:0}td{max-width:38ch;overflow-wrap:break-word}th.expected{background:#dcece2}th.actual{background:#f6dfdc}td.expected{background:#f5faf7}td.actual{background:#fdf6f5}
 .v{font-family:var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}td.actual .v{color:#8c1d17;font-weight:600}.space{background:#f2c14e;outline:1px solid #c08a12}.absent{font-style:italic;color:var(--muted)}.pairs{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 10px}.pairs dt{color:var(--muted)}
-.config{margin-top:12px}.config summary{width:fit-content;color:var(--link)}.config pre{margin:6px 0 0;padding:10px 12px;background:#f6f8f8;border:1px solid var(--line);font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.empty{padding:18px 14px;color:var(--muted)}footer{padding-block:14px 30px;color:var(--muted);overflow-wrap:anywhere}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.js-only{display:none}.enhanced .js-only{display:flex}.enhanced .tools{display:block}
+.config{margin-top:12px}.config summary{width:fit-content;color:var(--link)}.config pre{margin:6px 0 0;padding:10px 12px;background:#f6f8f8;border:1px solid var(--line);font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.runs{background:#fff;border:1px solid var(--line);margin-block:-1px 18px;padding:13px 16px 11px}.runs h2{margin-bottom:7px}.runs .line{grid-template-columns:16px minmax(0,1.2fr) 150px 90px 110px minmax(0,1fr)}.runs .line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.runs .num,.runs .folder{color:var(--muted)}.empty{padding:18px 14px;color:var(--muted)}footer{padding-block:14px 30px;color:var(--muted);overflow-wrap:anywhere}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.js-only{display:none}.enhanced .js-only{display:flex}.enhanced .tools{display:block}
 @media(max-width:1000px){.columns,.check>summary{grid-template-columns:14px 96px minmax(0,1fr) 70px}.columns>:nth-child(4),.columns>:nth-child(6),.check>summary>:nth-child(4),.check>summary>:nth-child(6){display:none}.detail{padding-left:16px}}
-@media(max-width:760px){.wrap{padding-inline:14px}.overview{grid-template-columns:minmax(0,1fr)}.overview section+section{border-left:0;border-top:1px solid var(--line)}.top span{display:none}.facts{gap:4px 20px}.tools output{margin-left:0}.tools h2{width:100%}.tools input{flex:1 1 140px;width:auto}.tools .wide{display:none}.columns,.check>summary{gap:9px;padding-inline:10px;grid-template-columns:10px 82px minmax(0,1fr) 58px}}
+@media(max-width:760px){.wrap{padding-inline:14px}.overview{grid-template-columns:minmax(0,1fr)}.overview section+section{border-left:0;border-top:1px solid var(--line)}.top span{display:none}.facts{gap:4px 20px}.tools output{margin-left:0}.tools h2{width:100%}.tools input{flex:1 1 140px;width:auto}.tools .wide,.runs .folder,.runs .checks{display:none}.runs .line{grid-template-columns:16px minmax(0,1fr) auto;row-gap:0;padding-block:3px}.runs .line .num{grid-column:2/4;text-align:left}.columns,.check>summary{gap:9px;padding-inline:10px;grid-template-columns:10px 82px minmax(0,1fr) 58px}}
 @media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tools,.top nav{display:none!important}.check>summary,tr{break-inside:avoid}.wrap{padding-inline:0}}
 </style>
 </head>
@@ -56,7 +56,7 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
 <div class="title"><div class="wrap">
 <h1>{{run.name}}</h1>
 <p class="verdict {{verdict}}">{{mark(verdict)}}<span><strong>{{ {'error':'Execution incomplete','failed':'Review required','warning':'Passed with warnings','passed':'All checks passed'}[verdict] }}</strong>{% if verdict == 'error' %}: {{statuses.error + statuses.skipped}} of {{n}} checks could not finish{% elif problems %}: {{problems}} of {{n}} checks found problems{% endif %}</span></p>
-<dl class="facts"><div><dt>Started</dt><dd><time datetime="{{run.started.isoformat()}}">{{run.started.strftime('%d %b %Y, %H:%M:%S UTC')}}</time></dd></div><div><dt>Duration</dt><dd>{{'%.2f'|format(run.duration)}} s</dd></div><div><dt>Run</dt><dd>{{run.directory.name}}</dd></div></dl>
+<dl class="facts"><div><dt>{{'First run' if run.runs else 'Started'}}</dt><dd><time datetime="{{run.started.isoformat()}}">{{run.started.strftime('%d %b %Y, %H:%M:%S UTC')}}</time></dd></div><div><dt>Duration</dt><dd>{{'%.2f'|format(run.duration)}} s</dd></div><div><dt>{{'Report' if run.runs or run.session else 'Run'}}</dt><dd>{{run.directory.name}}</dd></div></dl>
 </div></div>
 </header>
 <main>
@@ -66,8 +66,10 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
 <section aria-labelledby="by-type"><h2 id="by-type">Findings: {{total|number}}</h2>
 {% for key,label,number in tones %}<button type="button" class="line {{key}}" data-tone="{{key}}" aria-pressed="false"><i class="swatch" aria-hidden="true"></i><span class="name">{{label}}</span><b>{{number|number}}</b><span class="gauge"><i style="width:{{100*number/total}}%"></i></span></button>{% else %}<p class="none">No differences found.</p>{% endfor %}</section>
 <section aria-labelledby="by-check"><h2 id="by-check">Most findings</h2>
-{% for index,r in leaders %}<a class="line rank {{r.status}}" href="#result-{{index}}" title="{{display(r)}}, {{r.scope}}"><span class="name">{{display(r)}}{% if run.session %}, {{r.scope}}{% endif %}</span><b>{{r.count|number}}</b><span class="gauge"><i style="width:{{100*r.count/leaders[0][1].count}}%"></i></span></a>{% else %}<p class="none">No check has findings.</p>{% endfor %}</section>
-</div></div>
+{% for index,r in leaders %}<a class="line rank {{r.status}}" href="#result-{{index}}" title="{{display(r)}}, {{r.location or r.scope}}"><span class="name">{{display(r)}}{% if run.session or run.runs %}, {{r.location or r.scope}}{% endif %}</span><b>{{r.count|number}}</b><span class="gauge"><i style="width:{{100*r.count/leaders[0][1].count}}%"></i></span></a>{% else %}<p class="none">No check has findings.</p>{% endfor %}</section>
+</div>
+{% if run.runs %}<section class="runs" aria-labelledby="by-run"><h2 id="by-run">Runs in this report: {{run.runs|length}}</h2>
+{% for item in run.runs %}{% set state = 'error' if item.exit_code == 2 else 'failed' if item.exit_code == 1 else 'warning' if item.statuses.warning else 'passed' %}<button type="button" class="line {{state}}" data-run="{{item.folder}}" title="{{item.folder}}" aria-pressed="false">{{mark(state)}}<span class="name">{{item.name}}<span class="sr">, {{state}}</span></span><span>{{item.started[:16]|replace('T',' ')}} UTC</span><span class="num checks">{{item.checks}} check{{'s' if item.checks != 1}}</span><span class="num">{{item.findings|number}} finding{{'s' if item.findings != 1}}</span><span class="folder">{% if item.included < item.checks %}{{item.checks - item.included}} replaced by a later run{% else %}{{item.folder}}{% endif %}</span></button>{% endfor %}</section>{% endif %}</div>
 <div class="tools js-only"><div class="wrap js-only"><h2>Results</h2>
 <label class="sr" for="search">Search checks by name, type or table</label><input id="search" type="search" placeholder="Search check or table">
 <label class="sr" for="filter">Result status</label><select id="filter"><option value="">All statuses</option>{% for status in ['failed','error','warning','passed','skipped','disabled'] if statuses[status] %}<option value="{{status}}">{{status|capitalize}}</option>{% endfor %}</select>
@@ -75,8 +77,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
 <div class="wrap"><div class="results">
 <div class="columns" aria-hidden="true"><span></span><span>Status</span><span>Check</span><span>Tables</span><span class="num">Findings</span><span class="num">Time</span></div>
 <p id="empty" class="empty" hidden>No checks match these filters.</p>
-{% for index,r in ordered %}<details id="result-{{index}}" class="check {{r.status}}" data-status="{{r.status}}" data-tones="{{r.issues|map('tone')|unique|join(' ')}}" data-search="{{r.name}} {{display(r)}} {{r.kind}} {{r.kind|replace('_',' ')}} {{r.scope}}" {% if loop.first and r.status in ['failed','error'] %}open{% endif %}>
-<summary><i class="chev" aria-hidden="true"></i><span class="status">{{mark(r.status)}}{{r.status|capitalize}}</span><span><strong>{{display(r)}}</strong><span class="kind">{{r.kind|replace('_',' ')}}</span></span><span>{{r.scope}}</span><span class="num">{% if r.count %}<b>{{r.count|number}}</b>{% else %}<span class="zero">0</span>{% endif %}<span class="sr"> findings</span></span><span class="num zero">{{'%.3f'|format(r.duration)}} s</span></summary>
+{% for index,r in ordered %}<details id="result-{{index}}" class="check {{r.status}}" data-status="{{r.status}}" data-tones="{{r.issues|map('tone')|unique|join(' ')}}" data-search="{{r.name}} {{display(r)}} {{r.kind}} {{r.kind|replace('_',' ')}} {{r.scope}} {{r.location}} {{r.run}}" data-run="{{r.run_folder}}" {% if loop.first and r.status in ['failed','error'] %}open{% endif %}>
+<summary><i class="chev" aria-hidden="true"></i><span class="status">{{mark(r.status)}}{{r.status|capitalize}}</span><span><strong>{{display(r)}}</strong><span class="kind">{{r.kind|replace('_',' ')}}{% if r.run %}, {{r.run}}{% endif %}</span></span><span>{{r.location or r.scope}}</span><span class="num">{% if r.count %}<b>{{r.count|number}}</b>{% else %}<span class="zero">0</span>{% endif %}<span class="sr"> findings</span></span><span class="num zero">{{'%.3f'|format(r.duration)}} s</span></summary>
 <div class="detail"><div class="metrics">{% if r.ran_at %}<span>Checked <b>{{r.ran_at[:19]|replace('T',' ')}} UTC</b></span>{% endif %}{% for key,val in r.metrics.items() %}<span>{{key}} <b>{{val|number}}</b></span>{% endfor %}</div>
 {% if r.note %}<p class="note">{{r.note}}</p>{% endif %}
 {% if r.issues %}<div class="issues" aria-label="Finding types">{% for issue,number in r.issues.items() %}<button type="button" class="tag filter {{issue|tone}}" data-issue="{{issue}}" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>{{issue}}: {{number|number}}</button>{% endfor %}</div>{% endif %}
@@ -94,23 +96,25 @@ const search = document.querySelector('#search');
 const statusFilter = document.querySelector('#filter');
 const clearButton = document.querySelector('#clear');
 const results = Array.from(document.querySelectorAll('.check'));
-const lines = Array.from(document.querySelectorAll('button.line'));
-let tone = '';
+const lines = Array.from(document.querySelectorAll('.overview button.line, .runs button.line'));
+let tone = '', runFolder = '';
 function filterResults() {
   const term = search.value.trim().toLowerCase();
   let count = 0;
   for (const row of results) {
     row.hidden = !row.dataset.search.toLowerCase().includes(term)
       || Boolean(statusFilter.value && statusFilter.value !== row.dataset.status)
+      || Boolean(runFolder && row.dataset.run !== runFolder)
       || Boolean(tone && !row.dataset.tones.split(' ').includes(tone));
     if (!row.hidden) count++;
   }
-  for (const line of lines) line.setAttribute('aria-pressed', String(line.dataset.status ? line.dataset.status === statusFilter.value : line.dataset.tone === tone));
+  for (const line of lines) line.setAttribute('aria-pressed', String(
+    line.dataset.status ? line.dataset.status === statusFilter.value : line.dataset.run ? line.dataset.run === runFolder : line.dataset.tone === tone));
   document.querySelector('#visible-count').textContent = count + ' of ' + results.length + ' checks';
   document.querySelector('#empty').hidden = count !== 0;
-  clearButton.hidden = !(search.value || statusFilter.value || tone);
+  clearButton.hidden = !(search.value || statusFilter.value || tone || runFolder);
 }
-function clearFilters() { search.value = ''; statusFilter.value = ''; tone = ''; filterResults(); }
+function clearFilters() { search.value = ''; statusFilter.value = ''; tone = ''; runFolder = ''; filterResults(); }
 function reveal(id) {
   const row = document.getElementById(id);
   if (!row || !row.classList.contains('check')) return;
@@ -149,6 +153,7 @@ document.querySelector('#expand').addEventListener('click', () => openAll(true))
 document.querySelector('#collapse').addEventListener('click', () => openAll(false));
 for (const line of lines) line.addEventListener('click', () => {
   if (line.dataset.status) statusFilter.value = statusFilter.value === line.dataset.status ? '' : line.dataset.status;
+  else if (line.dataset.run) runFolder = runFolder === line.dataset.run ? '' : line.dataset.run;
   else tone = tone === line.dataset.tone ? '' : line.dataset.tone;
   filterResults();
 });

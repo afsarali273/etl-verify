@@ -106,7 +106,7 @@ class InlineTests(unittest.TestCase):
         self.assertIn("Give a file", self.call("run", "x.yaml", "--inline", "{}", code=2))
         self.assertIn("mapping", self.call("run", "--inline", "hello", code=2))
         self.assertIn("inline input", self.call("run", "--inline", "{a: [", code=2))
-        self.assertIn("inline input", self.call("run", "x.yaml", "--session", "a", code=2))
+        self.assertIn("inline input", self.call("run", "x.yaml", "--no-report", code=2))
         self.assertIn("Unknown test", self.call("check", "Nonsense", code=2))
 
     def test_save_and_library(self):
@@ -181,7 +181,7 @@ class InlineTests(unittest.TestCase):
             db = Demo()
             db.data["target"] = [1]
             with tempfile.TemporaryDirectory() as tmp:
-                session.add(folder, suite, run_suite(suite, output=tmp, adapter=db))
+                session.add(folder, run_suite(suite, output=tmp, adapter=db))
         with ThreadPoolExecutor(8) as pool:
             list(pool.map(one, range(40)))
         self.assertEqual(json.loads((folder / "summary.json").read_text(encoding="utf-8"))["statuses"], {"passed": 40})

@@ -104,6 +104,11 @@ class Result:
     sample: list = field(default_factory=list)
     evidence: str = "mismatches.csv"
     ran_at: str = ""
+    location: str = ""  # Real table names, where scope may hold the names used in the file.
+    identity: str = ""  # The same check on the same tables has the same identity in every run.
+    csv_name: str = ""  # Name of this check in the evidence file, when it differs from name.
+    run: str = ""
+    run_folder: str = ""
 
 
 @dataclass
@@ -115,6 +120,7 @@ class Run:
     results: list = field(default_factory=list)
     duration: float = 0
     session: bool = False
+    runs: list = field(default_factory=list)  # The runs of a combined report.
 
     @property
     def exit_code(self):
@@ -176,4 +182,6 @@ class Run:
         data = {"suite": self.name, "started": self.started.isoformat(), "duration_seconds": self.duration,
                 "exit_code": self.exit_code, "mismatches": total, "statuses": dict(statuses),
                 "sample_limit": self.sample_limit, "results": [asdict(r) for r in self.results]}
+        if self.runs:
+            data["runs"] = self.runs
         replace_file(self.directory / "summary.json", json.dumps(data, indent=2, default=serialize))

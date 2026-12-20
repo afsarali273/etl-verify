@@ -26,9 +26,9 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
 .filter{border:0;background:none;padding:2px 5px;margin:-2px -5px;border-radius:2px}button.filter:hover{background:#e6ecee}button.filter[aria-pressed=true]{background:#d6e3e7}.worst{max-width:620px;margin-top:12px}.worst h3{font-size:13px;font-weight:600;margin-bottom:3px}.worst .line{grid-template-columns:minmax(0,1fr) 80px 40%;min-height:23px}.more{align-items:center;gap:8px;margin-top:8px;color:var(--muted)}.more button{height:28px;border:1px solid #aab5b9;border-radius:2px;background:#fff;color:var(--ink);padding:0 10px}
 .scroll{overflow:auto;max-height:620px;margin-top:9px;border:1px solid #bcc6c9;background:#fff}table{border-collapse:collapse;width:100%;min-width:820px}th,td{text-align:left;vertical-align:top;padding:6px 10px;border:solid var(--line);border-width:0 1px 1px 0}tr>:last-child{border-right:0}tbody tr:last-child td{border-bottom:0}th{background:var(--head);font-weight:600;white-space:nowrap;position:sticky;top:0}td{max-width:38ch;overflow-wrap:break-word}th.expected{background:#dcece2}th.actual{background:#f6dfdc}td.expected{background:#f5faf7}td.actual{background:#fdf6f5}
 .v{font-family:var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}td.actual .v{color:#8c1d17;font-weight:600}.space{background:#f2c14e;outline:1px solid #c08a12}.absent{font-style:italic;color:var(--muted)}.pairs{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 10px}.pairs dt{color:var(--muted)}
-.config{margin-top:12px}.config summary{width:fit-content;color:var(--link)}.config pre{margin:6px 0 0;padding:10px 12px;background:#f6f8f8;border:1px solid var(--line);font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.empty{padding:18px 14px;color:var(--muted)}footer{padding-block:14px 30px;color:var(--muted);overflow-wrap:anywhere}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.js-only{display:none}.enhanced .js-only{display:flex}.enhanced .tools{display:block}
+.config{margin-top:12px}.config summary{width:fit-content;color:var(--link)}.config pre{margin:6px 0 0;padding:10px 12px;background:#f6f8f8;border:1px solid var(--line);font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.runs{background:#fff;border:1px solid var(--line);margin-block:-1px 18px;padding:13px 16px 11px}.runs h2{margin-bottom:7px}.runs .line{grid-template-columns:16px minmax(0,1.2fr) 150px 90px 110px minmax(0,1fr)}.runs .line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.runs .num,.runs .folder{color:var(--muted)}.empty{padding:18px 14px;color:var(--muted)}footer{padding-block:14px 30px;color:var(--muted);overflow-wrap:anywhere}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.js-only{display:none}.enhanced .js-only{display:flex}.enhanced .tools{display:block}
 @media(max-width:1000px){.columns,.check>summary{grid-template-columns:14px 96px minmax(0,1fr) 70px}.columns>:nth-child(4),.columns>:nth-child(6),.check>summary>:nth-child(4),.check>summary>:nth-child(6){display:none}.detail{padding-left:16px}}
-@media(max-width:760px){.wrap{padding-inline:14px}.overview{grid-template-columns:minmax(0,1fr)}.overview section+section{border-left:0;border-top:1px solid var(--line)}.top span{display:none}.facts{gap:4px 20px}.tools output{margin-left:0}.tools h2{width:100%}.tools input{flex:1 1 140px;width:auto}.tools .wide{display:none}.columns,.check>summary{gap:9px;padding-inline:10px;grid-template-columns:10px 82px minmax(0,1fr) 58px}}
+@media(max-width:760px){.wrap{padding-inline:14px}.overview{grid-template-columns:minmax(0,1fr)}.overview section+section{border-left:0;border-top:1px solid var(--line)}.top span{display:none}.facts{gap:4px 20px}.tools output{margin-left:0}.tools h2{width:100%}.tools input{flex:1 1 140px;width:auto}.tools .wide,.runs .folder,.runs .checks{display:none}.runs .line{grid-template-columns:16px minmax(0,1fr) auto;row-gap:0;padding-block:3px}.runs .line .num{grid-column:2/4;text-align:left}.columns,.check>summary{gap:9px;padding-inline:10px;grid-template-columns:10px 82px minmax(0,1fr) 58px}}
 @media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tools,.top nav{display:none!important}.check>summary,tr{break-inside:avoid}.wrap{padding-inline:0}}
 </style>
 </head>
@@ -46,7 +46,7 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
 <div class="title"><div class="wrap">
 <h1>Customer load review · Demo</h1>
 <p class="verdict failed"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span><span><strong>Review required</strong>: 11 of 21 checks found problems</span></p>
-<dl class="facts"><div><dt>Started</dt><dd><time datetime="2026-12-19T18:17:43.637816+00:00">19 Dec 2026, 18:17:43 UTC</time></dd></div><div><dt>Duration</dt><dd>0.02 s</dd></div><div><dt>Run</dt><dd>20261219T181743Z-5db5ace76b</dd></div></dl>
+<dl class="facts"><div><dt>Started</dt><dd><time datetime="2026-12-19T18:30:23.976799+00:00">19 Dec 2026, 18:30:23 UTC</time></dd></div><div><dt>Duration</dt><dd>0.05 s</dd></div><div><dt>Run</dt><dd>20261219T183023Z-0d6a51b04b</dd></div></dl>
 </div></div>
 </header>
 <main>
@@ -56,8 +56,9 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
 <section aria-labelledby="by-type"><h2 id="by-type">Findings: 16</h2>
 <button type="button" class="line missing" data-tone="missing" aria-pressed="false"><i class="swatch" aria-hidden="true"></i><span class="name">Missing or empty</span><b>3</b><span class="gauge"><i style="width:18.75%"></i></span></button><button type="button" class="line extra" data-tone="extra" aria-pressed="false"><i class="swatch" aria-hidden="true"></i><span class="name">Extra</span><b>2</b><span class="gauge"><i style="width:12.5%"></i></span></button><button type="button" class="line repeated" data-tone="repeated" aria-pressed="false"><i class="swatch" aria-hidden="true"></i><span class="name">Duplicate or history</span><b>1</b><span class="gauge"><i style="width:6.25%"></i></span></button><button type="button" class="line wrong" data-tone="wrong" aria-pressed="false"><i class="swatch" aria-hidden="true"></i><span class="name">Different or invalid</span><b>10</b><span class="gauge"><i style="width:62.5%"></i></span></button></section>
 <section aria-labelledby="by-check"><h2 id="by-check">Most findings</h2>
-<a class="line rank failed" href="#result-6" title="Customer detail, incoming → dimension"><span class="name">Customer detail</span><b>4</b><span class="gauge"><i style="width:100.0%"></i></span></a><a class="line rank failed" href="#result-16" title="Current segment, incoming → dimension"><span class="name">Current segment</span><b>3</b><span class="gauge"><i style="width:75.0%"></i></span></a><a class="line rank failed" href="#result-4" title="Target contract, dimension"><span class="name">Target contract</span><b>1</b><span class="gauge"><i style="width:25.0%"></i></span></a><a class="line rank failed" href="#result-5" title="Schema parity, incoming → dimension"><span class="name">Schema parity</span><b>1</b><span class="gauge"><i style="width:25.0%"></i></span></a><a class="line rank failed" href="#result-9" title="Segment domain, dimension"><span class="name">Segment domain</span><b>1</b><span class="gauge"><i style="width:25.0%"></i></span></a></section>
-</div></div>
+<a class="line rank failed" href="#result-6" title="Customer detail, stage.Customer → dbo.DimCustomer · Warehouse"><span class="name">Customer detail</span><b>4</b><span class="gauge"><i style="width:100.0%"></i></span></a><a class="line rank failed" href="#result-16" title="Current segment, stage.Customer → dbo.DimCustomer · Warehouse"><span class="name">Current segment</span><b>3</b><span class="gauge"><i style="width:75.0%"></i></span></a><a class="line rank failed" href="#result-4" title="Target contract, dbo.DimCustomer · Warehouse"><span class="name">Target contract</span><b>1</b><span class="gauge"><i style="width:25.0%"></i></span></a><a class="line rank failed" href="#result-5" title="Schema parity, stage.Customer → dbo.DimCustomer · Warehouse"><span class="name">Schema parity</span><b>1</b><span class="gauge"><i style="width:25.0%"></i></span></a><a class="line rank failed" href="#result-9" title="Segment domain, dbo.DimCustomer · Warehouse"><span class="name">Segment domain</span><b>1</b><span class="gauge"><i style="width:25.0%"></i></span></a></section>
+</div>
+</div>
 <div class="tools js-only"><div class="wrap js-only"><h2>Results</h2>
 <label class="sr" for="search">Search checks by name, type or table</label><input id="search" type="search" placeholder="Search check or table">
 <label class="sr" for="filter">Result status</label><select id="filter"><option value="">All statuses</option><option value="failed">Failed</option><option value="passed">Passed</option></select>
@@ -65,8 +66,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
 <div class="wrap"><div class="results">
 <div class="columns" aria-hidden="true"><span></span><span>Status</span><span>Check</span><span>Tables</span><span class="num">Findings</span><span class="num">Time</span></div>
 <p id="empty" class="empty" hidden>No checks match these filters.</p>
-<details id="result-6" class="check failed" data-status="failed" data-tones="wrong missing extra" data-search="customer_detail Customer detail row_compare row compare incoming → dimension" open>
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Customer detail</strong><span class="kind">row compare</span></span><span>incoming → dimension</span><span class="num"><b>4</b><span class="sr"> findings</span></span><span class="num zero">0.011 s</span></summary>
+<details id="result-6" class="check failed" data-status="failed" data-tones="wrong missing extra" data-search="customer_detail Customer detail row_compare row compare incoming → dimension stage.Customer → dbo.DimCustomer · Warehouse " data-run="" open>
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Customer detail</strong><span class="kind">row compare</span></span><span>stage.Customer → dbo.DimCustomer · Warehouse</span><span class="num"><b>4</b><span class="sr"> findings</span></span><span class="num zero">0.040 s</span></summary>
 <div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Changed cells <b>2</b></span><span>Changed rows <b>2</b></span><span>Matching rows <b>1</b></span><span>Source-only rows <b>1</b></span><span>Target-only rows <b>1</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed value" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed value: 2</button><button type="button" class="tag filter missing" data-issue="Missing target row" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Missing target row: 1</button><button type="button" class="tag filter extra" data-issue="Target-only row" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Target-only row: 1</button></div>
@@ -90,8 +91,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
     &#34;balance&#34;
   ]
 }</pre></details></div></details>
-<details id="result-16" class="check failed" data-status="failed" data-tones="wrong missing extra" data-search="current_segment Current segment scd1 scd1 incoming → dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Current segment</strong><span class="kind">scd1</span></span><span>incoming → dimension</span><span class="num"><b>3</b><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
+<details id="result-16" class="check failed" data-status="failed" data-tones="wrong missing extra" data-search="current_segment Current segment scd1 scd1 incoming → dimension stage.Customer → dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Current segment</strong><span class="kind">scd1</span></span><span>stage.Customer → dbo.DimCustomer · Warehouse</span><span class="num"><b>3</b><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
 <div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Matching rows <b>2</b></span><span>Changed cells <b>1</b></span><span>Changed rows <b>1</b></span><span>Source-only rows <b>1</b></span><span>Target-only rows <b>1</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed value" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed value: 1</button><button type="button" class="tag filter missing" data-issue="Missing target row" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Missing target row: 1</button><button type="button" class="tag filter extra" data-issue="Target-only row" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Target-only row: 1</button></div>
@@ -113,8 +114,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
     &#34;segment&#34;
   ]
 }</pre></details></div></details>
-<details id="result-4" class="check failed" data-status="failed" data-tones="wrong" data-search="target_contract Target contract schema_validate schema validate dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Target contract</strong><span class="kind">schema validate</span></span><span>dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-4" class="check failed" data-status="failed" data-tones="wrong" data-search="target_contract Target contract schema_validate schema validate dimension dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Target contract</strong><span class="kind">schema validate</span></span><span>dbo.DimCustomer · Warehouse</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Actual columns <b>5</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed metadata" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed metadata: 1</button></div>
@@ -138,8 +139,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   },
   &#34;allow_extra&#34;: true
 }</pre></details></div></details>
-<details id="result-5" class="check failed" data-status="failed" data-tones="wrong" data-search="schema_parity Schema parity schema_compare schema compare incoming → dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Schema parity</strong><span class="kind">schema compare</span></span><span>incoming → dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-5" class="check failed" data-status="failed" data-tones="wrong" data-search="schema_parity Schema parity schema_compare schema compare incoming → dimension stage.Customer → dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Schema parity</strong><span class="kind">schema compare</span></span><span>stage.Customer → dbo.DimCustomer · Warehouse</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Actual columns <b>5</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed metadata" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed metadata: 1</button></div>
@@ -160,8 +161,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
     &#34;nullable&#34;
   ]
 }</pre></details></div></details>
-<details id="result-9" class="check failed" data-status="failed" data-tones="wrong" data-search="segment_domain Segment domain allowed_values allowed values dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Segment domain</strong><span class="kind">allowed values</span></span><span>dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-9" class="check failed" data-status="failed" data-tones="wrong" data-search="segment_domain Segment domain allowed_values allowed values dimension dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Segment domain</strong><span class="kind">allowed values</span></span><span>dbo.DimCustomer · Warehouse</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Outside allowed values" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Outside allowed values: 1</button></div>
@@ -179,8 +180,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
     &#34;Business&#34;
   ]
 }</pre></details></div></details>
-<details id="result-10" class="check failed" data-status="failed" data-tones="wrong" data-search="nonnegative nonnegative range range dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>nonnegative</strong><span class="kind">range</span></span><span>dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-10" class="check failed" data-status="failed" data-tones="wrong" data-search="nonnegative nonnegative range range dimension dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>nonnegative</strong><span class="kind">range</span></span><span>dbo.DimCustomer · Warehouse</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Outside range" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Outside range: 1</button></div>
@@ -195,8 +196,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;column&#34;: &#34;balance&#34;,
   &#34;minimum&#34;: 0
 }</pre></details></div></details>
-<details id="result-13" class="check failed" data-status="failed" data-tones="missing" data-search="customer_reference Customer reference reference reference incoming → dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Customer reference</strong><span class="kind">reference</span></span><span>incoming → dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.002 s</span></summary>
+<details id="result-13" class="check failed" data-status="failed" data-tones="missing" data-search="customer_reference Customer reference reference reference incoming → dimension stage.Customer → dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Customer reference</strong><span class="kind">reference</span></span><span>stage.Customer → dbo.DimCustomer · Warehouse</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
 <div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Missing reference keys <b>1</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter missing" data-issue="Missing referenced key" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Missing referenced key: 1</button></div>
@@ -213,8 +214,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
     &#34;customer_id&#34;
   ]
 }</pre></details></div></details>
-<details id="result-14" class="check failed" data-status="failed" data-tones="wrong" data-search="balance_control Balance control sum_compare sum compare incoming → dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Balance control</strong><span class="kind">sum compare</span></span><span>incoming → dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-14" class="check failed" data-status="failed" data-tones="wrong" data-search="balance_control Balance control sum_compare sum compare incoming → dimension stage.Customer → dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Balance control</strong><span class="kind">sum compare</span></span><span>stage.Customer → dbo.DimCustomer · Warehouse</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span><span>Source sum <b>128.54</b></span><span>Target sum <b>141.50</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Control total differs" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Control total differs: 1</button></div>
@@ -230,8 +231,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;column&#34;: &#34;balance&#34;,
   &#34;tolerance&#34;: 0.01
 }</pre></details></div></details>
-<details id="result-15" class="check failed" data-status="failed" data-tones="wrong" data-search="original_region Original region scd0 scd0 original → dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Original region</strong><span class="kind">scd0</span></span><span>original → dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
+<details id="result-15" class="check failed" data-status="failed" data-tones="wrong" data-search="original_region Original region scd0 scd0 original → dimension audit.CustomerBaseline → dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Original region</strong><span class="kind">scd0</span></span><span>audit.CustomerBaseline → dbo.DimCustomer · Warehouse</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.003 s</span></summary>
 <div class="detail"><div class="metrics"><span>Source rows <b>2</b></span><span>Target rows <b>4</b></span><span>Changed cells <b>1</b></span><span>Changed rows <b>1</b></span><span>Matching rows <b>1</b></span><span>Target-only rows <b>2</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Changed value" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Changed value: 1</button></div>
@@ -251,8 +252,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
     &#34;region&#34;
   ]
 }</pre></details></div></details>
-<details id="result-17" class="check failed" data-status="failed" data-tones="repeated" data-search="effective_history Effective history scd2 scd2 history" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Effective history</strong><span class="kind">scd2</span></span><span>history</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
+<details id="result-17" class="check failed" data-status="failed" data-tones="repeated" data-search="effective_history Effective history scd2 scd2 history dbo.DimCustomerHistory · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Effective history</strong><span class="kind">scd2</span></span><span>dbo.DimCustomerHistory · Warehouse</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
 <div class="detail"><div class="metrics"><span>Versions <b>2</b></span></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter repeated" data-issue="Overlapping versions" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Overlapping versions: 1</button></div>
@@ -272,8 +273,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;current&#34;: &#34;is_current&#34;,
   &#34;contiguous&#34;: true
 }</pre></details></div></details>
-<details id="result-18" class="check failed" data-status="failed" data-tones="wrong" data-search="trusted_constraints Trusted constraints constraint_health constraint health dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Trusted constraints</strong><span class="kind">constraint health</span></span><span>dimension</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-18" class="check failed" data-status="failed" data-tones="wrong" data-search="trusted_constraints Trusted constraints constraint_health constraint health dimension dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark failed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8"/></svg></span>Failed</span><span><strong>Trusted constraints</strong><span class="kind">constraint health</span></span><span>dbo.DimCustomer · Warehouse</span><span class="num"><b>1</b><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"></div>
 
 <div class="issues" aria-label="Finding types"><button type="button" class="tag filter wrong" data-issue="Unhealthy database object" aria-pressed="false"><i class="swatch" aria-hidden="true"></i>Unhealthy database object: 1</button></div>
@@ -286,8 +287,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;table&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;constraint_health&#34;
 }</pre></details></div></details>
-<details id="result-1" class="check passed" data-status="passed" data-tones="" data-search="connectivity connectivity connection connection warehouse" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>connectivity</strong><span class="kind">connection</span></span><span>warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-1" class="check passed" data-status="passed" data-tones="" data-search="connectivity connectivity connection connection warehouse Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>connectivity</strong><span class="kind">connection</span></span><span>Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Database <b>Warehouse (demo)</b></span></div>
 
 
@@ -298,8 +299,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;kind&#34;: &#34;connection&#34;,
   &#34;connection&#34;: &#34;warehouse&#34;
 }</pre></details></div></details>
-<details id="result-2" class="check passed" data-status="passed" data-tones="" data-search="incoming_volume Incoming volume row_count row count incoming" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Incoming volume</strong><span class="kind">row count</span></span><span>incoming</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-2" class="check passed" data-status="passed" data-tones="" data-search="incoming_volume Incoming volume row_count row count incoming stage.Customer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Incoming volume</strong><span class="kind">row count</span></span><span>stage.Customer · Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
 
 
@@ -310,8 +311,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;table&#34;: &#34;incoming&#34;,
   &#34;kind&#34;: &#34;row_count&#34;
 }</pre></details></div></details>
-<details id="result-3" class="check passed" data-status="passed" data-tones="" data-search="load_balance Load balance count_compare count compare incoming → dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Load balance</strong><span class="kind">count compare</span></span><span>incoming → dimension</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-3" class="check passed" data-status="passed" data-tones="" data-search="load_balance Load balance count_compare count compare incoming → dimension stage.Customer → dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Load balance</strong><span class="kind">count compare</span></span><span>stage.Customer → dbo.DimCustomer · Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Source rows <b>4</b></span><span>Target rows <b>4</b></span></div>
 
 
@@ -323,8 +324,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;target&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;count_compare&#34;
 }</pre></details></div></details>
-<details id="result-7" class="check passed" data-status="passed" data-tones="" data-search="populated populated not_null not null incoming" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>populated</strong><span class="kind">not null</span></span><span>incoming</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-7" class="check passed" data-status="passed" data-tones="" data-search="populated populated not_null not null incoming stage.Customer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>populated</strong><span class="kind">not null</span></span><span>stage.Customer · Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
 
 
@@ -339,8 +340,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
     &#34;segment&#34;
   ]
 }</pre></details></div></details>
-<details id="result-8" class="check passed" data-status="passed" data-tones="" data-search="unique_customer Unique customer unique unique dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Unique customer</strong><span class="kind">unique</span></span><span>dimension</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
+<details id="result-8" class="check passed" data-status="passed" data-tones="" data-search="unique_customer Unique customer unique unique dimension dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Unique customer</strong><span class="kind">unique</span></span><span>dbo.DimCustomer · Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.001 s</span></summary>
 <div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
 
 
@@ -354,8 +355,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
     &#34;customer_id&#34;
   ]
 }</pre></details></div></details>
-<details id="result-11" class="check passed" data-status="passed" data-tones="" data-search="region_format Region format pattern pattern incoming" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Region format</strong><span class="kind">pattern</span></span><span>incoming</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-11" class="check passed" data-status="passed" data-tones="" data-search="region_format Region format pattern pattern incoming stage.Customer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Region format</strong><span class="kind">pattern</span></span><span>stage.Customer · Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Rows <b>4</b></span></div>
 
 
@@ -368,9 +369,9 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;column&#34;: &#34;region&#34;,
   &#34;regex&#34;: &#34;^[A-Z]{2}$&#34;
 }</pre></details></div></details>
-<details id="result-12" class="check passed" data-status="passed" data-tones="" data-search="recent_delivery Recent delivery freshness freshness incoming" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Recent delivery</strong><span class="kind">freshness</span></span><span>incoming</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
-<div class="detail"><div class="metrics"><span>Rows <b>4</b></span><span>Newest value <b>2026-12-19T17:17:43.634678+00:00</b></span></div>
+<details id="result-12" class="check passed" data-status="passed" data-tones="" data-search="recent_delivery Recent delivery freshness freshness incoming stage.Customer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Recent delivery</strong><span class="kind">freshness</span></span><span>stage.Customer · Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<div class="detail"><div class="metrics"><span>Rows <b>4</b></span><span>Newest value <b>2026-12-19T17:30:23.963550+00:00</b></span></div>
 
 
 
@@ -382,8 +383,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;column&#34;: &#34;loaded_at&#34;,
   &#34;max_age_hours&#34;: 24
 }</pre></details></div></details>
-<details id="result-19" class="check passed" data-status="passed" data-tones="" data-search="active_indexes Active indexes index_health index health dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Active indexes</strong><span class="kind">index health</span></span><span>dimension</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-19" class="check passed" data-status="passed" data-tones="" data-search="active_indexes Active indexes index_health index health dimension dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Active indexes</strong><span class="kind">index health</span></span><span>dbo.DimCustomer · Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"></div>
 
 
@@ -394,8 +395,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;table&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;index_health&#34;
 }</pre></details></div></details>
-<details id="result-20" class="check passed" data-status="passed" data-tones="" data-search="object_parity Object parity catalog_compare catalog compare incoming → dimension" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Object parity</strong><span class="kind">catalog compare</span></span><span>incoming → dimension</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-20" class="check passed" data-status="passed" data-tones="" data-search="object_parity Object parity catalog_compare catalog compare incoming → dimension stage.Customer → dbo.DimCustomer · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Object parity</strong><span class="kind">catalog compare</span></span><span>stage.Customer → dbo.DimCustomer · Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Catalog entries <b>1</b></span></div>
 
 
@@ -407,8 +408,8 @@ h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}a{color:var(--link)}button,input,select{f
   &#34;target&#34;: &#34;dimension&#34;,
   &#34;kind&#34;: &#34;catalog_compare&#34;
 }</pre></details></div></details>
-<details id="result-21" class="check passed" data-status="passed" data-tones="" data-search="business_exceptions Business exceptions no_rows no rows exceptions" >
-<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Business exceptions</strong><span class="kind">no rows</span></span><span>exceptions</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
+<details id="result-21" class="check passed" data-status="passed" data-tones="" data-search="business_exceptions Business exceptions no_rows no rows exceptions audit.CustomerExceptions · Warehouse " data-run="" >
+<summary><i class="chev" aria-hidden="true"></i><span class="status"><span class="mark passed" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.6 8.5 2.6"/></svg></span>Passed</span><span><strong>Business exceptions</strong><span class="kind">no rows</span></span><span>audit.CustomerExceptions · Warehouse</span><span class="num"><span class="zero">0</span><span class="sr"> findings</span></span><span class="num zero">0.000 s</span></summary>
 <div class="detail"><div class="metrics"><span>Rows <b>0</b></span></div>
 
 
@@ -431,23 +432,25 @@ const search = document.querySelector('#search');
 const statusFilter = document.querySelector('#filter');
 const clearButton = document.querySelector('#clear');
 const results = Array.from(document.querySelectorAll('.check'));
-const lines = Array.from(document.querySelectorAll('button.line'));
-let tone = '';
+const lines = Array.from(document.querySelectorAll('.overview button.line, .runs button.line'));
+let tone = '', runFolder = '';
 function filterResults() {
   const term = search.value.trim().toLowerCase();
   let count = 0;
   for (const row of results) {
     row.hidden = !row.dataset.search.toLowerCase().includes(term)
       || Boolean(statusFilter.value && statusFilter.value !== row.dataset.status)
+      || Boolean(runFolder && row.dataset.run !== runFolder)
       || Boolean(tone && !row.dataset.tones.split(' ').includes(tone));
     if (!row.hidden) count++;
   }
-  for (const line of lines) line.setAttribute('aria-pressed', String(line.dataset.status ? line.dataset.status === statusFilter.value : line.dataset.tone === tone));
+  for (const line of lines) line.setAttribute('aria-pressed', String(
+    line.dataset.status ? line.dataset.status === statusFilter.value : line.dataset.run ? line.dataset.run === runFolder : line.dataset.tone === tone));
   document.querySelector('#visible-count').textContent = count + ' of ' + results.length + ' checks';
   document.querySelector('#empty').hidden = count !== 0;
-  clearButton.hidden = !(search.value || statusFilter.value || tone);
+  clearButton.hidden = !(search.value || statusFilter.value || tone || runFolder);
 }
-function clearFilters() { search.value = ''; statusFilter.value = ''; tone = ''; filterResults(); }
+function clearFilters() { search.value = ''; statusFilter.value = ''; tone = ''; runFolder = ''; filterResults(); }
 function reveal(id) {
   const row = document.getElementById(id);
   if (!row || !row.classList.contains('check')) return;
@@ -486,6 +489,7 @@ document.querySelector('#expand').addEventListener('click', () => openAll(true))
 document.querySelector('#collapse').addEventListener('click', () => openAll(false));
 for (const line of lines) line.addEventListener('click', () => {
   if (line.dataset.status) statusFilter.value = statusFilter.value === line.dataset.status ? '' : line.dataset.status;
+  else if (line.dataset.run) runFolder = runFolder === line.dataset.run ? '' : line.dataset.run;
   else tone = tone === line.dataset.tone ? '' : line.dataset.tone;
   filterResults();
 });

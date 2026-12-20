@@ -26,7 +26,25 @@ def physical_scope(suite, rule):
     return " → ".join(f"{t.schema_name}.{t.name}" for t in tables) + " · " + " → ".join(databases)
 
 
-def add(directory, suite, run):
+def identify(result, suite, rule):
+    """Name the real tables of a result and recognize the same check in another run."""
+    result.location = physical_scope(suite, rule)
+    names = [suite.tables[getattr(rule, role)].connection for role in ("source", "target", "table") if hasattr(rule, role)]
+    servers = [suite.connections[name].server for name in names or [rule.connection]]
+    result.identity = fingerprint(servers, result.location, result.kind, result.definition)
+
+
+def fingerprint(*parts):
+    return hashlib.sha256(as_json(parts).encode()).hexdigest()
+
+
+def rerun_note(result, statuses):
+    if len(statuses) > 1:
+        history = f"Run {len(statuses)} times. Earlier results: {', '.join(statuses[:-1][-5:])}."
+        result.note = "\n".join(filter(None, [result.note, history]))
+
+
+def add(directory, run):
     """Record a finished run, then rebuild the shared report. Returns the combined run."""
     now = datetime.now(timezone.utc)
     token = now.strftime("%Y%m%dT%H%M%S%f") + "-" + uuid4().hex[:8]
@@ -37,11 +55,9 @@ def add(directory, suite, run):
         evidence = f"evidence/{token}.csv"
         shutil.move(str(run.directory / "mismatches.csv"), str(directory / evidence))
     records = []
-    for result, rule in zip(run.results, suite.checks.values()):
-        scope = physical_scope(suite, rule)
-        servers = sorted({c.server for c in suite.connections.values()})
-        identity = hashlib.sha256(as_json([servers, scope, result.kind, result.definition]).encode()).hexdigest()
-        records.append(dict(asdict(result), name=result.title, scope=scope, evidence=evidence, ran_at=now.isoformat(), identity=identity))
+    for result in run.results:
+        records.append(dict(asdict(result), name=result.title, csv_name=result.name, scope=result.location or result.scope,
+                            evidence=evidence, ran_at=now.isoformat()))
     partial = directory / "results" / f".{token}"
     partial.write_text(json.dumps(records, default=serialize), encoding="utf-8")
     partial.rename(directory / "results" / f"{token}.json")
@@ -52,15 +68,14 @@ def combine(directory, files):
     latest = {}
     for file in files:
         for record in json.loads(file.read_text(encoding="utf-8")):
-            identity = record.pop("identity")
+            identity = record["identity"]
             earlier = latest.pop(identity, ([], None))[0]
             latest[identity] = (earlier + [record["status"]], record)
     results = []
     for statuses, record in latest.values():
-        if len(statuses) > 1:
-            history = f"Run {len(statuses)} times. Earlier results: {', '.join(statuses[:-1][-5:])}."
-            record["note"] = "\n".join(filter(None, [record["note"], history]))
-        results.append(Result(**record))
+        result = Result(**record)
+        rerun_note(result, statuses)
+        results.append(result)
     started = min((datetime.fromisoformat(r.ran_at) for r in results), default=datetime.now(timezone.utc))
     run = Run(directory.name.replace("session-", "Validation session ", 1), directory, started, 0, results,
               sum(r.duration for r in results), session=True)

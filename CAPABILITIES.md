@@ -17,7 +17,8 @@ This document describes the features present in the Python project today, how a 
 | Configuration without code | Implemented through custom rule templates, shared include files, environment values, severity, limits and connection settings | Extend the rule library from real QA examples |
 | Report exports | Implemented as HTML, complete mismatch CSV, and JSON summary | Add an Excel workbook if QA needs one |
 | Discovery and drafting | Implemented as `connect`, `access`, `query`, `tables`, `describe`, `profile` and `suggest` | Verify catalog queries and profiling cost on real servers, then refine the name based guesses |
-| Quick checks | Implemented as `check`, `run --inline` and `run -`, with one combined report per session | Tune defaults after real use |
+| Quick checks | Implemented as `check`, `run --inline` and `run -`, with one shared report per session |
+| Final report | Implemented as `combine`, which merges finished runs and sessions into one HTML, CSV and JSON report, and `--session` for file runs | Consider a comparison of two runs | Tune defaults after real use |
 | Agent workflow | Bundled skill takes a coding agent from a plain language request through a connection test, a review card, execution and explanation. It forbids deletions and requires approval of the exact content before any data change | Refine the skill from real QA requests |
 | Guides and templates | Implemented as the usage guide, a sample file per validation and reference examples, all loaded by the tests | Add examples from real QA work |
 | Live integration | Local tests and a synthetic large run are complete. Real SQL Server smoke tests need an endpoint and ODBC driver | Run read-only and writable integration suites on representative SQL Server instances |
@@ -215,7 +216,9 @@ Each validation run creates a unique directory with three files.
 | `mismatches.csv` | Every finding with check name, issue, key, field, expected/source value, and actual/target value. Its size is independent of the HTML sample limit. |
 | `summary.json` | Run status, timings, totals, per check metrics, issue counts, notes, configuration, and the limited HTML samples for automation. |
 
-Quick checks write a session folder instead: one combined `index.html` and `summary.json`, a result file per command under `results`, and a CSV under `evidence` for each command with findings. See the [quick check guide](src/etl_verify/assets/etl-verify/references/quick-checks.md) and the [batch example](examples/quick-checks.cmd).
+Quick checks, and files that run with `--session`, write a session folder instead: one combined `index.html` and `summary.json`, a result file per command under `results`, and a CSV under `evidence` for each command with findings. See the [quick check guide](src/etl_verify/assets/etl-verify/references/quick-checks.md) and the [batch example](examples/quick-checks.cmd).
+
+`etl-verify combine` writes `combined-NAME` with the same three files as a single run. It reads today's runs, the newest (`--last N`), all (`--all`), or the named ones, and never changes them. A check counts as repeated when the server, tables, kind and settings are the same. The newest result is kept unless `--keep-all` is given. Every finding of the kept results is copied to the CSV, with its run and tables. If a source CSV is missing or incomplete, nothing is written.
 
 `report.sample_limit` sets how many findings the page shows **per check**, 200 by default. Zero shows none. Totals, the ranking of columns and the CSV always include every finding. Statuses are passed, warning, failed, error, skipped, or disabled. Exit code 0 means no check failed, 1 means completed with findings, and 2 means an execution, configuration, job, generation, or import error. A check that errors after emitting findings retains that partial evidence.
 

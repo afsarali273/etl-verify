@@ -47,6 +47,8 @@ etl-verify report
 
 `check` runs one validation with the saved connection. `run --inline` runs several, and `run -` reads YAML or JSON from standard input. The inline form above has no inner double quotes, so it works in Command Prompt and PowerShell.
 
+`etl-verify combine` merges finished runs and sessions into one final report, and `run FILE --session NAME` adds a file run to a shared one. See [one final report](../README.md#one-final-report-from-several-runs).
+
 Quick checks share one report for the day at `reports/session-DATE/index.html`, or for a name given with `--session NAME`. Running the same check again replaces its result and notes the earlier ones. Each failed check links to its own full CSV. `etl-verify report` prints totals and the checks that need attention, `--no-report` leaves nothing on disk, and `--save FILE` keeps the checks as a file that `run` can repeat. Every kind of check runs this way. Jobs and packages still need a saved file. See the [quick check guide](../src/etl_verify/assets/etl-verify/references/quick-checks.md). To run the same checks on a long list of tables, adapt the [batch file](../examples/quick-checks.cmd) and its [table list](../examples/quick-tables.txt).
 
 ### Ask in plain language

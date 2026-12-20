@@ -877,7 +877,17 @@ Open `index.html` in a browser. Search, or click a status, a kind of problem or 
 Where reports go:
 
 - **Quick checks** of one day share one report. Add `--session release-5` for a separate one, or `--no-report` for none. `etl-verify report --session release-5` prints the totals.
-- **Files** get a new report folder for every run.
+- **Files** get a new report folder for every run. With `--session release-5`, a file adds its results to that report instead.
+
+**One final report.** When all your runs are done, merge them into one HTML page, one CSV and one JSON file:
+
+```console
+etl-verify combine --name release-5
+```
+
+This takes today's runs, from files and from quick checks. Use `--last 3` for the newest three, `--all` for every run in the reports folder, or name the run folders or sessions. The result is in `reports/combined-release-5`. If a check ran more than once, the newest result counts and a note names the earlier ones. `--keep-all` shows every result. The original reports are not changed.
+
+`combine` looks in `reports` in the current folder. If your check files are in another folder, their reports are beside them, so name that folder, for example `etl-verify combine checks/reports`.
 
 `No rows checked` means that the table or filter returned nothing. Check the filter, or set `allow_empty: true` when that is expected.
 
@@ -888,6 +898,7 @@ Where reports go:
 | Save a check you ran | Add `--save customer.yaml` to `check` or `run --inline` |
 | Take a snapshot of the columns | `etl-verify snapshot dbo.DimCustomer before-columns.json` |
 | Take a snapshot of indexes, keys and triggers | `etl-verify snapshot dbo.DimCustomer before-objects.json --objects` |
+| Merge several runs into one report | `etl-verify combine --name release-5` |
 | Check many tables | Edit [quick-tables.txt](examples/quick-tables.txt), then run [quick-checks.cmd](examples/quick-checks.cmd) |
 | List jobs and SSIS packages | `etl-verify jobs` and `etl-verify packages` |
 | Run a job, then check the load | [agent-job.yaml](templates/agent-job.yaml) with `--start-jobs` |

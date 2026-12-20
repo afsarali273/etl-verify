@@ -116,7 +116,7 @@ etl-verify report --session release-5
 etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id --no-report
 ```
 
-- `--session NAME` starts or continues a named report. Use one for each release, ticket or request.
+- `--session NAME` starts or continues a named report. Use one for each release, ticket or request. It also works with a file: `etl-verify run customer.yaml --session release-5`.
 - Running the same check again replaces its result, and the note lists earlier results. A changed setting counts as a different check.
 - `report` prints the totals and only the checks that need attention.
 - `--no-report` leaves nothing on disk.
@@ -139,3 +139,20 @@ To review a file **before** anything runs, write the YAML first and use `etl-ver
 ## Limits
 
 Output shows counts and finding types, not row values. `--show 5` prints up to five findings per check, which contain real data, so use it only when the user agrees. Jobs and packages need a saved file and `--start-jobs`.
+
+## One final report from several runs
+
+`combine` merges finished file runs and sessions into one HTML page, one CSV and one JSON file in `reports/combined-NAME`. It needs no database and changes no original report.
+
+```console
+etl-verify combine --name release-5
+etl-verify combine --last 3 --name release-5
+etl-verify combine --all --name release-5
+etl-verify combine release-5 checks/reports --name final
+etl-verify combine --name release-5 --keep-all
+```
+
+- Without run names it takes today's runs. Name run folders, sessions or a folder that holds runs to choose them yourself.
+- When a check ran more than once, the newest result counts and a note names the earlier ones. `--keep-all` shows every result.
+- A run that did not finish is left out and named in the output. Tell the user about it.
+- The exit code is that of the combined result: 0, 1 or 2.

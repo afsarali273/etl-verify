@@ -11,6 +11,7 @@ from .mssql import SQLServer
 from .report import Result, Run
 from .reach import require_connections
 from .query import selected
+from .session import fingerprint, identify
 
 
 @dataclass
@@ -90,6 +91,9 @@ def run_suite(suite, *, base_dir=".", output=None, allow_jobs=False, adapter=Non
             if package:
                 definition["parameter_names"] = [name for _, name, _, _ in job.values()]
             result = Result(job.name, job.name, "ssis_package" if package else "sql_agent_job", job.connection, definition=definition)
+            spec = suite.connections[job.connection]
+            result.location = f"{spec.server} · {spec.database}"
+            result.identity = fingerprint(spec.server, result.kind, definition)
             run.results.append(result)
             if blocked:
                 result.status, result.note = "skipped", blocked
@@ -109,6 +113,7 @@ def run_suite(suite, *, base_dir=".", output=None, allow_jobs=False, adapter=Non
             if rule.inputs or rule.kind == "custom_sql":
                 definition["parameters"] = suite.parameters
             result = Result(name, rule.title or name, rule.kind, scope, definition=definition)
+            identify(result, suite, rule)
             run.results.append(result)
             if not rule.enabled:
                 result.status, result.note = "disabled", "Turned off with enabled: false."

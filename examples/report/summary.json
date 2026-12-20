@@ -1,7 +1,7 @@
 {
   "suite": "Customer load review \u00b7 Demo",
-  "started": "2026-12-19T18:17:43.637816+00:00",
-  "duration_seconds": 0.01838062500000004,
+  "started": "2026-12-19T18:30:23.976799+00:00",
+  "duration_seconds": 0.04976250000000004,
   "exit_code": 1,
   "mismatches": 16,
   "statuses": {
@@ -17,7 +17,7 @@
       "scope": "warehouse",
       "status": "passed",
       "count": 0,
-      "duration": 1.6459000000024204e-05,
+      "duration": 1.4084000000025299e-05,
       "note": "",
       "definition": {
         "kind": "connection",
@@ -30,7 +30,12 @@
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "Warehouse",
+      "identity": "5685e139043eee6258853e437f8ec052ba0a2bb42e6000dafef5418c37d78c8c",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "incoming_volume",
@@ -39,7 +44,7 @@
       "scope": "incoming",
       "status": "passed",
       "count": 0,
-      "duration": 1.220899999998526e-05,
+      "duration": 1.1458999999991448e-05,
       "note": "",
       "definition": {
         "table": "incoming",
@@ -52,7 +57,12 @@
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u00b7 Warehouse",
+      "identity": "a66588eb6f411c124bf8e9ef66b8cf32799d98f2203f2d15a95d1c466c80e920",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "load_balance",
@@ -61,7 +71,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "passed",
       "count": 0,
-      "duration": 2.7709000000042394e-05,
+      "duration": 2.4333000000043015e-05,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -76,7 +86,12 @@
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u2192 dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "418983cd673a5216dcb45369da7559114cf8d47ec48ce16dd24768be6cc6955f",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "target_contract",
@@ -85,7 +100,7 @@
       "scope": "dimension",
       "status": "failed",
       "count": 1,
-      "duration": 0.0002617910000000112,
+      "duration": 0.0002182499999999754,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -119,7 +134,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "2c55ff4deff6b08eb836f107f437d9013f8a29fe4ede8e1d23a93f6f9c7e331d",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "schema_parity",
@@ -128,7 +148,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 1,
-      "duration": 7.675000000006982e-05,
+      "duration": 7.749999999995261e-05,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -159,7 +179,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u2192 dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "5b95a3387fbc542f11aef75e21866f5d7af775750a795c7fde2d215c900dceff",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "customer_detail",
@@ -168,7 +193,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 4,
-      "duration": 0.010883417000000062,
+      "duration": 0.03994112499999991,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -247,7 +272,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u2192 dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "31355e299457a15909a2eddcc6cb652b5b6f2b3a8101f10580b58ded26b0b395",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "populated",
@@ -256,7 +286,7 @@
       "scope": "incoming",
       "status": "passed",
       "count": 0,
-      "duration": 9.75410000000343e-05,
+      "duration": 0.0001271250000000057,
       "note": "",
       "definition": {
         "table": "incoming",
@@ -273,7 +303,12 @@
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u00b7 Warehouse",
+      "identity": "96a975d6f1649c86f903dc726a4eb03a0fcb0e1b51004b3a0832c6bbba789d4d",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "unique_customer",
@@ -282,7 +317,7 @@
       "scope": "dimension",
       "status": "passed",
       "count": 0,
-      "duration": 0.001039750000000006,
+      "duration": 0.0011734999999999385,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -298,7 +333,12 @@
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "587a042404608e9363ea75e73dacbc6dd85af3537537d2e100cbc397ef58952b",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "segment_domain",
@@ -307,7 +347,7 @@
       "scope": "dimension",
       "status": "failed",
       "count": 1,
-      "duration": 5.11249999999297e-05,
+      "duration": 6.554199999997401e-05,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -340,7 +380,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "eba928d09d72f5d30ecc4ef35ac70f10179e8dc25a0a12b30608a88c4447ae69",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "nonnegative",
@@ -349,7 +394,7 @@
       "scope": "dimension",
       "status": "failed",
       "count": 1,
-      "duration": 3.712499999997121e-05,
+      "duration": 4.0332999999947994e-05,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -379,7 +424,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "cc25eaa5da60da728921f2b0b29b9220c25c7bcdc9de971e0c660f586e05224d",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "region_format",
@@ -388,7 +438,7 @@
       "scope": "incoming",
       "status": "passed",
       "count": 0,
-      "duration": 1.1749999999977057e-05,
+      "duration": 1.3833000000018636e-05,
       "note": "",
       "definition": {
         "table": "incoming",
@@ -403,7 +453,12 @@
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u00b7 Warehouse",
+      "identity": "b5813a24988652dd06f3abda32978bac0829e4cff664bf2bae3c4dfe9065a667",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "recent_delivery",
@@ -412,7 +467,7 @@
       "scope": "incoming",
       "status": "passed",
       "count": 0,
-      "duration": 0.0002255840000000564,
+      "duration": 0.0002598749999999095,
       "note": "",
       "definition": {
         "table": "incoming",
@@ -422,13 +477,18 @@
       },
       "metrics": {
         "Rows": 4,
-        "Newest value": "2026-12-19T17:17:43.634678+00:00"
+        "Newest value": "2026-12-19T17:30:23.963550+00:00"
       },
       "issues": {},
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u00b7 Warehouse",
+      "identity": "334fba53da6ac341bb6cf80e2bfd4393afd4774bc6b0d38ac4c5c28f962b6993",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "customer_reference",
@@ -437,7 +497,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 1,
-      "duration": 0.0015061250000000248,
+      "duration": 0.0011245000000000838,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -470,7 +530,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u2192 dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "c181b7162a5f18d61dde21ac3f0e92b8712a4a6d8382259ba6590135569c15ef",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "balance_control",
@@ -479,7 +544,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 1,
-      "duration": 8.500000000000174e-05,
+      "duration": 6.612500000002797e-05,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -508,7 +573,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u2192 dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "cd02aa83c79834daa81ad5896e41fe783a90df4f80cea980e4ae459a498d7892",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "original_region",
@@ -517,7 +587,7 @@
       "scope": "original \u2192 dimension",
       "status": "failed",
       "count": 1,
-      "duration": 0.0011896660000000336,
+      "duration": 0.003248209000000002,
       "note": "",
       "definition": {
         "source": "original",
@@ -556,7 +626,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "audit.CustomerBaseline \u2192 dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "40bc77b122383dc85b6f7ffa80e53bc6ab9eeb2bbfdc81cd322b28764412e128",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "current_segment",
@@ -565,7 +640,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "failed",
       "count": 3,
-      "duration": 0.0010170000000000456,
+      "duration": 0.0009801249999999984,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -631,7 +706,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u2192 dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "af306e5f87a6cb562a55dffdc0aaa34d37a2daf042141a8d091a76e006dbd8a5",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "effective_history",
@@ -640,7 +720,7 @@
       "scope": "history",
       "status": "failed",
       "count": 1,
-      "duration": 0.0009772500000000406,
+      "duration": 0.0008381250000000229,
       "note": "",
       "definition": {
         "table": "history",
@@ -673,7 +753,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "dbo.DimCustomerHistory \u00b7 Warehouse",
+      "identity": "9b55a021c969bf2c8eb35db5e879dfbc78e365378115a932fbb0716257ea51b0",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "trusted_constraints",
@@ -682,7 +767,7 @@
       "scope": "dimension",
       "status": "failed",
       "count": 1,
-      "duration": 3.220900000000526e-05,
+      "duration": 2.9374999999998153e-05,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -707,7 +792,12 @@
         }
       ],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "f21960662450f8b0335aba00e535fdf2e4a13ff9c2d1dfc3cc22ab91a2e60ee0",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "active_indexes",
@@ -716,7 +806,7 @@
       "scope": "dimension",
       "status": "passed",
       "count": 0,
-      "duration": 3.4160000000893476e-06,
+      "duration": 3.4159999999783253e-06,
       "note": "",
       "definition": {
         "table": "dimension",
@@ -727,7 +817,12 @@
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "8e2cd81017735dff6fca056b8bd22fc0b37ac3011b4831c6fec73a6b7f9de8ad",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "object_parity",
@@ -736,7 +831,7 @@
       "scope": "incoming \u2192 dimension",
       "status": "passed",
       "count": 0,
-      "duration": 6.084000000017298e-06,
+      "duration": 6.000000000061512e-06,
       "note": "",
       "definition": {
         "source": "incoming",
@@ -750,7 +845,12 @@
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "stage.Customer \u2192 dbo.DimCustomer \u00b7 Warehouse",
+      "identity": "73bd827ee958957bded5785fd3987de11c476ed757c955f1cc7b489e08f681e2",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     },
     {
       "name": "business_exceptions",
@@ -759,7 +859,7 @@
       "scope": "exceptions",
       "status": "passed",
       "count": 0,
-      "duration": 6.958400000001141e-05,
+      "duration": 7.820899999999575e-05,
       "note": "",
       "definition": {
         "table": "exceptions",
@@ -776,7 +876,12 @@
       "columns": {},
       "sample": [],
       "evidence": "mismatches.csv",
-      "ran_at": ""
+      "ran_at": "",
+      "location": "audit.CustomerExceptions \u00b7 Warehouse",
+      "identity": "713449c62dc21808d8cae0798812b8a0173a06aee16786a5a10c0076e062cc4b",
+      "csv_name": "",
+      "run": "",
+      "run_folder": ""
     }
   ]
 }

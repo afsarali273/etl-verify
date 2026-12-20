@@ -59,6 +59,8 @@ etl-verify report --session release-5
 | `Baseline` file not found | Take it with `etl-verify snapshot` before the change |
 | `Give a file` | Use a file name, `--inline TEXT`, or `-` for piped input, and only one of them |
 | `Jobs and packages run only from a saved file` | Save the checklist and run it with `--start-jobs` |
+| `No finished runs found` | `combine` takes today's runs. Add `--all` for earlier days, or name the run folders |
+| `holds ... of the ... findings` | A CSV of that run was changed or deleted. Run those checks again before combining |
 | `No checks recorded` | Check the `--session` name. Without one, the report is today's |
 | Query timeout | Narrow the filter or columns, or raise `query_timeout` on the connection |
 

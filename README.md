@@ -762,7 +762,11 @@ reports/
 │   ├── summary.json
 │   ├── evidence/                all findings, one CSV for each command
 │   └── results/
-└── 20261220T091500Z-.../        each run of a file gets its own
+├── 20261220T091500Z-.../        each run of a file gets its own
+│   ├── index.html
+│   ├── mismatches.csv
+│   └── summary.json
+└── combined-release-5/          final report made from several runs
     ├── index.html
     ├── mismatches.csv
     └── summary.json
@@ -774,7 +778,37 @@ reports/
 | 1 | At least one check found a problem in the data |
 | 2 | A connection, setting or check had an error |
 
-Give separate work its own report with `--session release-5`. `etl-verify report --session release-5` prints its totals.
+### One final report from several runs
+
+Run your checks as often as you need, then merge the results into one HTML page, one CSV and one JSON file:
+
+```console
+etl-verify run customers.yaml
+etl-verify run orders.yaml
+etl-verify check "Check indexes" --target dbo.FactOrder
+etl-verify combine --name release-5
+```
+
+| To combine | Command |
+| --- | --- |
+| Today's runs | `etl-verify combine` |
+| The 3 newest runs | `etl-verify combine --last 3` |
+| Every run in the reports folder | `etl-verify combine --all` |
+| Only the runs you name | `etl-verify combine RUN-FOLDER SESSION-NAME` |
+
+<p align="center">
+  <img src="docs/images/combined-report.png" alt="A final report made from four runs, with totals, the list of runs and the results" width="100%">
+</p>
+
+The final report lists its runs, and a click on one shows only its checks. If a check ran more than once, the newest result counts and a note names the earlier ones. Add `--keep-all` to show every result. The original reports stay as they are.
+
+**Or collect results as you go.** Give every command the same session name, and they share one report from the start:
+
+```console
+etl-verify run customers.yaml --session release-5
+etl-verify run orders.yaml --session release-5
+etl-verify report --session release-5
+```
 
 > [!IMPORTANT]
 > Reports contain real values from your tables. Store and share the folder accordingly. Git ignores it here.
@@ -856,7 +890,7 @@ flowchart TB
     end
     subgraph output ["Report"]
         P["report.py<br/>HTML, CSV, JSON"]
-        N["session.py<br/>combined report"]
+        N["session.py, combine.py<br/>shared and final reports"]
     end
     C --> QA
     Q --> QA
@@ -899,7 +933,8 @@ etl-verify/
 │   ├── discover.py       tables, describe, profile, access, suggest
 │   ├── dataset.py        test data
 │   ├── report.py         HTML, CSV and JSON output
-│   ├── session.py        combines quick checks in one report
+│   ├── session.py        collects results in one report as they run
+│   ├── combine.py        merges finished runs into a final report
 │   ├── demo.py           sample data for the demo
 │   └── assets/
 │       ├── report.html   report design
@@ -974,7 +1009,8 @@ print(run.exit_code, run.directory / "index.html")
 | **Check** | |
 | `check "NAME"` | Runs one validation |
 | `run FILE` or `run --inline TEXT` | Runs a file or inline checks |
-| `report` | Prints the totals of a combined report |
+| `report` | Prints the totals of a session report |
+| `combine [RUN ...]` | Merges several runs into one final report |
 | `ping FILE` | Tests every connection in a file |
 | **Write files** | |
 | `suggest SOURCE TARGET FILE` | Drafts checks for two tables |
