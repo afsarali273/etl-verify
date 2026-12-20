@@ -1,6 +1,6 @@
 # schema_validate: does a table match its contract or an earlier snapshot
 
-Checklist name: `Validate schema`. Give either `expected` or `baseline`, not both. Metadata fields are listed in [schema_compare](schema-compare.md).
+Checklist name: `Schema matches baseline`. Give either `expected` or `baseline`, not both. Metadata fields are listed in [schema_compare](schema-compare.md).
 
 ## Where the expected columns come from
 
@@ -15,32 +15,32 @@ Baseline paths are relative to the folder where the command runs.
 Chosen columns have the right type:
 
 ```console
-etl-verify check "Validate schema" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int --set expected.customer_id.nullable=false
+etl-verify check "Schema matches baseline" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int --set expected.customer_id.nullable=false
 ```
 
 Decimal size:
 
 ```console
-etl-verify check "Validate schema" --target dbo.FactOrder --set allow_extra=true --set expected.amount.type=decimal --set expected.amount.precision=18 --set expected.amount.scale=2
+etl-verify check "Schema matches baseline" --target dbo.FactOrder --set allow_extra=true --set expected.amount.type=decimal --set expected.amount.precision=18 --set expected.amount.scale=2
 ```
 
 Nothing changed since a snapshot:
 
 ```console
-etl-verify check "Validate schema" --target dbo.DimCustomer --set baseline=before-columns.json
+etl-verify check "Schema matches baseline" --target dbo.DimCustomer --set baseline=before-columns.json
 ```
 
 New columns are fine, changes are not:
 
 ```console
-etl-verify check "Validate schema" --target dbo.DimCustomer --set baseline=before-columns.json --set allow_extra=true
+etl-verify check "Schema matches baseline" --target dbo.DimCustomer --set baseline=before-columns.json --set allow_extra=true
 ```
 
 ## Important columns have the right type
 
 ```yaml
 tests:
-  - Validate schema:
+  - Schema matches baseline:
       allow_extra: true
       expected:
         customer_id: {type: int, nullable: false}
@@ -60,28 +60,28 @@ etl-verify snapshot dbo.DimCustomer before-columns.json
 
 ```yaml
 tests:
-  - Validate schema: before-columns.json
+  - Schema matches baseline: before-columns.json
 ```
 
 ## New columns are fine, changes are not
 
 ```yaml
 tests:
-  - Validate schema: {baseline: before-columns.json, allow_extra: true}
+  - Schema matches baseline: {baseline: before-columns.json, allow_extra: true}
 ```
 
 ## Ignore columns that change often
 
 ```yaml
 tests:
-  - Validate schema: {baseline: before-columns.json, exclude: ['tmp_*', loaded_at]}
+  - Schema matches baseline: {baseline: before-columns.json, exclude: ['tmp_*', loaded_at]}
 ```
 
 ## Primary key and identity
 
 ```yaml
 tests:
-  - Validate schema:
+  - Schema matches baseline:
       title: Surrogate key design
       allow_extra: true
       expected:
@@ -94,7 +94,7 @@ tests:
 
 ```yaml
 tests:
-  - Validate schema:
+  - Schema matches baseline:
       allow_extra: true
       expected:
         company_id: {primary_key: 1}
@@ -105,7 +105,7 @@ tests:
 
 ```yaml
 tests:
-  - Validate schema:
+  - Schema matches baseline:
       allow_extra: true
       expected:
         loaded_at: {default: '(sysutcdatetime())'}
@@ -118,7 +118,7 @@ SQL Server stores default text in its own form. Copy it from a snapshot instead 
 
 ```yaml
 tests:
-  - Validate schema: {title: Staging layout, table: source, baseline: stage-customer.json}
+  - Schema matches baseline: {title: Staging layout, table: source, baseline: stage-customer.json}
 ```
 
 ## Columns that must not exist

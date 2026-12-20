@@ -326,7 +326,7 @@ def inline_options(sub):
 
 def check_commands(cmds):
     check = cmds.add_parser("check", help="Run one check without a file and add it to the session report")
-    check.add_argument("test", help="Checklist name such as 'Unique key', a kind such as unique, or a custom rule")
+    check.add_argument("test", help="Checklist name such as 'No duplicates', a kind such as unique, or a custom rule")
     check.add_argument("--source", metavar="TABLE")
     check.add_argument("--target", metavar="TABLE")
     check.add_argument("--key", nargs="+", metavar="COLUMN")

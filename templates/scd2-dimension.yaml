@@ -6,12 +6,12 @@ source: stage.Customer
 target: dbo.DimCustomer
 key: customer_id
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current}
-  - Current values:
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current}
+  - Latest values overwritten:
       title: Current version equals the source
       columns: [segment, city]
       inputs:
         target: {where: 'is_current = 1'}
-  - Unique key: {title: One version per start date, columns: [customer_id, valid_from]}
-  - Unique key: {title: Surrogate key is unique, columns: [customer_sk]}
-  - Required columns: [customer_sk, customer_id, valid_from, is_current]
+  - No duplicates: {title: One version per start date, columns: [customer_id, valid_from]}
+  - No duplicates: {title: Surrogate key is unique, columns: [customer_sk]}
+  - No null values: [customer_sk, customer_id, valid_from, is_current]

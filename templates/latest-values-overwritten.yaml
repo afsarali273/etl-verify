@@ -1,0 +1,17 @@
+# Latest values overwritten: Was the target overwritten with the latest values?
+# For dimensions without history.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-verify validate latest-values-overwritten.yaml --list
+#   etl-verify run latest-values-overwritten.yaml
+name: Latest values overwritten
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Latest values overwritten: [segment, email]
+  - Latest values overwritten: {title: Incremental source, columns: [segment, email], ignore_target_only: true}
+  - Latest values overwritten: {title: Day without changes is fine, columns: [segment], ignore_target_only: true, allow_empty: true}
+  - No duplicates

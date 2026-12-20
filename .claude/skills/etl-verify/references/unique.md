@@ -1,112 +1,112 @@
 # unique: are there duplicates
 
-Checklist name: `Unique key`. Without settings it uses the file's `key`. Each repeated value is one finding with its count. Two NULLs count as a duplicate.
+Checklist name: `No duplicates`. Without settings it uses the file's `key`. Each repeated value is one finding with its count. Two NULLs count as a duplicate.
 
 ## Without a file
 
 Business key:
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
 ```
 
 Composite key:
 
 ```console
-etl-verify check "Unique key" --target dbo.FactInvoice --key company_id invoice_no
+etl-verify check "No duplicates" --target dbo.FactInvoice --key company_id invoice_no
 ```
 
 One current row in SCD2:
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id --where "is_current = 1"
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id --where "is_current = 1"
 ```
 
 Source, before the load:
 
 ```console
-etl-verify check "Unique key" --source stage.Customer --key customer_id
+etl-verify check "No duplicates" --source stage.Customer --key customer_id
 ```
 
 Surrogate key:
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --columns customer_sk
+etl-verify check "No duplicates" --target dbo.DimCustomer --columns customer_sk
 ```
 
 Unique when present:
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id --columns tax_number --where "tax_number IS NOT NULL" --set allow_empty=true
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id --columns tax_number --where "tax_number IS NOT NULL" --set allow_empty=true
 ```
 
 Same file line loaded twice:
 
 ```console
-etl-verify check "Unique key" --target stage.Orders --columns source_file line_number
+etl-verify check "No duplicates" --target stage.Orders --columns source_file line_number
 ```
 
 ## Business key of the target
 
 ```yaml
 tests:
-  - Unique key
+  - No duplicates
 ```
 
 ## Composite key
 
 ```yaml
 tests:
-  - Unique key: [company_id, invoice_no, line_no]
+  - No duplicates: [company_id, invoice_no, line_no]
 ```
 
 ## Duplicates in the source before loading
 
 ```yaml
 tests:
-  - Unique key: {table: source, columns: [customer_id]}
+  - No duplicates: {table: source, columns: [customer_id]}
 ```
 
 ## Surrogate key
 
 ```yaml
 tests:
-  - Unique key: {title: Surrogate key is unique, columns: [customer_sk]}
+  - No duplicates: {title: Surrogate key is unique, columns: [customer_sk]}
 ```
 
 ## One current row per business key in SCD2
 
 ```yaml
 tests:
-  - Unique key: {title: One current row per customer, columns: [customer_id], where: 'is_current = 1'}
+  - No duplicates: {title: One current row per customer, columns: [customer_id], where: 'is_current = 1'}
 ```
 
 ## One version per start date in SCD2
 
 ```yaml
 tests:
-  - Unique key: {title: One version per start, columns: [customer_id, valid_from]}
+  - No duplicates: {title: One version per start, columns: [customer_id, valid_from]}
 ```
 
 ## Entire row repeated
 
 ```yaml
 tests:
-  - Unique key: {title: No fully duplicated rows, columns: ['*'], exclude: [row_id, loaded_at]}
+  - No duplicates: {title: No fully duplicated rows, columns: ['*'], exclude: [row_id, loaded_at]}
 ```
 
 ## Unique when present
 
 ```yaml
 tests:
-  - Unique key: {title: Tax numbers are unique, columns: [tax_number], where: 'tax_number IS NOT NULL', allow_empty: true}
+  - No duplicates: {title: Tax numbers are unique, columns: [tax_number], where: 'tax_number IS NOT NULL', allow_empty: true}
 ```
 
 ## Same file loaded twice
 
 ```yaml
 tests:
-  - Unique key: {title: Each file line loaded once, columns: [source_file, line_number]}
+  - No duplicates: {title: Each file line loaded once, columns: [source_file, line_number]}
 ```
 
 ## Duplicates that differ only by case or spaces

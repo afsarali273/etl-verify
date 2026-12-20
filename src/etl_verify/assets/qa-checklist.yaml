@@ -11,5 +11,5 @@ key: customer_id
 tests:
   - Compare row counts
   - Compare rows: [segment, balance]
-  - Unique key
-  - Required columns: [customer_id, segment]
+  - No duplicates
+  - No null values: [customer_id, segment]

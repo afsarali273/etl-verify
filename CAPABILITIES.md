@@ -43,18 +43,18 @@ report: {sample_limit: 200, directory: reports}
 tests:
   - Compare row counts
   - Compare rows: [segment, balance]
-  - Required columns: [customer_id, segment]
-  - Unique key
+  - No null values: [customer_id, segment]
+  - No duplicates
   - Allowed values: {column: segment, values: [Retail, Business]}
 ```
 
-`source` and `target` accept `table` or `schema.table`. A single table check uses the target when one is configured, otherwise it uses the source. A test can select the other table explicitly, as in `Required columns: {table: source, columns: [customer_id]}`. `key` accepts one column or a list for a composite key. A test can set `title` to change its label in the report.
+`source` and `target` accept `table` or `schema.table`. A single table check uses the target when one is configured, otherwise it uses the source. A test can select the other table explicitly, as in `No null values: {table: source, columns: [customer_id]}`. `key` accepts one column or a list for a composite key. A test can set `title` to change its label in the report.
 
 The [QA starter](src/etl_verify/assets/qa-checklist.yaml) shows the default syntax. `etl-verify validate checks.yaml --list` checks the file offline and prints each check with its physical table names. It catches missing references and invalid settings before a run.
 
 A navigation file shares the connection and table settings across several ordered checklist files. Run `etl-verify init navigation.yaml --template navigation`, then edit the generated `navigation` list. Each referenced YAML or JSON file contains a `tests` list. The [navigation example](examples/qa/navigation.yaml) links [reconciliation](examples/qa/reconciliation.yaml) and [quality checks](examples/qa/customer-quality.yaml). One `run` produces one combined report.
 
-The checklist supports `Compare row counts`, `Compare rows`, `Compare schemas`, `Compare totals`, `Required columns`, `Unique key`, `Minimum rows`, `Allowed values`, `Value range`, `Check connection`, `Check references`, `Validate schema`, `Original values`, `Current values`, `Version history`, `Freshness`, `Column pattern`, `Check constraints`, `Check indexes`, `Compare database objects`, `Validate database objects`, `No exception rows`, and `Custom SQL`, plus any custom rule defined under `templates`. These names map to the core rules described below. A test's `where` and `params` apply one predicate to its table or to both sides of a comparison. Both formats handle separate source and target scopes, multiple connections, SQL Agent jobs, and reusable templates.
+The checklist supports `Compare row counts`, `Compare rows`, `Compare schemas`, `Compare totals`, `No null values`, `No duplicates`, `Row count in range`, `Allowed values`, `Value range`, `Check connection`, `Source keys in target`, `Schema matches baseline`, `Values never change`, `Latest values overwritten`, `Change history kept`, `Freshness`, `Column pattern`, `Constraints enabled`, `Indexes enabled`, `Compare database objects`, `Objects match baseline`, `No exception rows`, and `Custom SQL`, plus any custom rule defined under `templates`. These names map to the core rules described below. A test's `where` and `params` apply one predicate to its table or to both sides of a comparison. Both formats handle separate source and target scopes, multiple connections, SQL Agent jobs, and reusable templates.
 
 ### Full validation suite
 

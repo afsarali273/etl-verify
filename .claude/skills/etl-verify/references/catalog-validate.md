@@ -1,6 +1,6 @@
 # catalog_validate: have indexes, keys or triggers changed since a snapshot
 
-Checklist name: `Validate database objects`. Take the snapshot first with `--objects`. It uses the saved connection, or write `FILE TABLE_ALIAS` instead of the table name for a table named in a file.
+Checklist name: `Objects match baseline`. Take the snapshot first with `--objects`. It uses the saved connection, or write `FILE TABLE_ALIAS` instead of the table name for a table named in a file.
 
 ```console
 etl-verify snapshot dbo.DimCustomer before-objects.json --objects
@@ -13,13 +13,13 @@ Baseline paths are relative to the folder where the command runs.
 Nothing changed:
 
 ```console
-etl-verify check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
+etl-verify check "Objects match baseline" --target dbo.DimCustomer --set baseline=before-objects.json
 ```
 
 Warn only:
 
 ```console
-etl-verify check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json --set severity=warning
+etl-verify check "Objects match baseline" --target dbo.DimCustomer --set baseline=before-objects.json --set severity=warning
 ```
 
 Objects changed since a date, without a snapshot:
@@ -32,7 +32,7 @@ etl-verify check "Custom SQL" --set "query=SELECT name, modify_date FROM sys.obj
 
 ```yaml
 tests:
-  - Validate database objects: before-objects.json
+  - Objects match baseline: before-objects.json
 ```
 
 ## Nothing changed in a release

@@ -1,0 +1,17 @@
+# Row count in range: Did a plausible number of rows arrive?
+# After a load, or to check that a file reached staging.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-verify validate row-count-in-range.yaml --list
+#   etl-verify run row-count-in-range.yaml
+name: Row count in range
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - Row count in range: 1000
+  - Row count in range: {title: Between 1000 and 5000 rows, minimum: 1000, maximum: 5000}
+  - Row count in range: {title: Staging received the file, table: source, minimum: 500}
+  - Row count in range: {title: Rows loaded today, where: 'loaded_at >= CAST(SYSDATETIME() AS date)'}

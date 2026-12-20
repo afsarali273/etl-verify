@@ -1,72 +1,72 @@
 # not_null: are required columns filled
 
-Checklist name: `Required columns`. Each NULL is one finding. An empty string is not NULL.
+Checklist name: `No null values`. Each NULL is one finding. An empty string is not NULL.
 
 ## Without a file
 
-Required columns:
+No null values:
 
 ```console
-etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns customer_id segment
+etl-verify check "No null values" --target dbo.DimCustomer --key customer_id --columns customer_id segment
 ```
 
 Source, before the load:
 
 ```console
-etl-verify check "Required columns" --source stage.Customer --key customer_id --columns customer_id email
+etl-verify check "No null values" --source stage.Customer --key customer_id --columns customer_id email
 ```
 
 Every column except some:
 
 ```console
-etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns "*" --set "exclude=middle_name,closed_at"
+etl-verify check "No null values" --target dbo.DimCustomer --key customer_id --columns "*" --set "exclude=middle_name,closed_at"
 ```
 
 Only for some rows:
 
 ```console
-etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns closed_at --where "status = 'Closed'" --set allow_empty=true
+etl-verify check "No null values" --target dbo.DimCustomer --key customer_id --columns closed_at --where "status = 'Closed'" --set allow_empty=true
 ```
 
 Accept up to 5 percent:
 
 ```console
-etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns email --set max_percent=5
+etl-verify check "No null values" --target dbo.DimCustomer --key customer_id --columns email --set max_percent=5
 ```
 
-## Required columns in the target
+## No null values in the target
 
 ```yaml
 tests:
-  - Required columns: [customer_id, segment]
+  - No null values: [customer_id, segment]
 ```
 
 ## Check the source before loading
 
 ```yaml
 tests:
-  - Required columns: {table: source, columns: [customer_id, email]}
+  - No null values: {table: source, columns: [customer_id, email]}
 ```
 
 ## Every column, with exceptions
 
 ```yaml
 tests:
-  - Required columns: {columns: ['*'], exclude: [middle_name, closed_at]}
+  - No null values: {columns: ['*'], exclude: [middle_name, closed_at]}
 ```
 
 ## Columns that share a naming pattern
 
 ```yaml
 tests:
-  - Required columns: {title: No NULL surrogate keys, columns: ['*_sk']}
+  - No null values: {title: No NULL surrogate keys, columns: ['*_sk']}
 ```
 
 ## Required only in some cases
 
 ```yaml
 tests:
-  - Required columns: {title: Closed accounts have a close date, columns: [closed_at], where: "status = 'Closed'", allow_empty: true}
+  - No null values: {title: Closed accounts have a close date, columns: [closed_at], where: "status = 'Closed'", allow_empty: true}
 ```
 
 `allow_empty` lets the check pass when no account is closed.
@@ -105,7 +105,7 @@ tests:
 
 ```yaml
 tests:
-  - Required columns: {columns: [email], max_percent: 5}
+  - No null values: {columns: [email], max_percent: 5}
 ```
 
 ## The load turned values into NULL

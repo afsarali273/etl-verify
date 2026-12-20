@@ -40,7 +40,7 @@ The tests also load the examples in the documents, so a renamed setting or a bro
 | A command or option | `src/etl_verify/cli.py` |
 | The settings of a check | `src/etl_verify/config.py` |
 | The logic of a check | `src/etl_verify/checks.py` |
-| A checklist name, such as `Unique key` | `src/etl_verify/qa.py` |
+| A checklist name, such as `No duplicates` | `src/etl_verify/qa.py` |
 | SQL sent to the server, jobs, packages | `src/etl_verify/mssql.py` |
 | Which SQL is refused | `src/etl_verify/query.py` |
 | Connection error messages | `src/etl_verify/reach.py` |

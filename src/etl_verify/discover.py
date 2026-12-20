@@ -333,28 +333,28 @@ def suggest(source_db, source, target_db, target, path, *, key=None, incremental
         if flags:
             if flags != (True, False):
                 history.update(current_value=flags[0], expired_value=flags[1])
-            tests.append({"Version history": history})
+            tests.append({"Change history kept": history})
         else:
-            notes.append(f"Version history was left out: the values of {scd2['current']} were not recognized. "
+            notes.append(f"The 'Change history kept' check was left out: the values of {scd2['current']} were not recognized. "
                          "Ask which value means current, then add the test with current_value and expired_value.")
         notes.append("Confirm the target is SCD2 and whether an end date belongs to its version (inclusive_end).")
         now = {"where": f"{end} = ?", "params": [sentinel]} if sentinel else {"where": f"{end} IS NULL"}
         compare["inputs"] = {"target": now}
         if not incremental:
             tests.append({"Compare row counts": {"title": "Compare current row counts", "inputs": {"target": now}}})
-        tests.append({"Unique key": {"title": "One version per start", "columns": key + [scd2["start"]]}})
+        tests.append({"No duplicates": {"title": "One version per start", "columns": key + [scd2["start"]]}})
     else:
         if not incremental:
             tests.append("Compare row counts")
             tests += [{"Compare totals": {"title": f"Compare total {c}", "column": c}} for c in columns
                       if {smeta[c]["base_type"], tmeta[c]["base_type"]} <= EXACT][:3]
-        tests.append("Unique key")
+        tests.append("No duplicates")
     if incremental:
         compare["ignore_target_only"] = True
-    tests.append({"Current values" if scd2 or incremental else "Compare rows": compare})
-    tests.append({"Required columns": {"columns": key}})
+    tests.append({"Latest values overwritten" if scd2 or incremental else "Compare rows": compare})
+    tests.append({"No null values": {"columns": key}})
     if right["foreign_keys"]:
-        tests.append("Check constraints")
+        tests.append("Constraints enabled")
     if not scd2 and not incremental:
         notes.append("Assumes a full load. For an incremental source, draft again with --incremental.")
 

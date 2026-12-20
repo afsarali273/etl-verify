@@ -188,9 +188,9 @@ source: s
 target: t
 key: id
 tests:
-  - Current values: {columns: [v], ignore_target_only: true, match: {v: {trim: trailing}}}
-  - Version history: {start: s, end: e, current: c, current_value: Y, expired_value: N, inclusive_end: day}
-  - Required columns: {columns: [v], allow_empty: true}
+  - Latest values overwritten: {columns: [v], ignore_target_only: true, match: {v: {trim: trailing}}}
+  - Change history kept: {start: s, end: e, current: c, current_value: Y, expired_value: N, inclusive_end: day}
+  - No null values: {columns: [v], allow_empty: true}
 """, encoding="utf-8")
         current, history, required = load_suite(path).checks.values()
         self.assertEqual((current.match["v"].trim, history.current_value, required.allow_empty), ("trailing", "Y", True))

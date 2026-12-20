@@ -16,4 +16,4 @@ jobs:
     timeout: 1800
 tests:
   - Compare row counts: {where: 'batch_id = ?', params: [{param: batch}]}
-  - Unique key
+  - No duplicates

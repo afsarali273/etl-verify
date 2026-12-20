@@ -1,44 +1,44 @@
 # scd0: do original values stay unchanged
 
-Checklist name: `Original values`. The source must be a **frozen copy** of the original values, not today's staging data. New target keys are allowed. Missing keys and changed values are findings.
+Checklist name: `Values never change`. The source must be a **frozen copy** of the original values, not today's staging data. New target keys are allowed. Missing keys and changed values are findings.
 
 ## Without a file
 
 One column:
 
 ```console
-etl-verify check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
+etl-verify check "Values never change" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
 ```
 
 Several columns:
 
 ```console
-etl-verify check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region first_order_date
+etl-verify check "Values never change" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region first_order_date
 ```
 
 Current rows of an SCD2 table:
 
 ```console
-etl-verify check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region --set "inputs.target.where=is_current = 1"
+etl-verify check "Values never change" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region --set "inputs.target.where=is_current = 1"
 ```
 
 Padded baseline column:
 
 ```console
-etl-verify check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns signup_channel --set match.signup_channel.trim=trailing
+etl-verify check "Values never change" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns signup_channel --set match.signup_channel.trim=trailing
 ```
 
 ## Original region never changes
 
 ```yaml
-name: Original values
+name: Values never change
 server: SQLHOST
 database: Warehouse
 source: audit.CustomerBaseline
 target: dbo.DimCustomer
 key: customer_id
 tests:
-  - Original values: [original_region, first_order_date]
+  - Values never change: [original_region, first_order_date]
 ```
 
 ## SCD2 target: every version keeps the original value
@@ -57,7 +57,7 @@ tests:
 
 ```yaml
 tests:
-  - Original values:
+  - Values never change:
       columns: [original_region]
       inputs:
         target: {where: 'is_current = 1'}
@@ -67,7 +67,7 @@ tests:
 
 ```yaml
 tests:
-  - Original values:
+  - Values never change:
       columns: [signup_channel]
       where: 'created_at < ?'
       params: ['2026-01-01']
@@ -77,21 +77,21 @@ tests:
 
 ```yaml
 tests:
-  - Original values: {columns: ['*'], exclude: [loaded_at]}
+  - Values never change: {columns: ['*'], exclude: [loaded_at]}
 ```
 
 ## Baseline text is padded
 
 ```yaml
 tests:
-  - Original values: {columns: [signup_channel], match: {signup_channel: {trim: trailing}}}
+  - Values never change: {columns: [signup_channel], match: {signup_channel: {trim: trailing}}}
 ```
 
 ## Create date of a row never moves
 
 ```yaml
 tests:
-  - Original values: {title: Create dates are unchanged, columns: [created_at], match: {created_at: {time_tolerance_ms: 4}}}
+  - Values never change: {title: Create dates are unchanged, columns: [created_at], match: {created_at: {time_tolerance_ms: 4}}}
 ```
 
 ## No frozen copy exists

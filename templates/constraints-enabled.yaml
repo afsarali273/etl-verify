@@ -1,0 +1,14 @@
+# Constraints enabled: Are foreign keys and check constraints enabled and trusted?
+# After a load that turns constraints off for speed.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-verify validate constraints-enabled.yaml --list
+#   etl-verify run constraints-enabled.yaml
+name: Constraints enabled
+server: SQLHOST
+database: Warehouse
+source: stage.Orders
+target: dbo.FactOrder
+tests:
+  - Constraints enabled
+  - Constraints enabled: {title: Staging constraints, table: source, severity: warning}

@@ -39,9 +39,9 @@ Add `--json` to these commands, `validate`, `ping`, `run` or `demo` for a single
 ### Run quick checks without a file
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
 etl-verify check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
-etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
+etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [No duplicates, Indexes enabled]}"
 etl-verify report
 ```
 
@@ -97,22 +97,22 @@ key: customer_id
 tests:
   - Compare row counts
   - Compare rows: [segment, balance]
-  - Unique key
-  - Required columns: [customer_id, segment]
+  - No duplicates
+  - No null values: [customer_id, segment]
 ```
 
-Run `etl-verify validate customer.yaml --list` to see the checks and their tables offline. When the list looks right, `etl-verify run customer.yaml` runs it. A single-table check uses the target when present, otherwise the source. To check the source explicitly, write `Required columns: {table: source, columns: [customer_id]}` as a test entry. A check can have a `title` for the report.
+Run `etl-verify validate customer.yaml --list` to see the checks and their tables offline. When the list looks right, `etl-verify run customer.yaml` runs it. A single-table check uses the target when present, otherwise the source. To check the source explicitly, write `No null values: {table: source, columns: [customer_id]}` as a test entry. A check can have a `title` for the report.
 
 | QA task | Entry under `tests` |
 | --- | --- |
 | Compare every data column except timestamps | Use `Compare rows` and add `exclude: [loaded_at, 'audit_*']` beside the top-level `key` |
 | Compare balances for one delivery | `Compare totals: {column: balance, where: 'batch_id = ?', params: [42]}` |
-| Check target volume | `Minimum rows: 100` |
+| Check target volume | `Row count in range: 100` |
 | Check status values | `Allowed values: {column: status, values: [Active, Closed]}` |
-| Check column metadata or compare two tables | `Validate schema: before-columns.json` or `Compare schemas` |
+| Check column metadata or compare two tables | `Schema matches baseline: before-columns.json` or `Compare schemas` |
 | Check a business rule | `Custom SQL: 'SELECT customer_id FROM dbo.DimCustomer WHERE balance < 0'` |
 
-Other checklist names include `Check connection`, `Check references`, `Value range`, `Freshness`, `Column pattern`, `Check constraints` and `Check indexes`. For slowly changing dimensions use `Original values` for SCD0 with a frozen source, `Current values` for SCD1, or `Version history` with `start`, `end` and `current` columns for SCD2. The shared `where` filter on a pair applies to both tables. Use the detailed `inputs` settings below for different filters on each side. A checklist can also set `report: {sample_limit: 10}`.
+Other checklist names include `Check connection`, `Source keys in target`, `Value range`, `Freshness`, `Column pattern`, `Constraints enabled` and `Indexes enabled`. For slowly changing dimensions use `Values never change` for SCD0 with a frozen source, `Latest values overwritten` for SCD1, or `Change history kept` with `start`, `end` and `current` columns for SCD2. The shared `where` filter on a pair applies to both tables. Use the detailed `inputs` settings below for different filters on each side. A checklist can also set `report: {sample_limit: 10}`.
 
 ### Organize tests with a navigation file
 

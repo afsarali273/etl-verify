@@ -96,10 +96,10 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual((suite.tables["orders"].name, suite.tables["extra"].name), ("Mine", "Extra"))
         (self.root / "again.yaml").write_text("tables: {extra: dbo.Again}", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "already defined"):
-            self.load(include=["shared.yaml", "again.yaml"], tests=["Unique key"])
+            self.load(include=["shared.yaml", "again.yaml"], tests=["No duplicates"])
         (self.root / "bad.yaml").write_text("jobs: []", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "may contain only"):
-            self.load(include=["bad.yaml"], tests=["Unique key"])
+            self.load(include=["bad.yaml"], tests=["No duplicates"])
 
     def test_custom_rule_errors(self):
         include = ["rules.yaml"]
@@ -108,7 +108,7 @@ class ConfigurationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "colum"):
             self.load(include=include, tests=[{"no_blank_text": {"column": "a", "colum": "b"}}])
         with self.assertRaisesRegex(ValueError, "built-in"):
-            self.load(templates={"unique key": {"kind": "unique"}}, tests=["Unique key"])
+            self.load(templates={"no duplicates": {"kind": "unique"}}, tests=["No duplicates"])
         with self.assertRaisesRegex(ValueError, "Invalid T-SQL"):
             self.load(include=include, tests=[{"no_blank_text": {"column": "a; DROP TABLE x"}}])
         with self.assertRaisesRegex(ValueError, "no_blank_text"):
@@ -177,7 +177,7 @@ class ConfigurationTests(unittest.TestCase):
         check = dict(table="source", columns=["v"])
 
         def status(**options):
-            run = self.run_tables(tables, tables={"empty": "dbo.Empty"}, tests=[{"Required columns": {**check, **options}}])
+            run = self.run_tables(tables, tables={"empty": "dbo.Empty"}, tests=[{"No null values": {**check, **options}}])
             return run.results[0].status, run.exit_code
         self.assertEqual(status(), ("failed", 1))
         self.assertEqual(status(severity="warning"), ("warning", 0))
@@ -191,7 +191,7 @@ class ConfigurationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "max_percent"):
             status_rule = {"Custom SQL": {"query": "SELECT 1 AS a", "max_percent": 5}}
             self.load(tests=[status_rule])
-        run = self.run_tables(tables, tests=[{"Required columns": {**check, "severity": "warning"}}, {"Unique key": {"enabled": False}}])
+        run = self.run_tables(tables, tests=[{"No null values": {**check, "severity": "warning"}}, {"No duplicates": {"enabled": False}}])
         html = (run.directory / "index.html").read_text(encoding="utf-8")
         self.assertIn("Passed with warnings", html)
         self.assertIn("Disabled", html)

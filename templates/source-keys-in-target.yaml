@@ -1,19 +1,19 @@
-# Check references: Does every key exist in the other table?
+# Source keys in target: Does every key exist in the other table?
 # To find orphan rows, such as orders without a customer. source is the child table and target is the parent.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-verify validate check-references.yaml --list
-#   etl-verify run check-references.yaml
-name: Check references
+#   etl-verify validate source-keys-in-target.yaml --list
+#   etl-verify run source-keys-in-target.yaml
+name: Source keys in target
 server: SQLHOST
 database: Warehouse
 source: dbo.FactOrder
 target: dbo.DimCustomer
 key: customer_sk
 tests:
-  - Check references
-  - Check references:
+  - Source keys in target
+  - Source keys in target:
       title: Customer exists and is active
       inputs:
         target: {where: "status = 'Active'"}
-  - Required columns: {title: Customer key is never empty, table: source, columns: [customer_sk]}
+  - No null values: {title: Customer key is never empty, table: source, columns: [customer_sk]}

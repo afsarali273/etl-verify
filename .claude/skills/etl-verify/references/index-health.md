@@ -1,19 +1,19 @@
 # index_health: are any indexes disabled
 
-Checklist name: `Check indexes`. Finds indexes left disabled after a load. It does not measure fragmentation or performance.
+Checklist name: `Indexes enabled`. Finds indexes left disabled after a load. It does not measure fragmentation or performance.
 
 ## Without a file
 
 One table:
 
 ```console
-etl-verify check "Check indexes" --target dbo.FactOrder
+etl-verify check "Indexes enabled" --target dbo.FactOrder
 ```
 
 Warn only:
 
 ```console
-etl-verify check "Check indexes" --target dbo.FactOrder --set severity=warning
+etl-verify check "Indexes enabled" --target dbo.FactOrder --set severity=warning
 ```
 
 Every table in the database:
@@ -26,7 +26,7 @@ etl-verify check "Custom SQL" --set "query=SELECT OBJECT_NAME(object_id) AS tabl
 
 ```yaml
 tests:
-  - Check indexes
+  - Indexes enabled
 ```
 
 ## After a load that disables indexes

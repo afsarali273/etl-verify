@@ -49,13 +49,13 @@ etl-verify query "SELECT segment, COUNT(*) AS row_total FROM dbo.DimCustomer GRO
 **One check:**
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
 ```
 
 **A few checks without a file.** Use no double quotes inside the text:
 
 ```console
-etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
+etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [No duplicates, Indexes enabled]}"
 ```
 
 **A file.** Copy one from the [templates folder](templates/README.md), or let the tool draft one from two tables:
@@ -78,7 +78,7 @@ key: customer_id
 tests:
   - Compare row counts
   - Compare rows: [segment, balance]
-  - Unique key
+  - No duplicates
 ```
 
 `key` is the column that identifies a row. Use a list for several columns, such as `[company_id, invoice_no]`. A validation of one table uses the target. To check the source, add `table: source` in a file, or give only `--source` on the command line.
@@ -88,26 +88,26 @@ tests:
 | Question | Validation |
 | --- | --- |
 | Can the tool reach the database? | [Check connection](#check-connection) |
-| Did a plausible number of rows arrive? | [Minimum rows](#minimum-rows) |
+| Did a plausible number of rows arrive? | [Row count in range](#row-count-in-range) |
 | Is the data recent? | [Freshness](#freshness) |
 | Do both tables have the same number of rows? | [Compare row counts](#compare-row-counts) |
 | Are the values equal, row by row? | [Compare rows](#compare-rows) |
 | Do the totals agree? | [Compare totals](#compare-totals) |
-| Does every key exist in the other table? | [Check references](#check-references) |
-| Are the required columns filled? | [Required columns](#required-columns) |
-| Are there duplicates? | [Unique key](#unique-key) |
+| Does every key exist in the other table? | [Source keys in target](#source-keys-in-target) |
+| Are the required columns filled? | [No null values](#no-null-values) |
+| Are there duplicates? | [No duplicates](#no-duplicates) |
 | Is a code from the agreed list? | [Allowed values](#allowed-values) |
 | Is a number or date inside its limits? | [Value range](#value-range) |
 | Does text have the right format? | [Column pattern](#column-pattern) |
-| Do original values stay unchanged? | [Original values](#original-values) |
-| Was the target overwritten with the latest values? | [Current values](#current-values) |
-| Is history recorded correctly? | [Version history](#version-history) |
+| Do original values stay unchanged? | [Values never change](#values-never-change) (SCD0) |
+| Was the target overwritten with the latest values? | [Latest values overwritten](#latest-values-overwritten) (SCD1) |
+| Is history recorded correctly? | [Change history kept](#change-history-kept) (SCD2) |
 | Do two tables have the same columns? | [Compare schemas](#compare-schemas) |
-| Does a table match its design or an earlier snapshot? | [Validate schema](#validate-schema) |
+| Does a table match its design or an earlier snapshot? | [Schema matches baseline](#schema-matches-baseline) |
 | Do two tables have the same indexes, keys, constraints and triggers? | [Compare database objects](#compare-database-objects) |
-| Have indexes, keys, constraints or triggers changed since a snapshot? | [Validate database objects](#validate-database-objects) |
-| Are foreign keys and check constraints enabled and trusted? | [Check constraints](#check-constraints) |
-| Are any indexes disabled? | [Check indexes](#check-indexes) |
+| Have indexes, keys, constraints or triggers changed since a snapshot? | [Objects match baseline](#objects-match-baseline) |
+| Are foreign keys and check constraints enabled and trusted? | [Constraints enabled](#constraints-enabled) |
+| Are any indexes disabled? | [Indexes enabled](#indexes-enabled) |
 | Is an exception table or view empty? | [No exception rows](#no-exception-rows) |
 | Is any other rule broken? | [Custom SQL](#custom-sql) |
 
@@ -138,7 +138,7 @@ This check never reports findings. It either passes or stops the run with exit c
 
 Template: [check-connection.yaml](templates/check-connection.yaml). More examples: [connection](src/etl_verify/assets/etl-verify/references/connection.md).
 
-#### Minimum rows
+#### Row count in range
 
 **Did a plausible number of rows arrive?** After a load, or to check that a file reached staging.
 
@@ -148,22 +148,22 @@ Template: [check-connection.yaml](templates/check-connection.yaml). More example
 | `maximum` | No | Most rows allowed | `5000` |
 
 ```console
-etl-verify check "Minimum rows" --target dbo.DimCustomer --set minimum=1000 --set maximum=5000
+etl-verify check "Row count in range" --target dbo.DimCustomer --set minimum=1000 --set maximum=5000
 ```
 
 ```yaml
 tests:
-  - Minimum rows: 1000
-  - Minimum rows: {title: Between 1000 and 5000 rows, minimum: 1000, maximum: 5000}
-  - Minimum rows: {title: Staging received the file, table: source, minimum: 500}
-  - Minimum rows: {title: Rows loaded today, where: 'loaded_at >= CAST(SYSDATETIME() AS date)'}
+  - Row count in range: 1000
+  - Row count in range: {title: Between 1000 and 5000 rows, minimum: 1000, maximum: 5000}
+  - Row count in range: {title: Staging received the file, table: source, minimum: 500}
+  - Row count in range: {title: Rows loaded today, where: 'loaded_at >= CAST(SYSDATETIME() AS date)'}
 ```
 
 | Result | Meaning |
 | --- | --- |
 | `Row count outside bounds` | Expected shows the limits, actual shows the count |
 
-Template: [minimum-rows.yaml](templates/minimum-rows.yaml). More examples: [row_count](src/etl_verify/assets/etl-verify/references/row-count.md).
+Template: [row-count-in-range.yaml](templates/row-count-in-range.yaml). More examples: [row_count](src/etl_verify/assets/etl-verify/references/row-count.md).
 
 #### Freshness
 
@@ -294,7 +294,7 @@ tests:
 
 Template: [compare-totals.yaml](templates/compare-totals.yaml). More examples: [sum_compare](src/etl_verify/assets/etl-verify/references/sum-compare.md).
 
-#### Check references
+#### Source keys in target
 
 **Does every key exist in the other table?** To find orphan rows, such as orders without a customer. `source` is the child table and `target` is the parent.
 
@@ -304,30 +304,30 @@ Template: [compare-totals.yaml](templates/compare-totals.yaml). More examples: [
 | `match` | No | `trim` and `ignore_case` for the key | `{customer_code: {trim: trailing}}` |
 
 ```console
-etl-verify check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
+etl-verify check "Source keys in target" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
 ```
 
 ```yaml
 tests:
-  - Check references
-  - Check references:
+  - Source keys in target
+  - Source keys in target:
       title: Customer exists and is active
       inputs:
         target: {where: "status = 'Active'"}
-  - Required columns: {title: Customer key is never empty, table: source, columns: [customer_sk]}
+  - No null values: {title: Customer key is never empty, table: source, columns: [customer_sk]}
 ```
 
 | Result | Meaning |
 | --- | --- |
 | `Missing referenced key` | The child key is not in the parent table |
 
-Empty keys are ignored, which is why the template adds `Required columns`.
+Empty keys are ignored, which is why the template adds `No null values`.
 
-Template: [check-references.yaml](templates/check-references.yaml). More examples: [reference](src/etl_verify/assets/etl-verify/references/reference.md).
+Template: [source-keys-in-target.yaml](templates/source-keys-in-target.yaml). More examples: [reference](src/etl_verify/assets/etl-verify/references/reference.md).
 
 ### Data quality of one table
 
-#### Required columns
+#### No null values
 
 **Are the required columns filled?** For columns that must never be NULL.
 
@@ -337,15 +337,15 @@ Template: [check-references.yaml](templates/check-references.yaml). More example
 | `exclude` | No | Columns to leave out | `[middle_name]` |
 
 ```console
-etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns customer_id segment
+etl-verify check "No null values" --target dbo.DimCustomer --key customer_id --columns customer_id segment
 ```
 
 ```yaml
 tests:
-  - Required columns: [customer_id, segment]
-  - Required columns: {title: Every column except optional ones, columns: ['*'], exclude: [middle_name, closed_at]}
-  - Required columns: {title: Closed accounts have a close date, columns: [closed_at], where: "status = 'Closed'", allow_empty: true}
-  - Required columns: {title: At most 5 percent without email, columns: [email], max_percent: 5}
+  - No null values: [customer_id, segment]
+  - No null values: {title: Every column except optional ones, columns: ['*'], exclude: [middle_name, closed_at]}
+  - No null values: {title: Closed accounts have a close date, columns: [closed_at], where: "status = 'Closed'", allow_empty: true}
+  - No null values: {title: At most 5 percent without email, columns: [email], max_percent: 5}
 ```
 
 | Result | Meaning |
@@ -354,9 +354,9 @@ tests:
 
 An empty string is not NULL. Use the `no_blank_text` rule in [custom-rule.yaml](templates/custom-rule.yaml) for blanks.
 
-Template: [required-columns.yaml](templates/required-columns.yaml). More examples: [not_null](src/etl_verify/assets/etl-verify/references/not-null.md).
+Template: [no-null-values.yaml](templates/no-null-values.yaml). More examples: [not_null](src/etl_verify/assets/etl-verify/references/not-null.md).
 
-#### Unique key
+#### No duplicates
 
 **Are there duplicates?** For business keys, surrogate keys and files loaded twice.
 
@@ -365,22 +365,22 @@ Template: [required-columns.yaml](templates/required-columns.yaml). More example
 | `columns` | No | Columns that must be unique together. Default is the file's `key` | `[company_id, invoice_no]` |
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
 ```
 
 ```yaml
 tests:
-  - Unique key
-  - Unique key: {title: One invoice per company, columns: [company_id, invoice_no]}
-  - Unique key: {title: One current row per customer, columns: [customer_id], where: 'is_current = 1'}
-  - Unique key: {title: Tax number is unique when present, columns: [tax_number], where: 'tax_number IS NOT NULL', allow_empty: true}
+  - No duplicates
+  - No duplicates: {title: One invoice per company, columns: [company_id, invoice_no]}
+  - No duplicates: {title: One current row per customer, columns: [customer_id], where: 'is_current = 1'}
+  - No duplicates: {title: Tax number is unique when present, columns: [tax_number], where: 'tax_number IS NOT NULL', allow_empty: true}
 ```
 
 | Result | Meaning |
 | --- | --- |
 | `Duplicate key` | Actual shows how many rows share the key |
 
-Template: [unique-key.yaml](templates/unique-key.yaml). More examples: [unique](src/etl_verify/assets/etl-verify/references/unique.md).
+Template: [no-duplicates.yaml](templates/no-duplicates.yaml). More examples: [unique](src/etl_verify/assets/etl-verify/references/unique.md).
 
 #### Allowed values
 
@@ -472,9 +472,19 @@ Template: [column-pattern.yaml](templates/column-pattern.yaml). More examples: [
 
 ### Slowly changing dimensions
 
-#### Original values
+These checks test what the load does when a value changes in the source. Data teams call the patterns SCD0, SCD1 and SCD2 (slowly changing dimension types). You only need to know which behaviour the table should have:
 
-**Do original values stay unchanged?** For columns that must keep their first value, such as the original region.
+| When a customer moves to a new city, the table should… | Check | Type |
+| --- | --- | --- |
+| Keep the first city forever | [Values never change](#values-never-change) | SCD0 |
+| Replace the old city with the new one, keeping no history | [Latest values overwritten](#latest-values-overwritten) | SCD1 |
+| Close the old row and add a new row with dates, so both cities are kept | [Change history kept](#change-history-kept) | SCD2 |
+
+Ask the developer or the mapping document which one applies to each column. One table can mix them, for example SCD0 for the signup date and SCD2 for the city.
+
+#### Values never change
+
+**Do original values stay unchanged?** (SCD0) For columns that must keep their first value, such as the original region.
 
 | Setting | Required | Meaning | Example |
 | --- | --- | --- | --- |
@@ -483,13 +493,13 @@ Template: [column-pattern.yaml](templates/column-pattern.yaml). More examples: [
 | `match` | No | Same options as `Compare rows` |  |
 
 ```console
-etl-verify check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
+etl-verify check "Values never change" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
 ```
 
 ```yaml
 tests:
-  - Original values: [original_region, first_order_date]
-  - Original values:
+  - Values never change: [original_region, first_order_date]
+  - Values never change:
       title: Current rows of an SCD2 table
       columns: [original_region]
       inputs:
@@ -503,11 +513,11 @@ tests:
 
 The source must be a frozen copy of the original values, not today's staging data. New customers in the target are fine.
 
-Template: [original-values.yaml](templates/original-values.yaml). More examples: [scd0](src/etl_verify/assets/etl-verify/references/scd0.md).
+Template: [values-never-change.yaml](templates/values-never-change.yaml). More examples: [scd0](src/etl_verify/assets/etl-verify/references/scd0.md).
 
-#### Current values
+#### Latest values overwritten
 
-**Was the target overwritten with the latest values?** For dimensions without history.
+**Was the target overwritten with the latest values?** (SCD1) For dimensions without history.
 
 | Setting | Required | Meaning | Example |
 | --- | --- | --- | --- |
@@ -517,15 +527,15 @@ Template: [original-values.yaml](templates/original-values.yaml). More examples:
 | `match` | No | Same options as `Compare rows` |  |
 
 ```console
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email --set ignore_target_only=true
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email --set ignore_target_only=true
 ```
 
 ```yaml
 tests:
-  - Current values: [segment, email]
-  - Current values: {title: Incremental source, columns: [segment, email], ignore_target_only: true}
-  - Current values: {title: Day without changes is fine, columns: [segment], ignore_target_only: true, allow_empty: true}
-  - Unique key
+  - Latest values overwritten: [segment, email]
+  - Latest values overwritten: {title: Incremental source, columns: [segment, email], ignore_target_only: true}
+  - Latest values overwritten: {title: Day without changes is fine, columns: [segment], ignore_target_only: true, allow_empty: true}
+  - No duplicates
 ```
 
 | Result | Meaning |
@@ -534,11 +544,11 @@ tests:
 | `Missing target row` | A new row was not inserted |
 | `Duplicate comparison key` | More than one target row for a customer |
 
-Template: [current-values.yaml](templates/current-values.yaml). More examples: [scd1](src/etl_verify/assets/etl-verify/references/scd1.md).
+Template: [latest-values-overwritten.yaml](templates/latest-values-overwritten.yaml). More examples: [scd1](src/etl_verify/assets/etl-verify/references/scd1.md).
 
-#### Version history
+#### Change history kept
 
-**Is history recorded correctly?** For dimensions that keep a row per version.
+**Is history recorded correctly?** (SCD2) For dimensions that keep a row per version.
 
 | Setting | Required | Meaning | Example |
 | --- | --- | --- | --- |
@@ -552,17 +562,17 @@ Template: [current-values.yaml](templates/current-values.yaml). More examples: [
 | `contiguous` | No | Also report gaps between versions | `true` |
 
 ```console
-etl-verify check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
+etl-verify check "Change history kept" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
 ```
 
 ```yaml
 tests:
-  # Keep only the Version history line that fits your table, and delete the other two.
-  - Version history: {title: Flag 1 and 0 with NULL open end, start: valid_from, end: valid_to, current: is_current}
-  - Version history: {title: Flag Y and N with 9999-12-31, start: valid_from, end: valid_to, current: current_flag, current_value: Y, expired_value: N, open_end: '9999-12-31'}
-  - Version history: {title: End date is the last valid day, start: valid_from, end: valid_to, current: is_current, inclusive_end: day, contiguous: true}
-  # Version history does not look at the source, so compare the current rows too.
-  - Current values:
+  # Keep only the "Change history kept" entry that fits your table, and delete the other two.
+  - Change history kept: {title: Flag 1 and 0 with NULL open end, start: valid_from, end: valid_to, current: is_current}
+  - Change history kept: {title: Flag Y and N with 9999-12-31, start: valid_from, end: valid_to, current: current_flag, current_value: Y, expired_value: N, open_end: '9999-12-31'}
+  - Change history kept: {title: End date is the last valid day, start: valid_from, end: valid_to, current: is_current, inclusive_end: day, contiguous: true}
+  # "Change history kept" does not look at the source, so compare the current rows too.
+  - Latest values overwritten:
       title: Current version equals the source
       columns: [segment, city]
       inputs:
@@ -580,7 +590,7 @@ tests:
 
 If nearly every row fails, the flag values, `open_end` or `inclusive_end` in the check are probably wrong, not the data.
 
-Template: [version-history.yaml](templates/version-history.yaml). More examples: [scd2](src/etl_verify/assets/etl-verify/references/scd2.md).
+Template: [change-history-kept.yaml](templates/change-history-kept.yaml). More examples: [scd2](src/etl_verify/assets/etl-verify/references/scd2.md).
 
 ### Table design
 
@@ -615,7 +625,7 @@ tests:
 
 Template: [compare-schemas.yaml](templates/compare-schemas.yaml). More examples: [schema_compare](src/etl_verify/assets/etl-verify/references/schema-compare.md).
 
-#### Validate schema
+#### Schema matches baseline
 
 **Does a table match its design or an earlier snapshot?** After a release, or to check a table against a design document.
 
@@ -627,12 +637,12 @@ Template: [compare-schemas.yaml](templates/compare-schemas.yaml). More examples:
 | `exclude` | No | Columns to leave out | `["tmp_*"]` |
 
 ```console
-etl-verify check "Validate schema" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int --set expected.customer_id.nullable=false
+etl-verify check "Schema matches baseline" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int --set expected.customer_id.nullable=false
 ```
 
 ```yaml
 tests:
-  - Validate schema:
+  - Schema matches baseline:
       title: Columns match the design document
       allow_extra: true
       expected:
@@ -641,7 +651,7 @@ tests:
         balance: {type: decimal, precision: 18, scale: 2}
   # To compare with an earlier snapshot, first run:
   #   etl-verify snapshot dbo.DimCustomer before-columns.json
-  # - Validate schema: before-columns.json
+  # - Schema matches baseline: before-columns.json
 ```
 
 | Result | Meaning |
@@ -652,7 +662,7 @@ tests:
 
 Take `expected` from a design document, not from the table itself, because that check would always pass.
 
-Template: [validate-schema.yaml](templates/validate-schema.yaml). More examples: [schema_validate](src/etl_verify/assets/etl-verify/references/schema-validate.md).
+Template: [schema-matches-baseline.yaml](templates/schema-matches-baseline.yaml). More examples: [schema_validate](src/etl_verify/assets/etl-verify/references/schema-validate.md).
 
 #### Compare database objects
 
@@ -678,7 +688,7 @@ Objects are matched by name.
 
 Template: [compare-database-objects.yaml](templates/compare-database-objects.yaml). More examples: [catalog_compare](src/etl_verify/assets/etl-verify/references/catalog-compare.md).
 
-#### Validate database objects
+#### Objects match baseline
 
 **Have indexes, keys, constraints or triggers changed since a snapshot?** Before and after a release or a large load.
 
@@ -687,14 +697,14 @@ Template: [compare-database-objects.yaml](templates/compare-database-objects.yam
 | `baseline` | Yes | Snapshot file made with `etl-verify snapshot ... --objects` | `before-objects.json` |
 
 ```console
-etl-verify check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
+etl-verify check "Objects match baseline" --target dbo.DimCustomer --set baseline=before-objects.json
 ```
 
 ```yaml
 tests:
   # Replace the sample file first:
   #   etl-verify snapshot dbo.DimCustomer before-objects.json --objects
-  - Validate database objects: before-objects.json
+  - Objects match baseline: before-objects.json
 ```
 
 | Result | Meaning |
@@ -703,22 +713,22 @@ tests:
 
 The template comes with a sample `before-objects.json`. Replace it with your own snapshot.
 
-Template: [validate-database-objects.yaml](templates/validate-database-objects.yaml). More examples: [catalog_validate](src/etl_verify/assets/etl-verify/references/catalog-validate.md).
+Template: [objects-match-baseline.yaml](templates/objects-match-baseline.yaml). More examples: [catalog_validate](src/etl_verify/assets/etl-verify/references/catalog-validate.md).
 
-#### Check constraints
+#### Constraints enabled
 
 **Are foreign keys and check constraints enabled and trusted?** After a load that turns constraints off for speed.
 
 It needs no settings of its own.
 
 ```console
-etl-verify check "Check constraints" --target dbo.FactOrder
+etl-verify check "Constraints enabled" --target dbo.FactOrder
 ```
 
 ```yaml
 tests:
-  - Check constraints
-  - Check constraints: {title: Staging constraints, table: source, severity: warning}
+  - Constraints enabled
+  - Constraints enabled: {title: Staging constraints, table: source, severity: warning}
 ```
 
 | Result | Meaning |
@@ -727,21 +737,21 @@ tests:
 
 A table without constraints passes.
 
-Template: [check-constraints.yaml](templates/check-constraints.yaml). More examples: [constraint_health](src/etl_verify/assets/etl-verify/references/constraint-health.md).
+Template: [constraints-enabled.yaml](templates/constraints-enabled.yaml). More examples: [constraint_health](src/etl_verify/assets/etl-verify/references/constraint-health.md).
 
-#### Check indexes
+#### Indexes enabled
 
 **Are any indexes disabled?** After a load that turns indexes off.
 
 It needs no settings of its own.
 
 ```console
-etl-verify check "Check indexes" --target dbo.FactOrder
+etl-verify check "Indexes enabled" --target dbo.FactOrder
 ```
 
 ```yaml
 tests:
-  - Check indexes
+  - Indexes enabled
 ```
 
 | Result | Meaning |
@@ -750,7 +760,7 @@ tests:
 
 It does not measure fragmentation or speed.
 
-Template: [check-indexes.yaml](templates/check-indexes.yaml). More examples: [index_health](src/etl_verify/assets/etl-verify/references/index-health.md).
+Template: [indexes-enabled.yaml](templates/indexes-enabled.yaml). More examples: [index_health](src/etl_verify/assets/etl-verify/references/index-health.md).
 
 ### Your own rules
 
@@ -853,7 +863,7 @@ More: [filters](src/etl_verify/assets/etl-verify/references/filters.md), [paddin
 A quick check prints one line:
 
 ```text
-FAILED | Unique key | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3
+FAILED | No duplicates | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3
 report: reports/session-2026-12-20/index.html
 ```
 

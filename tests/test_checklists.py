@@ -26,13 +26,13 @@ class ChecklistTests(unittest.TestCase):
         sub = self.root / "checks"
         sub.mkdir()
         (sub / "first.yaml").write_text("tests:\n  - Compare row counts\n")
-        (sub / "more.json").write_text(json.dumps({"tests": [{"Minimum rows": {"minimum": 5, "table": "source"}}]}))
+        (sub / "more.json").write_text(json.dumps({"tests": [{"Row count in range": {"minimum": 5, "table": "source"}}]}))
         self.write(navigation=["checks/first.yaml", "checks/more.json"])
         class Fixture:
             def count(self, name):
                 return {"source": 4, "target": 3}[name]
         result = run_suite(load_suite(self.path), output=self.root, adapter=Fixture())
-        self.assertEqual([(r.title, r.count) for r in result.results], [("Compare row counts", 1), ("Minimum rows", 1)])
+        self.assertEqual([(r.title, r.count) for r in result.results], [("Compare row counts", 1), ("Row count in range", 1)])
         with redirect_stdout(StringIO()) as preview:
             self.assertEqual(main(["validate", str(self.path), "--list"]), 0)
         self.assertIn("stage.Invoice -> dbo.Invoice", preview.getvalue())
@@ -53,7 +53,7 @@ class ChecklistTests(unittest.TestCase):
         child = self.root / "checks.yaml"
         for text, expected in [("tests: [Misspelled test]", "test 1: Unknown test"),
                                ("tests: [", "checks.yaml:1:"),
-                               ("tests: [{Minimum rows: -1}]", "test 1:")]:
+                               ("tests: [{Row count in range: -1}]", "test 1:")]:
             child.write_text(text)
             with self.assertRaisesRegex(ValueError, expected):
                 load_suite(self.path)
@@ -67,7 +67,7 @@ class ChecklistTests(unittest.TestCase):
         part.mkdir()
         (part / "schema.json").write_text('{"invoice_id": {"nullable": false}}')
         (part / "quality.json").write_text(json.dumps({"tests": [
-            {"Compare rows": {"where": "batch_id = ?", "params": [42]}}, {"Validate schema": "schema.json"}]}))
+            {"Compare rows": {"where": "batch_id = ?", "params": [42]}}, {"Schema matches baseline": "schema.json"}]}))
         suite = load_suite(self.path)
         comparison, contract = suite.checks.values()
         self.assertEqual(comparison.inputs["source"].params, [42])

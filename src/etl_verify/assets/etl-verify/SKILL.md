@@ -61,7 +61,7 @@ When every connection works, collect the details and let the user review them on
 > - **Login:** CORP\qa, can read both tables, cannot delete
 > - **Source and target:** stage.Customer, dbo.DimCustomer
 > - **Key and filters:** customer_id, no filter
-> - **Checks:** Compare row counts; Compare rows on segment and balance; Unique key
+> - **Checks:** Compare row counts; Compare rows on segment and balance; No duplicates
 > - **Changes to data:** none, read-only
 > - **Report:** reports/session-customer-load
 > - **How to run:** inline now (recommended), YAML file for review, or inline and save
@@ -96,12 +96,12 @@ Name the checks you plan to run in the same message and recommend one option. Us
 | Request | Route |
 | --- | --- |
 | One question about known tables | One `etl-verify check` command. Nothing to write or validate first |
-| A few related checks, used once | One `etl-verify run --inline "{target: dbo.T, key: id, tests: [Unique key, Check indexes]}"` |
+| A few related checks, used once | One `etl-verify run --inline "{target: dbo.T, key: id, tests: [No duplicates, Indexes enabled]}"` |
 | A question no check covers, or a quick look before choosing a check | One `etl-verify query "SELECT ..."` |
 | Regression, scheduled or shared tests, jobs or packages | A saved YAML file, following the steps below |
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
 etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance
 etl-verify check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
 ```
@@ -158,31 +158,31 @@ Read only the files the request needs. Each has examples to copy. Fragments that
 | Start a SQL Agent job or SSIS package, then check the load. `etl-verify jobs` and `etl-verify packages` list the names | [agent-jobs](references/agent-jobs.md) |
 | Generate or insert test rows | [test-data](references/test-data.md) |
 
-| Check | Question it answers |
-| --- | --- |
-| [connection](references/connection.md) | Can the tool reach the database |
-| [row_count](references/row-count.md) | Is the volume plausible |
-| [count_compare](references/count-compare.md) | Do both sides have the same number of rows |
-| [row_compare](references/row-compare.md) | Are the values equal, row by row |
-| [sum_compare](references/sum-compare.md) | Do totals, minimums, maximums or averages agree |
-| [reference](references/reference.md) | Does every key exist in the other table |
-| [not_null](references/not-null.md) | Are required columns filled |
-| [unique](references/unique.md) | Are there duplicates |
-| [allowed_values](references/allowed-values.md) | Is a code from the agreed list |
-| [range](references/range.md) | Is a number or date inside its limits |
-| [pattern](references/pattern.md) | Does text have the right format |
-| [freshness](references/freshness.md) | Is the data recent |
-| [scd0](references/scd0.md) | Do original values stay unchanged |
-| [scd1](references/scd1.md) | Was the target overwritten with the latest values |
-| [scd2](references/scd2.md) | Is history recorded correctly |
-| [schema_compare](references/schema-compare.md) | Do two tables have the same columns |
-| [schema_validate](references/schema-validate.md) | Do columns match a contract or snapshot |
-| [catalog_compare](references/catalog-compare.md) | Do two tables have the same indexes, keys and triggers |
-| [catalog_validate](references/catalog-validate.md) | Have those objects changed since a snapshot |
-| [constraint_health](references/constraint-health.md) | Are constraints enabled and trusted |
-| [index_health](references/index-health.md) | Are any indexes disabled |
-| [no_rows](references/no-rows.md) | Is an exception table or view empty |
-| [custom_sql](references/custom-sql.md) | Any other rule a SELECT can express |
+| Check | Checklist name | Question it answers |
+| --- | --- | --- |
+| [connection](references/connection.md) | `Check connection` | Can the tool reach the database |
+| [row_count](references/row-count.md) | `Row count in range` | Is the volume plausible |
+| [count_compare](references/count-compare.md) | `Compare row counts` | Do both sides have the same number of rows |
+| [row_compare](references/row-compare.md) | `Compare rows` | Are the values equal, row by row |
+| [sum_compare](references/sum-compare.md) | `Compare totals` | Do totals, minimums, maximums or averages agree |
+| [reference](references/reference.md) | `Source keys in target` | Does every key exist in the other table |
+| [not_null](references/not-null.md) | `No null values` | Are required columns filled |
+| [unique](references/unique.md) | `No duplicates` | Are there duplicates |
+| [allowed_values](references/allowed-values.md) | `Allowed values` | Is a code from the agreed list |
+| [range](references/range.md) | `Value range` | Is a number or date inside its limits |
+| [pattern](references/pattern.md) | `Column pattern` | Does text have the right format |
+| [freshness](references/freshness.md) | `Freshness` | Is the data recent |
+| [scd0](references/scd0.md) | `Values never change` (SCD0) | Do original values stay unchanged |
+| [scd1](references/scd1.md) | `Latest values overwritten` (SCD1) | Was the target overwritten with the latest values |
+| [scd2](references/scd2.md) | `Change history kept` (SCD2) | Is history recorded correctly |
+| [schema_compare](references/schema-compare.md) | `Compare schemas` | Do two tables have the same columns |
+| [schema_validate](references/schema-validate.md) | `Schema matches baseline` | Do columns match a contract or snapshot |
+| [catalog_compare](references/catalog-compare.md) | `Compare database objects` | Do two tables have the same indexes, keys and triggers |
+| [catalog_validate](references/catalog-validate.md) | `Objects match baseline` | Have those objects changed since a snapshot |
+| [constraint_health](references/constraint-health.md) | `Constraints enabled` | Are constraints enabled and trusted |
+| [index_health](references/index-health.md) | `Indexes enabled` | Are any indexes disabled |
+| [no_rows](references/no-rows.md) | `No exception rows` | Is an exception table or view empty |
+| [custom_sql](references/custom-sql.md) | `Custom SQL` | Any other rule a SELECT can express |
 
 ## Rules to follow
 

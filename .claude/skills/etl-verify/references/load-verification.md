@@ -19,19 +19,19 @@ etl-verify check "Compare rows" --source audit.DimCustomer_AfterFirstRun --targe
 No key disappeared:
 
 ```console
-etl-verify check "Check references" --source audit.DimCustomer_Before --target dbo.DimCustomer --key customer_id
+etl-verify check "Source keys in target" --source audit.DimCustomer_Before --target dbo.DimCustomer --key customer_id
 ```
 
 New source rows were inserted:
 
 ```console
-etl-verify check "Check references" --source stage.Customer --target dbo.DimCustomer --key customer_id
+etl-verify check "Source keys in target" --source stage.Customer --target dbo.DimCustomer --key customer_id
 ```
 
 Load columns are filled:
 
 ```console
-etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns batch_id loaded_at
+etl-verify check "No null values" --target dbo.DimCustomer --key customer_id --columns batch_id loaded_at
 ```
 
 ## New source rows were inserted
@@ -109,7 +109,7 @@ tests:
 tests:
   - Compare row counts
   - Compare rows: {columns: ['*'], exclude: [loaded_at]}
-  - Unique key
+  - No duplicates
 ```
 
 ## Source count equals inserted plus updated plus rejected
@@ -128,7 +128,7 @@ tests:
 
 ```yaml
 tests:
-  - Required columns: {columns: [batch_id, loaded_at, source_file]}
+  - No null values: {columns: [batch_id, loaded_at, source_file]}
   - Freshness: {column: loaded_at, max_age_hours: 24}
 ```
 

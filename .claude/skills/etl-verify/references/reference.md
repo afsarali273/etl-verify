@@ -1,50 +1,50 @@
 # reference: does every key exist in the other table
 
-Checklist name: `Check references`. Each distinct source key missing from the target is one finding. NULL source keys are ignored. Here `source` is the child and `target` is the parent.
+Checklist name: `Source keys in target`. Each distinct source key missing from the target is one finding. NULL source keys are ignored. Here `source` is the child and `target` is the parent.
 
 ## Without a file
 
 Orphan facts:
 
 ```console
-etl-verify check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
+etl-verify check "Source keys in target" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
 ```
 
 Every staged customer was loaded:
 
 ```console
-etl-verify check "Check references" --source stage.Customer --target dbo.DimCustomer --key customer_id
+etl-verify check "Source keys in target" --source stage.Customer --target dbo.DimCustomer --key customer_id
 ```
 
 Composite key:
 
 ```console
-etl-verify check "Check references" --source dbo.FactLedger --target dbo.DimAccount --key company_id account_code
+etl-verify check "Source keys in target" --source dbo.FactLedger --target dbo.DimAccount --key company_id account_code
 ```
 
 Parent must be active:
 
 ```console
-etl-verify check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_id --set "inputs.target.where=status = 'Active'"
+etl-verify check "Source keys in target" --source dbo.FactOrder --target dbo.DimCustomer --key customer_id --set "inputs.target.where=status = 'Active'"
 ```
 
 Padded or differently cased keys:
 
 ```console
-etl-verify check "Check references" --source stage.Ledger --target dbo.DimAccount --key account_code --set match.account_code.trim=trailing --set match.account_code.ignore_case=true
+etl-verify check "Source keys in target" --source stage.Ledger --target dbo.DimAccount --key account_code --set match.account_code.trim=trailing --set match.account_code.ignore_case=true
 ```
 
 Target keys that left the source:
 
 ```console
-etl-verify check "Check references" --source dbo.DimCustomer --target stage.Customer --key customer_id
+etl-verify check "Source keys in target" --source dbo.DimCustomer --target stage.Customer --key customer_id
 ```
 
 ## Every staged customer exists in the dimension
 
 ```yaml
 tests:
-  - Check references
+  - Source keys in target
 ```
 
 ## Orphan facts
@@ -85,14 +85,14 @@ checks:
 
 ```yaml
 tests:
-  - Check references: {key: [company_id, account_code]}
+  - Source keys in target: {key: [company_id, account_code]}
 ```
 
 ## Parent must be active
 
 ```yaml
 tests:
-  - Check references:
+  - Source keys in target:
       title: Customers exist and are active
       inputs:
         target: {where: "status = 'Active'"}
@@ -102,15 +102,15 @@ tests:
 
 ```yaml
 tests:
-  - Check references: {key: account_code, match: {account_code: {trim: trailing, ignore_case: true}}}
+  - Source keys in target: {key: account_code, match: {account_code: {trim: trailing, ignore_case: true}}}
 ```
 
 ## NULL foreign keys are not allowed
 
 ```yaml
 tests:
-  - Check references: {key: customer_id}
-  - Required columns: {table: source, columns: [customer_id]}
+  - Source keys in target: {key: customer_id}
+  - No null values: {table: source, columns: [customer_id]}
 ```
 
 ## Deletes: keys in the target that left the source

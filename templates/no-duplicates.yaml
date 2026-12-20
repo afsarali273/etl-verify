@@ -1,0 +1,17 @@
+# No duplicates: Are there duplicates?
+# For business keys, surrogate keys and files loaded twice.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-verify validate no-duplicates.yaml --list
+#   etl-verify run no-duplicates.yaml
+name: No duplicates
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - No duplicates
+  - No duplicates: {title: One invoice per company, columns: [company_id, invoice_no]}
+  - No duplicates: {title: One current row per customer, columns: [customer_id], where: 'is_current = 1'}
+  - No duplicates: {title: Tax number is unique when present, columns: [tax_number], where: 'tax_number IS NOT NULL', allow_empty: true}

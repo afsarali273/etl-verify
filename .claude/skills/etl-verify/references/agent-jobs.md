@@ -74,7 +74,7 @@ jobs:
     project_parameters:
       SourceFolder: 'D:\landing'
 tests:
-  - Minimum rows: {minimum: 1, where: 'batch_id = ?', params: [{param: batch}]}
+  - Row count in range: {minimum: 1, where: 'batch_id = ?', params: [{param: batch}]}
 ```
 
 `parameters` belong to the package and `project_parameters` to the project. Keep passwords in the SSIS environment, never in this file. The report shows parameter names but not their values.

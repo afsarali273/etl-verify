@@ -241,11 +241,11 @@ etl-verify access stage.Customer dbo.DimCustomer
 **3. Run your first check**
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
 ```
 
 ```text
-PASSED | Unique key | dbo.DimCustomer @ Warehouse | Rows 4
+PASSED | No duplicates | dbo.DimCustomer @ Warehouse | Rows 4
 report: reports/session-2026-12-20/index.html
 ```
 
@@ -272,7 +272,7 @@ etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer
 **Several checks, no file.** Leave out inner double quotes, and it works in both Command Prompt and PowerShell.
 
 ```console
-etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
+etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [No duplicates, Indexes enabled]}"
 ```
 
 **A file.** Best for checks you repeat, share or schedule. Copy one from [templates](templates/README.md) and change the names.
@@ -287,8 +287,8 @@ key: customer_id
 tests:
   - Compare row counts
   - Compare rows: [segment, balance]
-  - Unique key
-  - Required columns: [customer_id, segment]
+  - No duplicates
+  - No null values: [customer_id, segment]
 ```
 
 ```console
@@ -308,27 +308,27 @@ Each name links to its settings, examples and the meaning of its results. Each h
 | [Compare row counts](USAGE.md#compare-row-counts) | Do both tables have the same number of rows? |
 | [Compare rows](USAGE.md#compare-rows) | Are the values equal, row by row? |
 | [Compare totals](USAGE.md#compare-totals) | Do sums, minimums, maximums or averages agree? |
-| [Check references](USAGE.md#check-references) | Does every key exist in the other table? |
+| [Source keys in target](USAGE.md#source-keys-in-target) | Does every key exist in the other table? |
 
 **Data quality**
 
 | Validation | Question it answers |
 | --- | --- |
-| [Required columns](USAGE.md#required-columns) | Are the required columns filled? |
-| [Unique key](USAGE.md#unique-key) | Are there duplicates? |
+| [No null values](USAGE.md#no-null-values) | Are the required columns filled? |
+| [No duplicates](USAGE.md#no-duplicates) | Are there duplicates? |
 | [Allowed values](USAGE.md#allowed-values) | Is a code from the agreed list? |
 | [Value range](USAGE.md#value-range) | Is a number or date inside its limits? |
 | [Column pattern](USAGE.md#column-pattern) | Does text have the right format? |
-| [Minimum rows](USAGE.md#minimum-rows) | Did a plausible number of rows arrive? |
+| [Row count in range](USAGE.md#row-count-in-range) | Did a plausible number of rows arrive? |
 | [Freshness](USAGE.md#freshness) | Is the data recent? |
 
 **History (slowly changing dimensions)**
 
 | Validation | Question it answers |
 | --- | --- |
-| [Original values](USAGE.md#original-values) (SCD0) | Do original values stay unchanged? |
-| [Current values](USAGE.md#current-values) (SCD1) | Was the target overwritten with the latest values? |
-| [Version history](USAGE.md#version-history) (SCD2) | Is history recorded without overlaps or wrong flags? |
+| [Values never change](USAGE.md#values-never-change) (SCD0) | Do original values stay unchanged? |
+| [Latest values overwritten](USAGE.md#latest-values-overwritten) (SCD1) | Was the target overwritten with the latest values? |
+| [Change history kept](USAGE.md#change-history-kept) (SCD2) | Is history recorded without overlaps or wrong flags? |
 
 <p align="center">
   <img src="docs/images/scd2.svg" alt="Four customer timelines: a correct history, an overlap, a gap and a wrong current flag" width="100%">
@@ -339,11 +339,11 @@ Each name links to its settings, examples and the meaning of its results. Each h
 | Validation | Question it answers |
 | --- | --- |
 | [Compare schemas](USAGE.md#compare-schemas) | Do two tables have the same columns and types? |
-| [Validate schema](USAGE.md#validate-schema) | Does a table match its design or an earlier snapshot? |
+| [Schema matches baseline](USAGE.md#schema-matches-baseline) | Does a table match its design or an earlier snapshot? |
 | [Compare database objects](USAGE.md#compare-database-objects) | Do two tables have the same indexes, keys, constraints and triggers? |
-| [Validate database objects](USAGE.md#validate-database-objects) | Have those objects changed since a snapshot? |
-| [Check constraints](USAGE.md#check-constraints) | Are foreign keys and check constraints enabled and trusted? |
-| [Check indexes](USAGE.md#check-indexes) | Are any indexes disabled? |
+| [Objects match baseline](USAGE.md#objects-match-baseline) | Have those objects changed since a snapshot? |
+| [Constraints enabled](USAGE.md#constraints-enabled) | Are foreign keys and check constraints enabled and trusted? |
+| [Indexes enabled](USAGE.md#indexes-enabled) | Are any indexes disabled? |
 
 **Connection and your own rules**
 
@@ -360,23 +360,23 @@ Each name links to its settings, examples and the meaning of its results. Each h
 etl-verify check "Compare row counts" --source stage.Customer --target dbo.DimCustomer
 etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance
 etl-verify check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set tolerance=0.05
-etl-verify check "Check references" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
-etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns customer_id segment
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "Source keys in target" --source dbo.FactOrder --target dbo.DimCustomer --key customer_sk
+etl-verify check "No null values" --target dbo.DimCustomer --key customer_id --columns customer_id segment
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
 etl-verify check "Allowed values" --target dbo.DimCustomer --key customer_id --set column=status --set "values=Active,Closed"
 etl-verify check "Value range" --target dbo.DimCustomer --key customer_id --set column=balance --set minimum=0
 etl-verify check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=country_code --set "regex=[A-Z]{2}"
-etl-verify check "Minimum rows" --target dbo.DimCustomer --set minimum=1000
+etl-verify check "Row count in range" --target dbo.DimCustomer --set minimum=1000
 etl-verify check "Freshness" --target dbo.DimCustomer --set column=loaded_at --set max_age_hours=24
-etl-verify check "Original values" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email
-etl-verify check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
+etl-verify check "Values never change" --source audit.CustomerBaseline --target dbo.DimCustomer --key customer_id --columns original_region
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email
+etl-verify check "Change history kept" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
 etl-verify check "Compare schemas" --source stage.Customer --target dbo.DimCustomer
-etl-verify check "Validate schema" --target dbo.DimCustomer --set baseline=before-columns.json
+etl-verify check "Schema matches baseline" --target dbo.DimCustomer --set baseline=before-columns.json
 etl-verify check "Compare database objects" --source dbo.FactOrder --target dbo.FactOrder_New
-etl-verify check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
-etl-verify check "Check constraints" --target dbo.FactOrder
-etl-verify check "Check indexes" --target dbo.FactOrder
+etl-verify check "Objects match baseline" --target dbo.DimCustomer --set baseline=before-objects.json
+etl-verify check "Constraints enabled" --target dbo.FactOrder
+etl-verify check "Indexes enabled" --target dbo.FactOrder
 etl-verify check "Check connection"
 etl-verify check "No exception rows" --target audit.CustomerExceptions --columns customer_id reason
 etl-verify check "Custom SQL" --set "query=SELECT order_id FROM dbo.FactOrder WHERE ship_date < order_date" --set key=order_id
@@ -434,12 +434,12 @@ key: customer_id
 exclude: [loaded_at]
 tests:
   - Check connection
-  - Minimum rows: {title: Staging is not empty, table: source, minimum: 1}
+  - Row count in range: {title: Staging is not empty, table: source, minimum: 1}
   - Compare row counts
   - Compare rows: [customer_name, segment, balance]
   - Compare totals: {column: balance, tolerance: 0.01}
-  - Unique key
-  - Required columns: [customer_id, customer_name]
+  - No duplicates
+  - No null values: [customer_id, customer_name]
   - Allowed values: {column: segment, values: [Retail, Business]}
   - Freshness: {column: loaded_at, max_age_hours: 24}
 ```
@@ -473,13 +473,13 @@ source: stage.Customer
 target: dbo.DimCustomer
 key: customer_id
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current, contiguous: true}
-  - Current values:
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current, contiguous: true}
+  - Latest values overwritten:
       title: Current version equals the source
       columns: [segment, city]
       inputs:
         target: {where: 'is_current = 1'}
-  - Unique key: {title: One version per start date, columns: [customer_id, valid_from]}
+  - No duplicates: {title: One version per start date, columns: [customer_id, valid_from]}
 ```
 
 If open versions end on a fixed date instead of NULL, add `open_end: '9999-12-31'`. If the flag holds Y and N, add `current_value: Y, expired_value: N`.
@@ -532,8 +532,8 @@ Take snapshots before the release, then check against them afterwards.
 ```console
 etl-verify snapshot dbo.DimCustomer before-columns.json
 etl-verify snapshot dbo.DimCustomer before-objects.json --objects
-etl-verify check "Validate schema" --target dbo.DimCustomer --set baseline=before-columns.json
-etl-verify check "Validate database objects" --target dbo.DimCustomer --set baseline=before-objects.json
+etl-verify check "Schema matches baseline" --target dbo.DimCustomer --set baseline=before-columns.json
+etl-verify check "Objects match baseline" --target dbo.DimCustomer --set baseline=before-objects.json
 ```
 
 </details>
@@ -578,7 +578,7 @@ jobs:
     parameters: {BatchId: {param: batch}}
 tests:
   - Compare row counts
-  - Unique key
+  - No duplicates
 ```
 
 ```console
@@ -661,7 +661,7 @@ tests:
       where: 'updated_at >= ?'
       params: [{param: since}]
   - Value range: {column: balance, minimum: 0, severity: warning}
-  - Required columns: {columns: [email], max_percent: 2}
+  - No null values: {columns: [email], max_percent: 2}
 report: {sample_limit: 500, directory: reports}   # findings shown for each check
 ```
 
@@ -785,7 +785,7 @@ Run your checks as often as you need, then merge the results into one HTML page,
 ```console
 etl-verify run customers.yaml
 etl-verify run orders.yaml
-etl-verify check "Check indexes" --target dbo.FactOrder
+etl-verify check "Indexes enabled" --target dbo.FactOrder
 etl-verify combine --name release-5
 ```
 
@@ -797,7 +797,7 @@ etl-verify combine --name release-5
 | Only the runs you name | `etl-verify combine RUN-FOLDER SESSION-NAME` |
 
 <p align="center">
-  <img src="docs/images/combined-report.png" alt="A final report made from four runs, with totals, the list of runs and the results" width="100%">
+  <img src="docs/images/combined-report.png" alt="A final report made from two runs, with totals, the list of runs and the results" width="100%">
 </p>
 
 The final report lists its runs, and a click on one shows only its checks. If a check ran more than once, the newest result counts and a note names the earlier ones. Add `--keep-all` to show every result. The original reports stay as they are.
@@ -1050,7 +1050,7 @@ Add `--help` to any command for all its options.
 
 **Why does a check fail when the values look the same?** Text is compared exactly, including case and trailing spaces. Use `match` to relax that.
 
-**Can the source hold only new rows?** Yes. Add `ignore_target_only: true` to `Compare rows` or `Current values`, so older target rows are not reported.
+**Can the source hold only new rows?** Yes. Add `ignore_target_only: true` to `Compare rows` or `Latest values overwritten`, so older target rows are not reported.
 
 </details>
 

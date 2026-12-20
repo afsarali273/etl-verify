@@ -7,11 +7,11 @@ Start from the closest one, replace the names with those found by `etl-verify ta
 Use these when the checks will not be repeated. Each adds its results to one session report.
 
 ```console
-etl-verify run --inline "{source: stage.Customer, key: customer_id, tests: [Minimum rows: 1, Unique key, Required columns: [customer_id, customer_name]]}" --session staging
-etl-verify run --inline "{source: stage.Customer, target: dbo.Customer, key: customer_id, tests: [Compare row counts, Compare rows: [segment, balance], Unique key]}" --session full-load
-etl-verify run --inline "{source: stage.Customer, target: dbo.DimCustomer, key: customer_id, tests: [Current values: {columns: [segment, email], ignore_target_only: true}, Unique key]}" --session scd1-load
-etl-verify run --inline "{source: stage.Customer, target: dbo.DimCustomer, key: customer_id, tests: [Version history: {start: valid_from, end: valid_to, current: is_current}, Current values: {columns: [segment, city], inputs: {target: {where: is_current = 1}}}]}" --session scd2-load
-etl-verify run --inline "{target: dbo.FactOrder, key: order_id, tests: [Unique key, Check constraints, Check indexes, Value range: {column: amount, minimum: 0}]}" --session fact-load
+etl-verify run --inline "{source: stage.Customer, key: customer_id, tests: [Row count in range: 1, No duplicates, No null values: [customer_id, customer_name]]}" --session staging
+etl-verify run --inline "{source: stage.Customer, target: dbo.Customer, key: customer_id, tests: [Compare row counts, Compare rows: [segment, balance], No duplicates]}" --session full-load
+etl-verify run --inline "{source: stage.Customer, target: dbo.DimCustomer, key: customer_id, tests: [Latest values overwritten: {columns: [segment, email], ignore_target_only: true}, No duplicates]}" --session scd1-load
+etl-verify run --inline "{source: stage.Customer, target: dbo.DimCustomer, key: customer_id, tests: [Change history kept: {start: valid_from, end: valid_to, current: is_current}, Latest values overwritten: {columns: [segment, city], inputs: {target: {where: is_current = 1}}}]}" --session scd2-load
+etl-verify run --inline "{target: dbo.FactOrder, key: order_id, tests: [No duplicates, Constraints enabled, Indexes enabled, Value range: {column: amount, minimum: 0}]}" --session fact-load
 ```
 
 ## Staging arrived correctly, before the load
@@ -24,10 +24,10 @@ source: stage.Customer
 key: customer_id
 tests:
   - Check connection
-  - Minimum rows: 1
+  - Row count in range: 1
   - Freshness: {column: loaded_at, max_age_hours: 24}
-  - Required columns: [customer_id, customer_name]
-  - Unique key
+  - No null values: [customer_id, customer_name]
+  - No duplicates
   - Allowed values: {column: segment, values: [Retail, Business]}
   - Column pattern: {column: country_code, regex: '[A-Z]{2}'}
 ```
@@ -46,10 +46,10 @@ tests:
   - Compare row counts
   - Compare totals: balance
   - Compare rows: ['*']
-  - Unique key
-  - Required columns: [customer_id]
-  - Check constraints
-  - Check indexes
+  - No duplicates
+  - No null values: [customer_id]
+  - Constraints enabled
+  - Indexes enabled
 ```
 
 ## Incremental load into an SCD1 table
@@ -63,14 +63,14 @@ target: dbo.Customer
 key: customer_id
 parameters: {batch: 1}
 tests:
-  - Minimum rows: {table: source, minimum: 1, where: 'batch_id = ?', params: [{param: batch}]}
-  - Unique key: {title: One change per customer in the batch, table: source, columns: [customer_id], where: 'batch_id = ?', params: [{param: batch}]}
-  - Current values:
+  - Row count in range: {table: source, minimum: 1, where: 'batch_id = ?', params: [{param: batch}]}
+  - No duplicates: {title: One change per customer in the batch, table: source, columns: [customer_id], where: 'batch_id = ?', params: [{param: batch}]}
+  - Latest values overwritten:
       columns: [segment, email]
       ignore_target_only: true
       inputs:
         source: {where: 'batch_id = ?', params: [{param: batch}]}
-  - Unique key
+  - No duplicates
 ```
 
 ## SCD2 dimension
@@ -83,13 +83,13 @@ source: stage.Customer
 target: dbo.DimCustomer
 key: customer_id
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current}
-  - Current values:
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current}
+  - Latest values overwritten:
       columns: [segment, city]
       inputs:
         target: {where: 'is_current = 1'}
-  - Unique key: {title: One version per start, columns: [customer_id, valid_from]}
-  - Required columns: [customer_sk, customer_id, valid_from]
+  - No duplicates: {title: One version per start, columns: [customer_id, valid_from]}
+  - No null values: [customer_sk, customer_id, valid_from]
 ```
 
 ## Dimension with SCD0, SCD1 and SCD2 columns
@@ -208,9 +208,9 @@ database: Warehouse
 target: dbo.DimCustomer
 key: customer_id
 tests:
-  - Minimum rows: 1
-  - Unique key: {columns: [customer_id], where: 'is_current = 1'}
-  - Required columns: [customer_id, customer_name]
+  - Row count in range: 1
+  - No duplicates: {columns: [customer_id], where: 'is_current = 1'}
+  - No null values: [customer_id, customer_name]
   - Allowed values: {column: status, values: [Active, Closed]}
   - Value range: {column: credit_limit, minimum: 0}
   - Column pattern: {column: email, regex: '[^@\s]+@[^@\s]+\.[^@\s]+'}
@@ -229,8 +229,8 @@ database: Warehouse
 target: dbo.DimDate
 key: date_key
 tests:
-  - Unique key: [calendar_date]
-  - Minimum rows: {minimum: 365, maximum: 365, where: 'calendar_year = ?', params: [2026]}
+  - No duplicates: [calendar_date]
+  - Row count in range: {minimum: 365, maximum: 365, where: 'calendar_year = ?', params: [2026]}
   - Value range: {column: month_number, minimum: 1, maximum: 12}
   - Custom SQL:
       title: Missing calendar days

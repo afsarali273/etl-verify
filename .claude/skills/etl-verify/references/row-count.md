@@ -1,72 +1,72 @@
 # row_count: is the volume of one table plausible
 
-Checklist name: `Minimum rows`. The default minimum is 1. Bounds are inclusive.
+Checklist name: `Row count in range`. The default minimum is 1. Bounds are inclusive.
 
 ## Without a file
 
 Not empty:
 
 ```console
-etl-verify check "Minimum rows" --target dbo.DimCustomer
+etl-verify check "Row count in range" --target dbo.DimCustomer
 ```
 
 Inside an expected band:
 
 ```console
-etl-verify check "Minimum rows" --target stage.Customer --set minimum=9000 --set maximum=11000
+etl-verify check "Row count in range" --target stage.Customer --set minimum=9000 --set maximum=11000
 ```
 
 Loaded today:
 
 ```console
-etl-verify check "Minimum rows" --target dbo.FactOrder --where "loaded_at >= CAST(SYSDATETIME() AS date)"
+etl-verify check "Row count in range" --target dbo.FactOrder --where "loaded_at >= CAST(SYSDATETIME() AS date)"
 ```
 
 One batch:
 
 ```console
-etl-verify check "Minimum rows" --target stage.Orders --where "batch_id = ?" --set params=42
+etl-verify check "Row count in range" --target stage.Orders --where "batch_id = ?" --set params=42
 ```
 
 Must be empty:
 
 ```console
-etl-verify check "Minimum rows" --target etl.RejectedRows --set minimum=0 --set maximum=0
+etl-verify check "Row count in range" --target etl.RejectedRows --set minimum=0 --set maximum=0
 ```
 
 ## Table is not empty
 
 ```yaml
 tests:
-  - Minimum rows: 1
+  - Row count in range: 1
 ```
 
 ## Source file arrived with enough rows
 
 ```yaml
 tests:
-  - Minimum rows: {title: Staging received the file, table: source, minimum: 1000}
+  - Row count in range: {title: Staging received the file, table: source, minimum: 1000}
 ```
 
 ## Volume stays inside an expected band
 
 ```yaml
 tests:
-  - Minimum rows: {minimum: 9000, maximum: 11000}
+  - Row count in range: {minimum: 9000, maximum: 11000}
 ```
 
 ## Exact number of rows, such as a calendar year
 
 ```yaml
 tests:
-  - Minimum rows: {title: Full year of dates, minimum: 365, maximum: 365, where: 'calendar_year = ?', params: [2026]}
+  - Row count in range: {title: Full year of dates, minimum: 365, maximum: 365, where: 'calendar_year = ?', params: [2026]}
 ```
 
 ## Today's batch was loaded
 
 ```yaml
 tests:
-  - Minimum rows: {title: Rows loaded today, minimum: 1, where: 'loaded_at >= CAST(SYSDATETIME() AS date)'}
+  - Row count in range: {title: Rows loaded today, minimum: 1, where: 'loaded_at >= CAST(SYSDATETIME() AS date)'}
 ```
 
 ## A specific batch, chosen at run time
@@ -76,7 +76,7 @@ Run with `--param batch=42`.
 ```yaml
 parameters: {batch: 1}
 tests:
-  - Minimum rows: {minimum: 1, where: 'batch_id = ?', params: [{param: batch}]}
+  - Row count in range: {minimum: 1, where: 'batch_id = ?', params: [{param: batch}]}
 ```
 
 ## Table must be empty, such as an error or reject table

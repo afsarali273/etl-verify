@@ -51,7 +51,7 @@ tests:
 
 ```yaml
 tests:
-  - Required columns: [status]
+  - No null values: [status]
   - Allowed values: {column: status, values: [Active, Closed]}
 ```
 

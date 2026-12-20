@@ -37,9 +37,9 @@ class CombineTests(unittest.TestCase):
             return list(csv.DictReader(stream))
 
     def test_files_and_quick_checks_become_one_report(self):
-        self.call("run", self.file("history", "Unique key, Check indexes"), code=1)
+        self.call("run", self.file("history", "No duplicates, Indexes enabled"), code=1)
         self.call("run", self.file("load", "Compare row counts, Compare rows: [segment, balance]", "dbo.Customer"), code=1)
-        self.call("check", "Required columns", "--target", "dbo.Keyless", "--columns", "code", "--session", "extra", code=1)
+        self.call("check", "No null values", "--target", "dbo.Keyless", "--columns", "code", "--session", "extra", code=1)
         before = {p: p.read_bytes() for p in Path("reports").rglob("*") if p.is_file()}
         text = self.call("combine", "--name", "final", code=1)
         self.assertIn("Combined 3 runs | 5 checks", text)
@@ -48,9 +48,9 @@ class CombineTests(unittest.TestCase):
         self.assertEqual({r["name"] for r in data["runs"]}, {"history", "load", "Validation session extra"})
         self.assertEqual(data["mismatches"], len(rows))
         self.assertEqual({(r["run"], r["tables"], r["check"]) for r in rows},
-                         {("history", "dbo.DimCustomer · Warehouse", "Unique key"),
+                         {("history", "dbo.DimCustomer · Warehouse", "No duplicates"),
                           ("load", "stage.Customer → dbo.Customer · Warehouse", "Compare rows"),
-                          ("Validation session extra", "dbo.Keyless · Warehouse", "Required columns")})
+                          ("Validation session extra", "dbo.Keyless · Warehouse", "No null values")})
         html = Path("reports/combined-final/index.html").read_text(encoding="utf-8")
         for expected in ("Runs in this report: 3", "Combined report final", 'href="mismatches.csv"', "unique, history"):
             self.assertIn(expected, html)
@@ -58,7 +58,7 @@ class CombineTests(unittest.TestCase):
         self.assertIn("Combined 3 runs", self.call("combine", "--name", "final", "--all", code=1))
 
     def test_a_repeated_check_shows_its_newest_result(self):
-        path = self.file("load", "Unique key, Check indexes")
+        path = self.file("load", "No duplicates, Indexes enabled")
         self.call("run", path, code=1)
         table = TABLES["[dbo].[DimCustomer]"]
         with patch.dict(table, rows=table["rows"][1:]):
@@ -81,15 +81,15 @@ class CombineTests(unittest.TestCase):
 
     def test_other_tables_and_batches_are_not_repeats(self):
         for target in ("dbo.DimCustomer", "dbo.Customer"):
-            self.call("run", self.file("same", "Minimum rows", target))
+            self.call("run", self.file("same", "Row count in range", target))
         for batch in (1, 2):
-            self.call("check", "Minimum rows", "--target", "dbo.Customer", "--where", f"customer_id >= {batch}", "--session", "q")
+            self.call("check", "Row count in range", "--target", "dbo.Customer", "--where", f"customer_id >= {batch}", "--session", "q")
         self.call("combine", "--name", "x")
         self.assertEqual(len(self.summary("x")["results"]), 4)
 
     def test_file_runs_can_share_a_session(self):
-        self.call("run", self.file("one", "Unique key"), "--session", "s", code=1)
-        self.call("run", self.file("two", "Check indexes"), "--session", "s")
+        self.call("run", self.file("one", "No duplicates"), "--session", "s", code=1)
+        self.call("run", self.file("two", "Indexes enabled"), "--session", "s")
         self.call(*test_inline.UNIQUE, "--session", "s", code=1)
         self.assertEqual([p.name for p in Path("reports").iterdir()], ["session-s"])
         data = json.loads(self.call("report", "--session", "s", "--json"))
@@ -101,7 +101,7 @@ class CombineTests(unittest.TestCase):
 
     def test_unusable_input_is_refused_or_named(self):
         self.assertIn("No finished runs", self.call("combine", code=2))
-        self.call("run", self.file("load", "Unique key"), code=1)
+        self.call("run", self.file("load", "No duplicates"), code=1)
         run = next(Path("reports").iterdir())
         self.assertIn("No run or session", self.call("combine", "nope", code=2))
         self.assertIn("--last or --all", self.call("combine", run.name, "--all", code=2))

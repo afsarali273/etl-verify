@@ -1,14 +1,14 @@
-# Validate database objects: Have indexes, keys, constraints or triggers changed since a snapshot?
+# Objects match baseline: Have indexes, keys, constraints or triggers changed since a snapshot?
 # Before and after a release or a large load.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-verify validate validate-database-objects.yaml --list
-#   etl-verify run validate-database-objects.yaml
-name: Validate database objects
+#   etl-verify validate objects-match-baseline.yaml --list
+#   etl-verify run objects-match-baseline.yaml
+name: Objects match baseline
 server: SQLHOST
 database: Warehouse
 target: dbo.DimCustomer
 tests:
   # Replace the sample file first:
   #   etl-verify snapshot dbo.DimCustomer before-objects.json --objects
-  - Validate database objects: before-objects.json
+  - Objects match baseline: before-objects.json

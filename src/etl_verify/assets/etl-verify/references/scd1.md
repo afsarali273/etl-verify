@@ -1,65 +1,65 @@
 # scd1: was the target overwritten with the latest values
 
-Checklist name: `Current values`. One target row per business key, equal to the source in the named columns. There is no history.
+Checklist name: `Latest values overwritten`. One target row per business key, equal to the source in the named columns. There is no history.
 
 ## Without a file
 
 Full source:
 
 ```console
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email
 ```
 
 Incremental source:
 
 ```console
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email --set ignore_target_only=true
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment email --set ignore_target_only=true
 ```
 
 One batch:
 
 ```console
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true --set "inputs.source.where=batch_id = 42"
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true --set "inputs.source.where=batch_id = 42"
 ```
 
 Source without its deleted rows:
 
 ```console
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true --set "inputs.source.where=change_type <> 'D'"
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true --set "inputs.source.where=change_type <> 'D'"
 ```
 
 Quiet day with no changes:
 
 ```console
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true --set allow_empty=true
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set ignore_target_only=true --set allow_empty=true
 ```
 
 SCD1 column in an SCD2 table:
 
 ```console
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns email --set "inputs.target.where=is_current = 1"
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns email --set "inputs.target.where=is_current = 1"
 ```
 
 ## Full source
 
 ```yaml
 tests:
-  - Current values: [segment, email, phone]
-  - Unique key
+  - Latest values overwritten: [segment, email, phone]
+  - No duplicates
 ```
 
 ## Incremental source with only new and changed rows
 
 ```yaml
 tests:
-  - Current values: {columns: [segment, email], ignore_target_only: true}
+  - Latest values overwritten: {columns: [segment, email], ignore_target_only: true}
 ```
 
 ## Incremental day with no changes
 
 ```yaml
 tests:
-  - Current values: {columns: [segment], ignore_target_only: true, allow_empty: true}
+  - Latest values overwritten: {columns: [segment], ignore_target_only: true, allow_empty: true}
 ```
 
 ## One batch
@@ -67,7 +67,7 @@ tests:
 ```yaml
 parameters: {batch: 1}
 tests:
-  - Current values:
+  - Latest values overwritten:
       columns: [segment, email]
       ignore_target_only: true
       inputs:
@@ -78,7 +78,7 @@ tests:
 
 ```yaml
 tests:
-  - Current values:
+  - Latest values overwritten:
       columns: [segment]
       ignore_target_only: true
       inputs:
@@ -94,7 +94,7 @@ tests:
 
 ```yaml
 tests:
-  - Current values:
+  - Latest values overwritten:
       title: Active rows are up to date
       columns: [segment]
       ignore_target_only: true
@@ -115,7 +115,7 @@ An SCD1 column is normally overwritten on **every** version, not only the curren
 
 ```yaml
 tests:
-  - Current values:
+  - Latest values overwritten:
       columns: [email]
       inputs:
         target: {where: 'is_current = 1'}

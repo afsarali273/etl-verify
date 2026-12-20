@@ -3,7 +3,7 @@
 `etl-verify run checks.yaml --json` returns counts and file paths. A [quick check](quick-checks.md) prints one line per check instead:
 
 ```text
-FAILED | Unique key | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3
+FAILED | No duplicates | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3
 report: reports/session-2026-12-20/index.html
 ```
 

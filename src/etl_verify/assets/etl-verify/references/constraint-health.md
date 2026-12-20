@@ -1,19 +1,19 @@
 # constraint_health: are foreign keys and check constraints enabled and trusted
 
-Checklist name: `Check constraints`. Loads often disable constraints for speed. If they are enabled again without `WITH CHECK`, SQL Server does not verify old rows and marks them untrusted.
+Checklist name: `Constraints enabled`. Loads often disable constraints for speed. If they are enabled again without `WITH CHECK`, SQL Server does not verify old rows and marks them untrusted.
 
 ## Without a file
 
 One table:
 
 ```console
-etl-verify check "Check constraints" --target dbo.FactOrder
+etl-verify check "Constraints enabled" --target dbo.FactOrder
 ```
 
 Warn only:
 
 ```console
-etl-verify check "Check constraints" --target dbo.FactOrder --set severity=warning
+etl-verify check "Constraints enabled" --target dbo.FactOrder --set severity=warning
 ```
 
 Every foreign key in the database:
@@ -32,7 +32,7 @@ etl-verify check "Custom SQL" --set "query=SELECT name FROM sys.check_constraint
 
 ```yaml
 tests:
-  - Check constraints
+  - Constraints enabled
 ```
 
 ## Constraints plus the data they protect

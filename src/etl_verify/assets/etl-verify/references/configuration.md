@@ -9,26 +9,26 @@ Every setting except `jobs` also works through `--set`, `--inline` or piped text
 Warn instead of fail:
 
 ```console
-etl-verify check "Required columns" --target dbo.DimCustomer --key customer_id --columns email --set severity=warning
+etl-verify check "No null values" --target dbo.DimCustomer --key customer_id --columns email --set severity=warning
 ```
 
 Accept a known number of findings:
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id --set max_findings=3
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id --set max_findings=3
 ```
 
 Another saved connection:
 
 ```console
-etl-verify check "Minimum rows" --target dbo.FactOrder --connection mart
+etl-verify check "Row count in range" --target dbo.FactOrder --connection mart
 ```
 
 Connection settings and limits for several checks:
 
 ```console
-etl-verify run --inline "{connection: {query_timeout: 1800, isolation: snapshot}, target: dbo.FactOrder, key: order_id, tests: [Unique key, Check indexes]}"
-etl-verify run --inline "{report: {sample_limit: 50}, target: dbo.FactOrder, key: order_id, tests: [Required columns: {columns: [amount], severity: warning, max_percent: 1}]}"
+etl-verify run --inline "{connection: {query_timeout: 1800, isolation: snapshot}, target: dbo.FactOrder, key: order_id, tests: [No duplicates, Indexes enabled]}"
+etl-verify run --inline "{report: {sample_limit: 50}, target: dbo.FactOrder, key: order_id, tests: [No null values: {columns: [amount], severity: warning, max_percent: 1}]}"
 ```
 
 ## Checklist with everything
@@ -51,9 +51,9 @@ settings: {fetch_size: 5000}
 report: {directory: reports, sample_limit: 50}
 tests:
   - Compare row counts
-  - Check references: {title: Orders have a customer, source: orders, target: target, key: customer_id}
-  - Check references: {title: Countries exist, source: target, target: countries, key: country_code}
-  - Unique key: {table: orders, columns: [order_id]}
+  - Source keys in target: {title: Orders have a customer, source: orders, target: target, key: customer_id}
+  - Source keys in target: {title: Countries exist, source: target, target: countries, key: country_code}
+  - No duplicates: {table: orders, columns: [order_id]}
 ```
 
 ## Same file for QA and production
@@ -139,7 +139,7 @@ A warning is shown in the report but does not change the exit code. Errors that 
 
 ```yaml
 tests:
-  - Required columns: {columns: [phone], max_percent: 5}
+  - No null values: {columns: [phone], max_percent: 5}
   - Compare rows: {columns: [segment], max_findings: 3}
 ```
 

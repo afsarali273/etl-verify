@@ -10,4 +10,4 @@ jobs:
   - {name: Load Customer Warehouse, timeout: 1800}
 tests:
   - Compare row counts
-  - Unique key
+  - No duplicates

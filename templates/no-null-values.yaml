@@ -1,0 +1,17 @@
+# No null values: Are the required columns filled?
+# For columns that must never be NULL.
+#
+# Change the server, database, table and column names, and keep only the tests you need. Then run:
+#   etl-verify validate no-null-values.yaml --list
+#   etl-verify run no-null-values.yaml
+name: No null values
+server: SQLHOST
+database: Warehouse
+source: stage.Customer
+target: dbo.DimCustomer
+key: customer_id
+tests:
+  - No null values: [customer_id, segment]
+  - No null values: {title: Every column except optional ones, columns: ['*'], exclude: [middle_name, closed_at]}
+  - No null values: {title: Closed accounts have a close date, columns: [closed_at], where: "status = 'Closed'", allow_empty: true}
+  - No null values: {title: At most 5 percent without email, columns: [email], max_percent: 5}

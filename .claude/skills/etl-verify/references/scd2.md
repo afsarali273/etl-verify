@@ -1,6 +1,6 @@
 # scd2: is history recorded correctly
 
-Checklist name: `Version history`. It checks one history table: valid periods, no overlaps, one current version that comes last, and a current flag that agrees with the open end date. It does **not** compare values with the source, so add `Current values`.
+Checklist name: `Change history kept`. It checks one history table: valid periods, no overlaps, one current version that comes last, and a current flag that agrees with the open end date. It does **not** compare values with the source, so add `Latest values overwritten`.
 
 Settle three things first: what the current flag contains, what an open end date looks like, and whether the end date belongs to the version.
 
@@ -9,51 +9,51 @@ Settle three things first: what the current flag contains, what an open end date
 Bit flag and NULL open end:
 
 ```console
-etl-verify check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
+etl-verify check "Change history kept" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
 ```
 
 Y and N flag, open end 9999-12-31:
 
 ```console
-etl-verify check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=current_flag --set current_value=Y --set expired_value=N --set open_end=9999-12-31
+etl-verify check "Change history kept" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=current_flag --set current_value=Y --set expired_value=N --set open_end=9999-12-31
 ```
 
 End date is the last valid day, no gaps:
 
 ```console
-etl-verify check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current --set inclusive_end=day --set contiguous=true
+etl-verify check "Change history kept" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current --set inclusive_end=day --set contiguous=true
 ```
 
 Composite key, without the unknown member:
 
 ```console
-etl-verify check "Version history" --target dbo.DimCustomer --key company_id customer_id --set start=valid_from --set end=valid_to --set current=is_current --where "customer_sk > 0"
+etl-verify check "Change history kept" --target dbo.DimCustomer --key company_id customer_id --set start=valid_from --set end=valid_to --set current=is_current --where "customer_sk > 0"
 ```
 
-Current version equals the source, which Version history does not check:
+Current version equals the source, which `Change history kept` does not check:
 
 ```console
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment city --set "inputs.target.where=is_current = 1"
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment city --set "inputs.target.where=is_current = 1"
 ```
 
 One version per start date:
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --columns customer_id valid_from
+etl-verify check "No duplicates" --target dbo.DimCustomer --columns customer_id valid_from
 ```
 
 ## Usual design: bit flag, NULL open end, exclusive end
 
 ```yaml
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current}
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current}
 ```
 
 ## Open end is 9999-12-31
 
 ```yaml
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current, open_end: '9999-12-31'}
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current, open_end: '9999-12-31'}
 ```
 
 Use the exact stored value, such as `'9999-12-31T23:59:59'`.
@@ -62,7 +62,7 @@ Use the exact stored value, such as `'9999-12-31T23:59:59'`.
 
 ```yaml
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: current_flag, current_value: Y, expired_value: N}
+  - Change history kept: {start: valid_from, end: valid_to, current: current_flag, current_value: Y, expired_value: N}
 ```
 
 Quote `'Yes'` and `'No'`.
@@ -73,7 +73,7 @@ January 31 is followed by February 1.
 
 ```yaml
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current, inclusive_end: day, contiguous: true}
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current, inclusive_end: day, contiguous: true}
 ```
 
 ## End is one second before the next start
@@ -82,14 +82,14 @@ Also accepts 23:59:59.997 followed by midnight.
 
 ```yaml
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current, inclusive_end: second, contiguous: true}
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current, inclusive_end: second, contiguous: true}
 ```
 
 ## No gaps allowed
 
 ```yaml
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current, contiguous: true}
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current, contiguous: true}
 ```
 
 Leave `contiguous` out when a customer can leave and return.
@@ -98,36 +98,36 @@ Leave `contiguous` out when a customer can leave and return.
 
 ```yaml
 tests:
-  - Version history: {key: [company_id, customer_id], start: valid_from, end: valid_to, current: is_current}
+  - Change history kept: {key: [company_id, customer_id], start: valid_from, end: valid_to, current: is_current}
 ```
 
 ## Leave out the "unknown" member
 
 ```yaml
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current, where: 'customer_sk > 0'}
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current, where: 'customer_sk > 0'}
 ```
 
 ## Complete set for an SCD2 dimension
 
 ```yaml
 tests:
-  - Version history: {start: valid_from, end: valid_to, current: is_current}
-  - Current values:
+  - Change history kept: {start: valid_from, end: valid_to, current: is_current}
+  - Latest values overwritten:
       title: Current version equals the source
       columns: [segment, city]
       inputs:
         target: {where: 'is_current = 1'}
-  - Unique key: {title: One version per start, columns: [customer_id, valid_from]}
-  - Unique key: {title: Surrogate key is unique, columns: [customer_sk]}
-  - Required columns: [customer_sk, customer_id, valid_from, is_current]
+  - No duplicates: {title: One version per start, columns: [customer_id, valid_from]}
+  - No duplicates: {title: Surrogate key is unique, columns: [customer_sk]}
+  - No null values: [customer_sk, customer_id, valid_from, is_current]
 ```
 
 ## Incremental source
 
 ```yaml
 tests:
-  - Current values:
+  - Latest values overwritten:
       columns: [segment, city]
       ignore_target_only: true
       inputs:

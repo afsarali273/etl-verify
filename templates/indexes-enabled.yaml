@@ -1,12 +1,12 @@
-# Check indexes: Are any indexes disabled?
+# Indexes enabled: Are any indexes disabled?
 # After a load that turns indexes off.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-verify validate check-indexes.yaml --list
-#   etl-verify run check-indexes.yaml
-name: Check indexes
+#   etl-verify validate indexes-enabled.yaml --list
+#   etl-verify run indexes-enabled.yaml
+name: Indexes enabled
 server: SQLHOST
 database: Warehouse
 target: dbo.FactOrder
 tests:
-  - Check indexes
+  - Indexes enabled

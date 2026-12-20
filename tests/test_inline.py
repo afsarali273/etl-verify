@@ -21,7 +21,7 @@ from test_discover import TABLES, FakeServer
 from test_references import REFERENCES, blocks
 
 ROOT = Path(__file__).resolve().parents[1]
-UNIQUE = ["check", "Unique key", "--target", "dbo.DimCustomer", "--key", "customer_id"]
+UNIQUE = ["check", "No duplicates", "--target", "dbo.DimCustomer", "--key", "customer_id"]
 
 
 class InlineTests(unittest.TestCase):
@@ -44,7 +44,7 @@ class InlineTests(unittest.TestCase):
 
     def test_one_check_by_name_or_kind(self):
         text = self.call(*UNIQUE, "--session", "a", code=1)
-        self.assertIn("FAILED | Unique key | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3", text)
+        self.assertIn("FAILED | No duplicates | dbo.DimCustomer @ Warehouse | Duplicate key 1 | Rows 3", text)
         self.assertIn("report: reports/session-a/index.html", text)
         self.assertNotIn("{", text)
         result = json.loads(self.call("check", "unique", *UNIQUE[2:], "--where", "is_current = ?", "--set", "params=Y", "--json"))
@@ -65,7 +65,7 @@ class InlineTests(unittest.TestCase):
     def test_session_combines_checks_and_replaces_reruns(self):
         self.call(*UNIQUE, "--session", "r1", code=1)
         self.call("check", "Compare row counts", "--source", "stage.Customer", "--target", "dbo.Customer", "--session", "r1")
-        self.call("run", "--inline", "{target: dbo.Customer, key: customer_id, tests: [Unique key, Check indexes, Required columns: [segment]]}", "--session", "r1")
+        self.call("run", "--inline", "{target: dbo.Customer, key: customer_id, tests: [No duplicates, Indexes enabled, No null values: [segment]]}", "--session", "r1")
         summary = json.loads(self.call("report", "--session", "r1", "--json"))
         self.assertEqual((summary["checks"], summary["statuses"]), (5, {"failed": 1, "passed": 4}))
         self.assertEqual([r["scope"] for r in summary["attention"]], ["dbo.DimCustomer · Warehouse"])
@@ -93,15 +93,15 @@ class InlineTests(unittest.TestCase):
         self.assertIn("No checks recorded", self.call("report", "--session", "none", code=2))
 
     def test_piped_yaml_and_json(self):
-        for text in ("target: dbo.Customer\nkey: customer_id\ntests: [Unique key]\n",
-                     '\ufeff{"target": "dbo.Customer", "key": "customer_id", "tests": ["Unique key"]}'):
+        for text in ("target: dbo.Customer\nkey: customer_id\ntests: [No duplicates]\n",
+                     '\ufeff{"target": "dbo.Customer", "key": "customer_id", "tests": ["No duplicates"]}'):
             with patch("sys.stdin", io.TextIOWrapper(io.BytesIO(text.encode()))):
-                self.assertIn("PASSED | Unique key | dbo.Customer", self.call("run", "-"))
+                self.assertIn("PASSED | No duplicates | dbo.Customer", self.call("run", "-"))
 
     def test_refusals(self):
-        job = "{target: dbo.Customer, key: customer_id, jobs: [{name: Load}], tests: [Unique key]}"
+        job = "{target: dbo.Customer, key: customer_id, jobs: [{name: Load}], tests: [No duplicates]}"
         self.assertIn("saved file", self.call("run", "--inline", job, code=2))
-        self.assertIn("saved file", self.call("run", "--inline", "{tests: [Unique key]}", "--start-jobs", code=2))
+        self.assertIn("saved file", self.call("run", "--inline", "{tests: [No duplicates]}", "--start-jobs", code=2))
         self.assertIn("Give a file", self.call("run", code=2))
         self.assertIn("Give a file", self.call("run", "x.yaml", "--inline", "{}", code=2))
         self.assertIn("mapping", self.call("run", "--inline", "hello", code=2))
@@ -118,14 +118,14 @@ class InlineTests(unittest.TestCase):
                                                           "--key", "customer_id", "--set", "column=segment"))
 
     def test_several_checks_can_be_saved_and_repeated(self):
-        text = "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}"
+        text = "{target: dbo.DimCustomer, key: customer_id, tests: [No duplicates, Indexes enabled]}"
         self.call("run", "--inline", text, "--no-report", "--save", "kept.yaml", code=1)
         self.assertIn("1 failed, 1 passed", self.call("run", "kept.yaml", code=1))
         self.assertIn("inline input", self.call("run", "kept.yaml", "--save", "again.yaml", code=2))
 
     def test_snapshot_without_a_file(self):
         self.assertIn("before.json", self.call("snapshot", "dbo.DimCustomer", "before.json"))
-        schema = ("check", "Validate schema", "--target", "dbo.DimCustomer", "--set", "baseline=before.json", "--no-report")
+        schema = ("check", "Schema matches baseline", "--target", "dbo.DimCustomer", "--set", "baseline=before.json", "--no-report")
         self.assertIn("PASSED", self.call(*schema))
         baseline = json.loads(Path("before.json").read_text(encoding="utf-8"))
         baseline.popitem()
@@ -177,7 +177,7 @@ class InlineTests(unittest.TestCase):
         folder = Path("reports/session-p").resolve()
 
         def one(i):
-            suite = build_suite({"name": "x", "server": "s", "database": "d", "target": f"dbo.T{i}", "tests": ["Minimum rows"]}, Path("inline"))
+            suite = build_suite({"name": "x", "server": "s", "database": "d", "target": f"dbo.T{i}", "tests": ["Row count in range"]}, Path("inline"))
             db = Demo()
             db.data["target"] = [1]
             with tempfile.TemporaryDirectory() as tmp:

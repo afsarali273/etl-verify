@@ -1,18 +1,18 @@
-# Original values: Do original values stay unchanged?
+# Values never change: Do original values stay unchanged?
 # For columns that must keep their first value, such as the original region.
 #
 # Change the server, database, table and column names, and keep only the tests you need. Then run:
-#   etl-verify validate original-values.yaml --list
-#   etl-verify run original-values.yaml
-name: Original values
+#   etl-verify validate values-never-change.yaml --list
+#   etl-verify run values-never-change.yaml
+name: Values never change
 server: SQLHOST
 database: Warehouse
 source: audit.CustomerBaseline
 target: dbo.DimCustomer
 key: customer_id
 tests:
-  - Original values: [original_region, first_order_date]
-  - Original values:
+  - Values never change: [original_region, first_order_date]
+  - Values never change:
       title: Current rows of an SCD2 table
       columns: [original_region]
       inputs:

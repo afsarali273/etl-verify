@@ -1,6 +1,6 @@
 tests:
-  - Unique key
-  - Required columns: [customer_id, segment]
+  - No duplicates
+  - No null values: [customer_id, segment]
   - Allowed values:
       column: segment
       values: [Retail, Business]

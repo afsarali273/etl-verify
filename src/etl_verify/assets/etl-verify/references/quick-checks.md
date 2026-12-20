@@ -5,11 +5,11 @@ Use these for one-off questions. They use the saved connection and the same engi
 ## One check
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id
 etl-verify check "Compare row counts" --source stage.Customer --target dbo.DimCustomer
 etl-verify check "Compare rows" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment balance
-etl-verify check "Required columns" --target dbo.DimCustomer --columns customer_id segment --where "is_current = 1"
-etl-verify check "Check constraints" --target dbo.FactOrder
+etl-verify check "No null values" --target dbo.DimCustomer --columns customer_id segment --where "is_current = 1"
+etl-verify check "Constraints enabled" --target dbo.FactOrder
 ```
 
 Each check file in this folder starts with several quick commands. The name is a checklist name or a kind, so `unique` works too. A single-table check uses the target when both tables are given.
@@ -24,10 +24,10 @@ etl-verify check "Value range" --target dbo.DimCustomer --key customer_id --set 
 etl-verify check "Column pattern" --target dbo.DimCustomer --key customer_id --set column=country_code --set "regex=[A-Z]{2}"
 etl-verify check "Freshness" --target dbo.DimCustomer --set column=loaded_at --set max_age_hours=24 --set utc_offset=+08:00
 etl-verify check "Compare totals" --source stage.Orders --target dbo.FactOrder --set column=amount --set tolerance=0.01
-etl-verify check "Version history" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
-etl-verify check "Current values" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set match.segment.trim=trailing --set "inputs.target.where=is_current = 1"
+etl-verify check "Change history kept" --target dbo.DimCustomer --key customer_id --set start=valid_from --set end=valid_to --set current=is_current
+etl-verify check "Latest values overwritten" --source stage.Customer --target dbo.DimCustomer --key customer_id --columns segment --set match.segment.trim=trailing --set "inputs.target.where=is_current = 1"
 etl-verify check "Compare row counts" --source stage.Customer --target dbo.Customer --where "batch_id = ?" --set params=42
-etl-verify check "Validate schema" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int
+etl-verify check "Schema matches baseline" --target dbo.DimCustomer --set allow_extra=true --set expected.customer_id.type=int
 etl-verify check "Custom SQL" --set "query=SELECT order_id FROM dbo.FactOrder WHERE ship_date < order_date" --set key=order_id
 ```
 
@@ -44,7 +44,7 @@ etl-verify check no_future_dates --include rules.yaml --target dbo.DimCustomer -
 Write the text with `{ }` and `[ ]` and no inner double quotes. This form works in Command Prompt and PowerShell.
 
 ```console
-etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes, Required columns: [segment, city]]}"
+etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [No duplicates, Indexes enabled, No null values: [segment, city]]}"
 etl-verify run --inline "{source: stage.Customer, target: dbo.Customer, key: customer_id, tests: [Compare row counts, Compare rows: [segment], {Compare totals: balance}]}"
 ```
 
@@ -70,7 +70,7 @@ tests:
 Put several tables in one command. This uses one connection and prints one line per check.
 
 ```console
-etl-verify run --inline "{tables: {customers: dbo.DimCustomer, orders: dbo.FactOrder}, tests: [{Unique key: {table: customers, columns: [customer_id]}}, {Unique key: {table: orders, columns: [order_id]}}, {Check indexes: {table: orders}}]}"
+etl-verify run --inline "{tables: {customers: dbo.DimCustomer, orders: dbo.FactOrder}, tests: [{No duplicates: {table: customers, columns: [customer_id]}}, {No duplicates: {table: orders, columns: [order_id]}}, {Indexes enabled: {table: orders}}]}"
 ```
 
 For the same checks on a long list of tables, keep the list in a text file such as `tables.txt`, with a table and its key on each line:
@@ -83,7 +83,7 @@ dbo.FactInvoice [company_id, invoice_no]
 Then use a Windows batch file. In a batch file the loop variable needs two percent signs.
 
 ```bat
-for /f "eol=# tokens=1,*" %%A in (tables.txt) do etl-verify run --inline "{target: %%A, key: %%B, tests: [Unique key, Check indexes]}" --session all-tables
+for /f "eol=# tokens=1,*" %%A in (tables.txt) do etl-verify run --inline "{target: %%A, key: %%B, tests: [No duplicates, Indexes enabled]}" --session all-tables
 etl-verify report --session all-tables
 ```
 
@@ -111,9 +111,9 @@ Single quotes inside the text are fine. A plain value in `{ }` ends at a comma, 
 Every quick check is added to one session report, `reports/session-2026-12-20/index.html`, named after today's date.
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id --session release-5
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id --session release-5
 etl-verify report --session release-5
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id --no-report
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id --no-report
 ```
 
 - `--session NAME` starts or continues a named report. Use one for each release, ticket or request. It also works with a file: `etl-verify run customer.yaml --session release-5`.
@@ -125,13 +125,13 @@ etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id --no-re
 ## Keep a useful check
 
 ```console
-etl-verify check "Unique key" --target dbo.DimCustomer --key customer_id --save customer.yaml
+etl-verify check "No duplicates" --target dbo.DimCustomer --key customer_id --save customer.yaml
 ```
 
 `--save` writes a file that `etl-verify run customer.yaml` can repeat. It never overwrites a file, and the extension selects YAML or JSON. It also works for several checks:
 
 ```console
-etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [Unique key, Check indexes]}" --save customer-checks.yaml
+etl-verify run --inline "{target: dbo.DimCustomer, key: customer_id, tests: [No duplicates, Indexes enabled]}" --save customer-checks.yaml
 ```
 
 To review a file **before** anything runs, write the YAML first and use `etl-verify validate customer.yaml --list`.
